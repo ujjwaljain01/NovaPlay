@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { CheckCircleIcon } from '@phosphor-icons/react';
 import { formatViews } from '@/lib/format-views';
 import { formatUploadTime } from '@/lib/format-upload-time';
+import { getAvatarSrc } from '@/lib/media-fallback';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import type { VideoOwner } from '@/types/video.types';
 
@@ -23,7 +24,7 @@ export function VideoMetadata({
 	const ownerObj = typeof owner === 'object' && owner !== null ? owner : null;
 	const fullName = ownerObj?.fullName || 'Nova Creator';
 	const username = ownerObj?.username || 'creator';
-	const avatarUrl = ownerObj?.avatar || `https://api.dicebear.com/7.x/bottts/svg?seed=${username}`;
+	const avatarUrl = getAvatarSrc(ownerObj?.avatar);
 	const initials = fullName
 		.split(' ')
 		.map((n) => n[0])

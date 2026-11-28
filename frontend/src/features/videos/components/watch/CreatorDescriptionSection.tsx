@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/button';
 import { HashtagText } from '@/components/common/HashtagText';
 import { formatViews } from '@/lib/format-views';
 import { formatUploadTime } from '@/lib/format-upload-time';
+import { getAvatarSrc } from '@/lib/media-fallback';
 import type { EnrichedVideoOwner } from '../../types/video.schemas';
 
 export interface CreatorDescriptionSectionProps {
@@ -42,8 +43,7 @@ export function CreatorDescriptionSection({
 	const subscribersCount = owner?.subscribersCount ?? 0;
 	const fullName = owner?.fullName || 'Nova Creator';
 	const username = owner?.username || 'creator';
-	const avatarUrl =
-		owner?.avatar || `https://api.dicebear.com/7.x/bottts/svg?seed=${username}`;
+	const avatarUrl = getAvatarSrc(owner?.avatar);
 	const initials = fullName
 		.split(' ')
 		.filter(Boolean)

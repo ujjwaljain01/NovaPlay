@@ -18,7 +18,7 @@ const router = Router();
 
 router
   .route("/")
-  .get(getAllVideos)
+  .get(optionalVerifyJWT, getAllVideos)
   .post(verifyJWT, publishVideo);
 
 router.route("/my-videos").get(verifyJWT, getMyVideos);

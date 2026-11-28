@@ -79,7 +79,6 @@ export const SubscriptionFeedTweetItemSchema = z.object({
 	createdAt: z.string(),
 	owner: FeedOwnerSchema,
 	content: z.string(),
-	views: z.number().optional().default(0),
 	likesCount: z.number().optional().default(0),
 	commentsCount: z.number().optional().default(0),
 	isLiked: z.boolean().optional().default(false),

@@ -1,12 +1,12 @@
-import { API, apiClient } from '@/api';
+import { apiClient } from '@/api';
 import type { ApiResponse } from '@/types/video.types';
 import type {
 	Tweet,
 	GetTweetsResponse,
-	RecordTweetViewResponse,
 } from '../types/tweet.types';
 
 export interface GetTweetsParams {
+	filter?: 'all' | 'recently_uploaded';
 	limit?: number;
 	nextCursor?: string;
 }
@@ -65,13 +65,6 @@ export const deleteTweet = async (tweetId: string) => {
 export const toggleTweetLike = async (tweetId: string) => {
 	const { data } = await apiClient.post<ApiResponse<unknown>>(
 		`/likes/toggle/t/${tweetId}`,
-	);
-	return data.data;
-};
-
-export const recordTweetView = async (tweetId: string) => {
-	const { data } = await apiClient.post<ApiResponse<RecordTweetViewResponse>>(
-		API.tweets.recordView(tweetId),
 	);
 	return data.data;
 };

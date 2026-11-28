@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" fill="none">
+  <defs>
+    <linearGradient id="avatarBg" x1="0" y1="0" x2="160" y2="160" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#334155" />
+      <stop offset="100%" stop-color="#1e293b" />
+    </linearGradient>
+  </defs>
+  <rect width="160" height="160" rx="80" fill="url(#avatarBg)" />
+  <circle cx="80" cy="60" r="28" fill="#cbd5e1" opacity="0.9" />
+  <path d="M32 138c6-26 24-40 48-40s42 14 48 40" fill="#cbd5e1" opacity="0.9" />
+</svg>

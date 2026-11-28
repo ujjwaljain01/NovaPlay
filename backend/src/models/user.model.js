@@ -27,17 +27,19 @@ const userSchema = new Schema(
     },
     avatar: {
       type: String,
-      required: true,
+      default: "",
     },
     coverImage: {
       type: String,
+      default: "",
     },
     avatarPublicId: {
       type: String,
-      required: false,
+      default: "",
     },
     coverImagePublicId: {
       type: String,
+      default: "",
     },
     password: {
       type: String,

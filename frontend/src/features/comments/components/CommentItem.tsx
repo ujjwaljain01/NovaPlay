@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
 import { formatUploadTime } from '@/lib/format-upload-time';
+import { getAvatarSrc } from '@/lib/media-fallback';
 import { cn } from '@/lib/utils';
 import { useAuthStore } from '@/features/auth/auth.store';
 import { toast } from 'sonner';
@@ -99,9 +100,7 @@ export function CommentItem({
 
 	const owner = comment.owner;
 	const isOwner = user?._id === owner?._id;
-	const avatar =
-		owner?.avatar ||
-		`https://api.dicebear.com/7.x/bottts/svg?seed=${owner?.username}`;
+	const avatar = getAvatarSrc(owner?.avatar);
 	const initials = (owner?.fullName || owner?.username || 'U')
 		.split(' ')
 		.map((n) => n[0])

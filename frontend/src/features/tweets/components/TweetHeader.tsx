@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { formatUploadTime } from '@/lib/format-upload-time';
+import { getAvatarSrc } from '@/lib/media-fallback';
 import type { TweetOwner } from '../types/tweet.types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { DotsThreeVerticalIcon } from '@phosphor-icons/react';
@@ -13,7 +14,7 @@ interface Props {
 export function TweetHeader({ owner, createdAt }: Props) {
 	const fullName = owner?.fullName || 'Nova User';
 	const username = owner?.username || 'user';
-	const avatar = owner?.avatar || `https://api.dicebear.com/7.x/bottts/svg?seed=${username}`;
+	const avatar = getAvatarSrc(owner?.avatar);
 	const initials = fullName
 		.split(' ')
 		.map((n) => n[0])

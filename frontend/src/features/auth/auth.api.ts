@@ -1,6 +1,6 @@
 // src/features/auth/auth.api.ts
 
-import { apiClient } from '@/api';
+import { API, apiClient } from '@/api';
 
 import type {
 	ApiResponse,
@@ -9,13 +9,12 @@ import type {
 	RegisterCredentials,
 } from './auth.types';
 
-// New helper function to handle the 2-step direct upload
+// Direct 2-step upload to Cloudflare R2 via backend presigned URL
 export async function uploadFileToR2(
 	file: File,
 	uploadType: 'avatar' | 'coverImage' | 'video' | 'thumbnail',
 ) {
-	// 1. Ask your backend for the pre-signed URL
-	const { data } = await apiClient.post('/api/get-upload-url', {
+	const { data } = await apiClient.post(API.users.getUploadUrl, {
 		fileName: file.name,
 		fileType: file.type,
 		uploadType,
@@ -23,10 +22,6 @@ export async function uploadFileToR2(
 
 	const { uploadUrl, publicId, publicUrl } = data;
 
-	// 2. Upload directly to R2 using native fetch
-	// Note: We use native fetch instead of apiClient so Axios interceptors
-	// don't accidentally attach your app's Auth tokens to the R2 request,
-	// which would cause an AWS Signature Error.
 	const uploadResponse = await fetch(uploadUrl, {
 		method: 'PUT',
 		headers: {
@@ -47,36 +42,21 @@ export async function loginUser(payload: LoginCredentials) {
 		ApiResponse<{
 			user: AuthUser;
 		}>
-	>('/users/login', payload);
+	>(API.auth.login, payload);
 
 	return data.data;
 }
 
 export async function registerUser(payload: RegisterCredentials) {
-	// 1. Upload the avatar directly to R2
-	const avatarData = await uploadFileToR2(payload.avatar, 'avatar');
-
-	// 2. Upload the cover image to R2 (if provided)
-	let coverImageData = null;
-	if (payload.coverImage) {
-		coverImageData = await uploadFileToR2(payload.coverImage, 'coverImage');
-	}
-
-	// 3. Send standard JSON to your backend registration endpoint
-	// You no longer need FormData since you are sending string URLs, not raw files
 	const requestPayload = {
 		fullName: payload.fullName,
 		username: payload.username,
 		email: payload.email,
 		password: payload.password,
-		avatar: avatarData.publicUrl,
-		avatarPublicId: avatarData.publicId,
-		coverImage: coverImageData?.publicUrl || '',
-		coverImagePublicId: coverImageData?.publicId || '',
 	};
 
 	const { data } = await apiClient.post<ApiResponse<AuthUser>>(
-		'/users/register',
+		API.auth.register,
 		requestPayload,
 	);
 
@@ -108,6 +88,32 @@ export async function updateAccount(payload: UpdateAccountPayload) {
 	const { data } = await apiClient.patch<ApiResponse<AuthUser>>(
 		'/users/update-account',
 		payload,
+	);
+
+	return data.data;
+}
+
+export async function updateUserAvatar(file: File) {
+	const { publicUrl, publicId } = await uploadFileToR2(file, 'avatar');
+	const { data } = await apiClient.patch<ApiResponse<AuthUser>>(
+		API.users.updateAvatar,
+		{
+			avatar: publicUrl,
+			avatarPublicId: publicId,
+		},
+	);
+
+	return data.data;
+}
+
+export async function updateUserCoverImage(file: File) {
+	const { publicUrl, publicId } = await uploadFileToR2(file, 'coverImage');
+	const { data } = await apiClient.patch<ApiResponse<AuthUser>>(
+		API.users.updateCoverImage,
+		{
+			coverImage: publicUrl,
+			coverImagePublicId: publicId,
+		},
 	);
 
 	return data.data;

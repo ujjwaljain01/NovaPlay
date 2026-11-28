@@ -16,11 +16,12 @@ import {
 } from "../controllers/user.controller.js";
 import { generateUploadUrl } from "../utils/r2.js";
 import { verifyJWT, optionalVerifyJWT } from "../middlewares/auth.middleware.js";
+import { optionalSingleImageUpload } from "../middlewares/multer.middleware.js";
 
 const router = new Router();
 
 //routes import
-router.route("/register").post(generateUploadUrl, registerUser);
+router.route("/register").post(registerUser);
 router.route("/login").post(loginUser);
 router.route("/refresh-token").post(refreshAccessToken);
 
@@ -29,10 +30,16 @@ router.route("/logout").post(verifyJWT, logoutUser);
 router.route("/change-password").post(verifyJWT, changeCurrentPassword);
 router.route("/current-user").get(verifyJWT, getCurrentUser);
 router.route("/update-account").patch(verifyJWT, updateAccountDetails);
-router.route("/avatar").patch(verifyJWT, generateUploadUrl, updateUserAvatar);
+router
+  .route("/avatar")
+  .patch(verifyJWT, optionalSingleImageUpload("avatar"), updateUserAvatar);
 router
   .route("/coverImage")
-  .patch(verifyJWT, generateUploadUrl, updateUserCoverImage);
+  .patch(
+    verifyJWT,
+    optionalSingleImageUpload("coverImage"),
+    updateUserCoverImage
+  );
 router.route("/c/:username").get(optionalVerifyJWT, getUserChannelProfile);
 router.route("/c/:username/videos").get(getUserChannelVideos);
 router

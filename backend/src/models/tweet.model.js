@@ -20,11 +20,6 @@ const tweetSchema = new Schema(
       },
       trim: true,
     },
-    views: {
-      type: Number,
-      default: 0,
-      min: 0,
-    },
     hashtags: [
       {
         type: String,

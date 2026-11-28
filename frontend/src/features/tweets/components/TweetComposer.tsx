@@ -6,6 +6,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useAuthStore } from '@/features/auth/auth.store';
 import { useCreateTweet } from '../hooks/useCreateTweet';
 import { TWEET_MAX_LENGTH } from '@/constants/tweet';
+import { getAvatarSrc } from '@/lib/media-fallback';
 import { Link } from 'react-router-dom';
 
 interface TweetComposerProps {
@@ -62,7 +63,7 @@ export function TweetComposer({
 		>
 			<div className="flex gap-3">
 				<Avatar className="h-10 w-10 shrink-0 ring-1 ring-border">
-					<AvatarImage src={user.avatar} alt={user.fullName} />
+					<AvatarImage src={getAvatarSrc(user.avatar)} alt={user.fullName} />
 					<AvatarFallback className="bg-primary/10 text-xs font-semibold text-primary">
 						{initials}
 					</AvatarFallback>

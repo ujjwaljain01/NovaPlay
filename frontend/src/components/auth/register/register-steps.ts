@@ -4,7 +4,6 @@
 export const RegisterStep = {
 	ACCOUNT: 0,
 	SECURITY: 1,
-	PROFILE: 2,
 } as const;
 
 // 2. Derive the type from the object
@@ -21,12 +20,6 @@ export const REGISTER_STEPS = [
 		id: RegisterStep.SECURITY,
 		title: 'Security',
 		description: 'Create a password',
-		fields: ['password'] as const,
-	},
-	{
-		id: RegisterStep.PROFILE,
-		title: 'Profile',
-		description: 'Upload profile images',
-		fields: ['avatar'] as const,
+		fields: ['password', 'confirmPassword'] as const,
 	},
 ] as const;

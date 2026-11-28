@@ -3,6 +3,7 @@ import { DotsThree } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/button';
 
 import { formatUploadTime } from '@/lib/format-upload-time';
+import { getAvatarSrc } from '@/lib/media-fallback';
 
 import type { TweetOwner } from '@/types/tweet.types';
 
@@ -17,7 +18,7 @@ export function TweetHeader({ owner, createdAt }: Props) {
 		<div className="mb-4 flex items-start justify-between">
 			<div className="flex gap-3">
 				<img
-					src={owner.avatar}
+					src={getAvatarSrc(owner.avatar)}
 					alt={owner.fullName}
 					className="h-11 w-11 rounded-full object-cover"
 				/>

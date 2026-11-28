@@ -8,6 +8,7 @@ import { useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
 
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { WarningDotBadge } from '@/components/common/WarningDotBadge';
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
@@ -18,6 +19,7 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useAuthStore } from '@/features/auth/auth.store';
+import { getAvatarSrc, isProfileMediaComplete } from '@/lib/media-fallback';
 
 export function UserMenu() {
     const navigate = useNavigate();
@@ -40,6 +42,7 @@ export function UserMenu() {
         .join('')
         .slice(0, 2)
         .toUpperCase() ?? 'U';
+    const hasIncompleteProfileMedia = !isProfileMediaComplete(user);
 
     return (
         <DropdownMenu>
@@ -48,13 +51,22 @@ export function UserMenu() {
     whileTap={{ scale: 0.95 }}
     className="inline-block rounded-full"
 >
-    <DropdownMenuTrigger className="rounded-full outline-none ring-offset-background transition-all focus-visible:ring-2 focus-visible:ring-ring">
-        <Avatar className="h-9 w-9 cursor-pointer border-2 border-transparent transition-colors hover:border-primary">
-            <AvatarImage src={user.avatar} alt={user.fullName} />
-            <AvatarFallback className="bg-muted text-muted-foreground">
-                {initials}
-            </AvatarFallback>
-        </Avatar>
+    <DropdownMenuTrigger className="relative rounded-full outline-none ring-offset-background transition-all focus-visible:ring-2 focus-visible:ring-ring">
+        <span className="relative inline-flex">
+            <Avatar className="h-9 w-9 cursor-pointer border-2 border-transparent transition-colors hover:border-primary">
+                <AvatarImage src={getAvatarSrc(user.avatar)} alt={user.fullName} />
+                <AvatarFallback className="bg-muted text-muted-foreground">
+                    {initials}
+                </AvatarFallback>
+            </Avatar>
+            {hasIncompleteProfileMedia && (
+                <WarningDotBadge
+                    label="Incomplete profile media"
+                    title="Upload avatar and cover image to complete your profile"
+                    className="absolute -right-0.5 -top-0.5 z-10 rounded-full ring-2 ring-[var(--navbar)]"
+                />
+            )}
+        </span>
     </DropdownMenuTrigger>
 </motion.div>
 
@@ -66,7 +78,7 @@ export function UserMenu() {
                 {/* FIX: Replaced DropdownMenuLabel with a standard div wrapper */}
                 <div className="flex items-center gap-3 p-4">
                     <Avatar className="h-11 w-11 ring-1 ring-border">
-                        <AvatarImage src={user.avatar} alt={user.fullName} />
+                        <AvatarImage src={getAvatarSrc(user.avatar)} alt={user.fullName} />
                         <AvatarFallback className="bg-primary/10 text-primary font-medium">
                             {initials}
                         </AvatarFallback>
@@ -87,10 +99,21 @@ export function UserMenu() {
                 <DropdownMenuGroup className="p-1.5">
                     <DropdownMenuItem
                         onClick={() => navigate(`/channel/${user.username}`)}
-                        className="flex cursor-pointer items-center gap-3 rounded-md px-3 py-2.5 transition-colors hover:bg-sidebar-hover focus:bg-sidebar-hover"
+                        className="flex cursor-pointer items-center justify-between gap-3 rounded-md px-3 py-2.5 transition-colors hover:bg-sidebar-hover focus:bg-sidebar-hover"
                     >
-                        <UserCircleIcon size={20} weight="duotone" className="text-primary" />
-                        <span className="font-medium">My Channel</span>
+                        <span className="flex items-center gap-3">
+                            <UserCircleIcon size={20} weight="duotone" className="text-primary" />
+                            <span className="font-medium">My Channel</span>
+                        </span>
+                        {hasIncompleteProfileMedia && (
+                            <span className="flex items-center gap-1.5 text-[11px] font-medium text-[var(--warning)]">
+                                <span>Upload media</span>
+                                <WarningDotBadge
+                                    label="Upload avatar and cover image in My Channel"
+                                    className="h-2.5 w-2.5"
+                                />
+                            </span>
+                        )}
                     </DropdownMenuItem>
 
                     <DropdownMenuItem 

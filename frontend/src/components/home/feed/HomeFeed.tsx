@@ -4,8 +4,9 @@ import { VideoSection, VideoSectionSkeleton } from '@/features/videos';
 import { TweetSection, TweetSectionSkeleton } from '@/features/tweets';
 import { Button } from '@/components/ui/button';
 import { ArrowClockwiseIcon, SparkleIcon, FireIcon, VideoCameraIcon } from '@phosphor-icons/react';
+import type { ServerFeedFilterId } from '@/data/feed-filters';
 
-export function HomeFeed() {
+export function HomeFeed({ filter = 'all', onReset }: { filter?: ServerFeedFilterId; onReset?: () => void }) {
 	const {
 		recommendedVideos,
 		latestTweets,
@@ -14,7 +15,7 @@ export function HomeFeed() {
 		latestVideos,
 		isLoading,
 		isError,
-	} = useHomeFeed();
+	} = useHomeFeed(filter);
 
 	if (isLoading) {
 		return (
@@ -54,13 +55,21 @@ export function HomeFeed() {
 	if (!hasVideos && !hasTweets) {
 		return (
 			<div className="flex flex-col items-center justify-center py-24 text-center">
-				<div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/10 text-primary mb-4">
+				<div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-[var(--primary)]/10 text-[var(--primary)]">
 					<SparkleIcon size={32} />
 				</div>
-				<h3 className="text-xl font-bold text-foreground">Welcome to NovaPlay</h3>
-				<p className="mt-2 text-sm text-muted-foreground max-w-md">
-					No videos or tweets have been published yet. Be the pioneer creator and upload the very first story!
+				<h3 className="text-xl font-bold text-[var(--foreground)]">No results for this filter</h3>
+				<p className="mt-2 max-w-md text-sm text-[var(--muted-foreground)]">
+					Try another feed filter to find videos and community updates.
 				</p>
+				{filter !== 'all' && (
+					<Button
+						onClick={onReset}
+						className="mt-5 bg-[var(--primary)] text-[var(--primary-foreground)] hover:bg-[var(--primary)]/90"
+					>
+						Reset to All
+					</Button>
+				)}
 			</div>
 		);
 	}

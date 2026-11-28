@@ -3,6 +3,7 @@ import { CheckCircleIcon } from '@phosphor-icons/react';
 
 import { formatViews } from '@/lib/format-views';
 import { formatUploadTime } from '@/lib/format-upload-time';
+import { getAvatarSrc } from '@/lib/media-fallback';
 
 import type { VideoOwner } from '@/types/video.types';
 
@@ -24,7 +25,7 @@ export function VideoMetadata({
 	return (
 		<div className="mt-3 flex gap-3">
 			<img
-				src={owner.avatar}
+				src={getAvatarSrc(owner.avatar)}
 				alt={owner.fullName}
 				className="h-10 w-10 rounded-full object-cover"
 			/>

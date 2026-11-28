@@ -1,5 +1,5 @@
 import { v4 as uuidv4 } from "uuid";
-import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
+import { S3Client, PutObjectCommand, DeleteObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
 // Initialize the S3 client
@@ -52,5 +52,26 @@ export const generateUploadUrl = async (req, res) => {
   } catch (error) {
     console.error("Error generating presigned URL:", error);
     res.status(500).json({ error: "Failed to generate upload URL" });
+  }
+};
+
+/**
+ * Deletes an object from R2 by object key when R2 bucket configuration is present.
+ */
+export const deleteFromR2 = async (key) => {
+  if (!key || typeof key !== "string" || key.trim() === "" || !BUCKET_NAME) {
+    return null;
+  }
+
+  try {
+    return await r2Client.send(
+      new DeleteObjectCommand({
+        Bucket: BUCKET_NAME,
+        Key: key.trim(),
+      })
+    );
+  } catch (error) {
+    console.error("Error deleting object from R2:", error);
+    return null;
   }
 };

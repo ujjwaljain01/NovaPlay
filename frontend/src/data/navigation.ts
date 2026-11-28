@@ -98,7 +98,7 @@ export function buildNavigationSections({
 				{
 					id: 'channel',
 					label: 'Your Channel',
-					href: username ? `/channel/${username}` : '/profile',
+					href: username ? `/channel/${username}` : '/',
 					icon: UserIcon,
 				},
 				{

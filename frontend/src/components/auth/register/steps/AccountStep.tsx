@@ -10,8 +10,26 @@ export function AccountStep() {
     const { register, formState: { errors } } = useFormContext<RegisterFormValues>();
 
     return (
-        <div className="space-y-5">
-            <div className="space-y-2 group/input">
+        <div className="space-y-4">
+            <div className="space-y-1.5 group/input">
+                <Label htmlFor="fullName" className="transition-colors group-focus-within/input:text-primary">
+                    Full Name
+                </Label>
+                <Input
+                    id="fullName"
+                    type="text"
+                    placeholder="Alex Rivera"
+                    className="h-11 bg-background transition-all duration-200 focus-visible:ring-2 focus-visible:ring-primary focus-visible:border-primary"
+                    {...register('fullName')}
+                />
+                {errors.fullName && (
+                    <FormMessage className="text-[var(--destructive)] animate-in slide-in-from-top-1 fade-in">
+                        {errors.fullName.message}
+                    </FormMessage>
+                )}
+            </div>
+
+            <div className="space-y-1.5 group/input">
                 <Label htmlFor="email" className="transition-colors group-focus-within/input:text-primary">
                     Email Address
                 </Label>
@@ -29,7 +47,7 @@ export function AccountStep() {
                 )}
             </div>
 
-            <div className="space-y-2 group/input">
+            <div className="space-y-1.5 group/input">
                 <Label htmlFor="username" className="transition-colors group-focus-within/input:text-primary">
                     Username
                 </Label>

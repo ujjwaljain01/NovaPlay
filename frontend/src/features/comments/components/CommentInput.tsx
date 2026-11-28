@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Link } from 'react-router-dom';
 import { PaperPlaneRightIcon, SpinnerGapIcon } from '@phosphor-icons/react';
+import { getAvatarSrc } from '@/lib/media-fallback';
 import { cn } from '@/lib/utils';
 
 interface CommentInputProps {
@@ -115,7 +116,7 @@ export function CommentInput({
 					compact ? 'h-7 w-7' : 'h-9 w-9',
 				)}
 			>
-				<AvatarImage src={user.avatar} alt={user.fullName} />
+				<AvatarImage src={getAvatarSrc(user.avatar)} alt={user.fullName} />
 				<AvatarFallback className="bg-[var(--primary)]/10 text-xs font-medium text-[var(--primary)]">
 					{initials}
 				</AvatarFallback>

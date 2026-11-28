@@ -3,7 +3,11 @@ import { ApiError } from "../utils/ApiError.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
 import { User } from "../models/user.model.js";
 import { Video } from "../models/video.model.js";
-import { Playlist } from "../models/playlist.model.js";
+import {
+  findOrLinkGoogleUser,
+  registerUserAccount,
+} from "../services/userOnboarding.service.js";
+import { updateUserProfileMedia } from "../services/profileMedia.service.js";
 import jwt from "jsonwebtoken";
 import mongoose from "mongoose";
 
@@ -28,68 +32,9 @@ const generateAccessAndRefreshTokens = async (userId) => {
   }
 };
 
-// router.post("/register", memoryUpload().fields([{ name: "avatar", maxCount: 1 }, { name: "coverImage", maxCount: 1 }]), registerUser);
+// router.post("/register", registerUser);
 const registerUser = asyncHandler(async (req, res) => {
-  // Extract all details directly from req.body (no req.files anymore)
-  const {
-    username,
-    fullName,
-    email,
-    password,
-    avatar, // R2 URL from frontend
-    coverImage, // R2 URL from frontend
-    avatarPublicId, // R2 Object Key
-    coverImagePublicId, // R2 Object Key
-  } = req.body || {};
-
-  if (
-    [fullName, username, email, password].some(
-      (field) => typeof field != "string" || field.trim() === ""
-    )
-  ) {
-    throw new ApiError(400, "All fields are required");
-  }
-
-  const existingUser = await User.findOne({
-    $or: [{ username }, { email }],
-  });
-
-  if (existingUser) {
-    throw new ApiError(409, "User with username or email already exists");
-  }
-
-  // Frontend handles the upload, so we just verify it sent us the avatar data back
-  if (!avatar || !avatarPublicId) {
-    throw new ApiError(400, "Avatar file is required");
-  }
-
-  const user = await User.create({
-    fullName,
-    avatar: avatar, // Store the R2 URL
-    coverImage: coverImage || "",
-    avatarPublicId: avatarPublicId, // Store the R2 Key for future deletions
-    coverImagePublicId: coverImagePublicId || "",
-    email,
-    password,
-    username: username.toLowerCase(),
-  });
-
-  const createdUser = await User.findById(user._id).select(
-    "-password -refreshToken"
-  );
-
-  if (!createdUser) {
-    throw new ApiError(500, "Something went wrong while registering the user");
-  }
-
-  await Playlist.create({
-    name: "Watch Later",
-    description: "Saved videos to watch later",
-    owner: user._id,
-    isSystem: true,
-    systemType: "watch_later",
-    videos: [],
-  });
+  const createdUser = await registerUserAccount(req.body || {});
 
   return res
     .status(201)
@@ -272,76 +217,28 @@ const updateAccountDetails = asyncHandler(async (req, res) => {
     .json(new ApiResponse(200, user, "Account details updated Successfully"));
 });
 
-// router.patch("/avatar", verifyJWT, memoryUpload().single("avatar"), updateUserAvatar);
+// router.patch("/avatar", verifyJWT, optionalSingleImageUpload("avatar"), updateUserAvatar);
 const updateUserAvatar = asyncHandler(async (req, res) => {
-  const avatarLocalPath = req.file?.path;
+  const { user, message } = await updateUserProfileMedia({
+    userId: req.user._id,
+    mediaKey: "avatar",
+    filePath: req.file?.path,
+    body: req.body,
+  });
 
-  if (!avatarLocalPath) throw new ApiError(400, "Avatar file is missing");
-
-  const avatar = await uploadOnCloudinary(avatarLocalPath, "avatar");
-
-  if (!avatar.url) throw new ApiError(400, "Error while uploading on avatar");
-
-  const previousUser = await User.findById(req.user._id);
-
-  await deleteFromCloudinary(previousUser?.avatarPublicId);
-
-  const updatedUser = await User.findByIdAndUpdate(
-    req.user._id,
-    {
-      $set: { avatar: avatar.url },
-    },
-    { returnDocument: "after" }
-  ).select("-password");
-
-  if (!updatedUser) {
-    await deleteFromCloudinary(avatar.public_id, "image");
-    throw new ApiError(400, "Error while updating the user");
-  }
-
-  return res
-    .status(200)
-    .json(new ApiResponse(200, updatedUser, "Avatar is updated successfully"));
+  return res.status(200).json(new ApiResponse(200, user, message));
 });
 
-// router.patch("/coverImage", verifyJWT, memoryUpload().single("coverImage"), updateUserCoverImage);
+// router.patch("/coverImage", verifyJWT, optionalSingleImageUpload("coverImage"), updateUserCoverImage);
 const updateUserCoverImage = asyncHandler(async (req, res) => {
-  const coverImageLocalPath = req.file?.path;
+  const { user, message } = await updateUserProfileMedia({
+    userId: req.user._id,
+    mediaKey: "coverImage",
+    filePath: req.file?.path,
+    body: req.body,
+  });
 
-  if (!coverImageLocalPath)
-    throw new ApiError(400, "Cover Image file is missing");
-
-  const previousUser = await User.findById(req.user._id);
-
-  if (previousUser.coverImagePublicId) {
-    await deleteFromCloudinary(previousUser.coverImagePublicId, "image");
-  }
-
-  const coverImage = await uploadOnCloudinary(
-    coverImageLocalPath,
-    "coverImage"
-  );
-
-  if (!coverImage.url)
-    throw new ApiError(400, "Error while uploading on avatar");
-
-  const user = await User.findByIdAndUpdate(
-    req.user._id,
-    {
-      $set: { coverImage: coverImage.url },
-      $set: { coverImagePublicId: coverImage.public_id },
-    },
-    { returnDocument: "after" }
-  ).select("-password");
-
-  if (!user) {
-    await deleteFromCloudinary(coverImage.public_id, "image");
-    throw new ApiError(400, "Error while updating the user");
-  }
-
-  return res
-    .status(200)
-    .json(new ApiResponse(200, user, "Cover Image is updated successfully"));
+  return res.status(200).json(new ApiResponse(200, user, message));
 });
 
 // router.get("/c/:username", verifyJWT, getUserChannelProfile);
@@ -659,61 +556,7 @@ const addToWatchHistory = asyncHandler(async (req, res) => {
 
 const googleAuthCallback = asyncHandler(async (req, res) => {
   try {
-    const googleUser = req.user;
-
-    if (!googleUser) {
-      throw new ApiError(400, "Google user data is missing");
-    }
-
-    console.log("Google User:", googleUser);
-
-    const email = googleUser.emails[0].value;
-    const googleId = googleUser.id;
-    const fullName = googleUser.displayName;
-    const avatar = googleUser.photos[0].value;
-
-    const isEmailVerified = googleUser._json?.email_verified === true;
-
-    let user = await User.findOne({ $or: [{ googleId }, { email }] });
-
-    if (!user) {
-      const generatedUsername =
-        email.split("@")[0] + Math.floor(1000 + Math.random() * 9000);
-
-      user = await User.create({
-        googleId,
-        email,
-        fullName,
-        username: generatedUsername,
-        avatar,
-      });
-
-      await Playlist.findOneAndUpdate(
-        { owner: user._id, systemType: "watch_later" },
-        {
-          $setOnInsert: {
-            name: "Watch Later",
-            description: "Saved videos to watch later",
-            owner: user._id,
-            isSystem: true,
-            systemType: "watch_later",
-            videos: [],
-          },
-        },
-        { upsert: true, new: true }
-      );
-    } else if (!user.googleId) {
-      if (!isEmailVerified) {
-        throw new ApiError(
-          400,
-          "Your Google email must be verified to link accounts automatically."
-        );
-      }
-
-      user.googleId = googleId;
-      if (!user.avatar && avatar) user.avatar = avatar; // Enriches profile if missing
-      await user.save();
-    }
+    const user = await findOrLinkGoogleUser(req.user);
 
     const { accessToken, refreshToken } = await generateAccessAndRefreshTokens(
       user._id

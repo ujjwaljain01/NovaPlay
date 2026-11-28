@@ -33,8 +33,6 @@ export const ROUTES = {
 
 	EXPLORE: '/explore/:category',
 
-	PROFILE: '/profile',
-
 	SETTINGS: '/settings',
 
 	HELP: '/help',

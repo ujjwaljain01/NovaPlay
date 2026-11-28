@@ -15,7 +15,6 @@ export function useRegisterStepper() {
     const stepsOrder = [
         RegisterStep.ACCOUNT,
         RegisterStep.SECURITY,
-        RegisterStep.PROFILE,
     ];
 
     const currentIndex = stepsOrder.indexOf(currentStep);

@@ -41,7 +41,7 @@ export function Navbar() {
 	};
 
 	return (
-		<header className="sticky top-0 z-50 flex h-16 w-full items-center justify-between ar(--navbar)] px-4 py-2 transition-colors">
+		<header className="sticky top-0 z-50 flex h-16 w-full items-center justify-between bg-[var(--navbar)] px-4 py-2 transition-colors">
 			{/* Left: Sidebar Toggle & Brand */}
 			<div className="flex w-1/4 items-center">
 				<button

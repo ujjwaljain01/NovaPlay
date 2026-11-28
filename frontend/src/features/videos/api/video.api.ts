@@ -13,6 +13,7 @@ import {
 } from '../types/video.schemas';
 
 export interface GetVideosParams {
+	filter?: 'all' | 'recently_uploaded' | 'new_to_you' | 'watched';
 	page?: number;
 
 	limit?: number;

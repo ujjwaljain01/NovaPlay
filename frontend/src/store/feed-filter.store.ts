@@ -1,33 +1,14 @@
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
-
-import type { FeedFilterId } from '@/types/feed-filter.types';
+import type { FeedFilterId } from '@/data/feed-filters';
 
 interface FeedFilterState {
 	selected: FeedFilterId;
-
 	setSelected: (id: FeedFilterId) => void;
-
 	reset: () => void;
 }
 
-export const useFeedFilterStore = create<FeedFilterState>()(
-	persist(
-		(set) => ({
-			selected: 'all',
-
-			setSelected: (id) =>
-				set({
-					selected: id,
-				}),
-
-			reset: () =>
-				set({
-					selected: 'all',
-				}),
-		}),
-		{
-			name: 'NovaPlay-feed-filter',
-		},
-	),
-);
+export const useFeedFilterStore = create<FeedFilterState>()((set) => ({
+	selected: 'all',
+	setSelected: (selected) => set({ selected }),
+	reset: () => set({ selected: 'all' }),
+}));

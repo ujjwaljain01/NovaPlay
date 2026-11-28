@@ -181,7 +181,6 @@ const getTweetProjectionStage = () => ({
     createdAt: 1,
     owner: 1,
     content: 1,
-    views: { $ifNull: ["$views", 0] },
     hashtags: { $ifNull: ["$hashtags", []] },
   },
 });
@@ -247,6 +246,7 @@ const getExploreFeed = asyncHandler(async (req, res) => {
 
   if (isTrending) {
     pipeline.push(
+      ...buildEngagementLookupStages(currentUserId, true),
       {
         $addFields: {
           hoursSincePublished: {
@@ -263,7 +263,18 @@ const getExploreFeed = asyncHandler(async (req, res) => {
         $addFields: {
           velocityScore: {
             $divide: [
-              "$views",
+              {
+                $cond: [
+                  { $eq: ["$feedType", "tweet"] },
+                  {
+                    $add: [
+                      { $multiply: ["$engagementLikes", 3] },
+                      { $multiply: ["$engagementComments", 5] },
+                    ],
+                  },
+                  { $ifNull: ["$views", 0] },
+                ],
+              },
               { $pow: [{ $add: ["$hoursSincePublished", 2] }, 1.5] },
             ],
           },
@@ -277,7 +288,6 @@ const getExploreFeed = asyncHandler(async (req, res) => {
             { $skip: skip },
             { $limit: limit },
             ...buildOwnerLookupStages(),
-            ...buildEngagementLookupStages(currentUserId, true),
             {
               $project: {
                 hoursSincePublished: 0,
@@ -311,7 +321,7 @@ const getExploreFeed = asyncHandler(async (req, res) => {
               {
                 $add: [
                   1,
-                  { $multiply: ["$views", 0.1] },
+                  { $multiply: [{ $ifNull: ["$views", 0] }, 0.1] },
                   { $multiply: ["$engagementLikes", 3] },
                   { $multiply: ["$engagementComments", 5] },
                 ],

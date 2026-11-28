@@ -129,7 +129,6 @@ export default function SubscriptionsPage() {
 											content: item.content,
 											createdAt: item.createdAt,
 											owner: item.owner,
-											views: item.views,
 											likesCount: item.likesCount,
 											commentsCount: item.commentsCount,
 											isLiked: item.isLiked,

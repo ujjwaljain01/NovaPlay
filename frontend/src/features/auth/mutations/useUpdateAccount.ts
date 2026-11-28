@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import { channelQueryKeys } from '@/features/channel/queries/channel.query-keys';
 import { updateAccount, type UpdateAccountPayload } from '../auth.api';
 import { authQueryKeys } from '../auth.query-keys';
 import { useAuthStore } from '../auth.store';
@@ -20,6 +21,9 @@ export function useUpdateAccount() {
 		onSettled: () => {
 			queryClient.invalidateQueries({
 				queryKey: authQueryKeys.currentUser(),
+			});
+			queryClient.invalidateQueries({
+				queryKey: channelQueryKeys.profiles(),
 			});
 		},
 	});

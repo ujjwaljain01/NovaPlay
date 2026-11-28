@@ -1,0 +1,165 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import mongoose from "mongoose";
+import videoRouter from "../src/routes/video.routes.js";
+import { getAllVideos } from "../src/controllers/video.controller.js";
+import { optionalVerifyJWT } from "../src/middlewares/auth.middleware.js";
+import { Video } from "../src/models/video.model.js";
+import { User } from "../src/models/user.model.js";
+
+const oid = (hexSuffix) =>
+  new mongoose.Types.ObjectId(hexSuffix.padStart(24, "0"));
+
+const invokeController = (handler, req) =>
+  new Promise((resolve) => {
+    const res = {
+      statusCode: 200,
+      status(code) {
+        this.statusCode = code;
+        return this;
+      },
+      json(payload) {
+        resolve({ statusCode: this.statusCode, body: payload, error: null });
+        return this;
+      },
+    };
+    handler(req, res, (error) => {
+      resolve({ statusCode: error?.statusCode ?? 500, body: null, error });
+    });
+  });
+
+test("GET /api/v1/videos route attaches optionalVerifyJWT", () => {
+  const rootLayer = videoRouter.stack.find((layer) => layer.route?.path === "/");
+  assert.ok(rootLayer);
+  const getHandles = rootLayer.route.stack
+    .filter((entry) => entry.method === "get")
+    .map((entry) => entry.handle);
+  assert.equal(getHandles[0], optionalVerifyJWT);
+});
+
+test("getAllVideos handles all four modes, anonymous fallbacks, unpublished watched gaps, and pagination", async (t) => {
+  const userId = oid("501");
+  const unpublishedId = oid("600");
+  const v1 = oid("601");
+  const v2 = oid("602");
+  const v3 = oid("603");
+  const videos = [
+    { _id: v1, title: "Oldest Watch", isPublished: true, createdAt: new Date("2026-01-01T10:00:00Z") },
+    { _id: v2, title: "Newest Upload", isPublished: true, createdAt: new Date("2026-01-03T10:00:00Z") },
+    { _id: v3, title: "Middle Upload", isPublished: true, createdAt: new Date("2026-01-02T10:00:00Z") },
+  ];
+
+  // Anonymous watched -> standard emptyFeedPage
+  const anonWatched = await invokeController(getAllVideos, {
+    query: { filter: "watched", limit: "12" },
+  });
+  assert.equal(anonWatched.statusCode, 200);
+  assert.deepEqual(anonWatched.body.data, { docs: [], nextCursor: null, hasNextPage: false });
+
+  // Invalid filter -> 400
+  const badFilter = await invokeController(getAllVideos, {
+    query: { filter: "unsupported" },
+  });
+  assert.equal(badFilter.error.statusCode, 400);
+
+  // Watched with an unpublished/deleted entry ahead of published watchHistory [unpublishedId, v1, v3, v2]
+  t.mock.method(User, "findById", () => ({
+    select: () => ({
+      lean: async () => ({ watchHistory: [unpublishedId, v1, v3, v2] }),
+    }),
+  }));
+  t.mock.method(Video, "find", () => ({
+    select: () => ({
+      lean: async () => [{ _id: v1 }, { _id: v2 }, { _id: v3 }],
+    }),
+  }));
+
+  let capturedPipeline = null;
+  t.mock.method(Video, "aggregate", async (pipeline) => {
+    capturedPipeline = pipeline;
+    const ids = pipeline[0].$match._id.$in.map((id) => id.toString());
+    return videos.filter((v) => ids.includes(v._id.toString()));
+  });
+
+  // Page 1 limit 1 must return v1 (ignoring unpublishedId) and report hasNextPage=true
+  const watchedPage1 = await invokeController(getAllVideos, {
+    query: { filter: "watched", page: "1", limit: "1" },
+    user: { _id: userId },
+  });
+  assert.equal(watchedPage1.statusCode, 200);
+  assert.equal(watchedPage1.body.data.docs[0]._id.toString(), v1.toString());
+  assert.equal(watchedPage1.body.data.hasNextPage, true);
+  assert.equal(watchedPage1.body.data.nextCursor.toString(), v1.toString());
+
+  // Page 2 limit 1 must return v3 (no double-skip!)
+  const watchedPage2 = await invokeController(getAllVideos, {
+    query: { filter: "watched", page: "2", limit: "1" },
+    user: { _id: userId },
+  });
+  assert.equal(watchedPage2.statusCode, 200);
+  assert.equal(watchedPage2.body.data.docs[0]._id.toString(), v3.toString());
+  assert.equal(watchedPage2.body.data.hasNextPage, true);
+  assert.ok(!capturedPipeline.some((stage) => "$skip" in stage));
+
+  // Cursor from v3 -> returns v2, hasNextPage=false
+  const watchedPage3 = await invokeController(getAllVideos, {
+    query: { filter: "watched", nextCursor: v3.toString(), limit: "1" },
+    user: { _id: userId },
+  });
+  assert.equal(watchedPage3.body.data.docs[0]._id.toString(), v2.toString());
+  assert.equal(watchedPage3.body.data.hasNextPage, false);
+  assert.equal(watchedPage3.body.data.nextCursor, null);
+
+  // new_to_you excludes watchHistory when authenticated, behaves as all when anonymous
+  t.mock.method(User, "findById", () => ({
+    select: () => ({
+      lean: async () => ({ watchHistory: [v1, v3] }),
+    }),
+  }));
+  t.mock.method(Video, "aggregate", async (pipeline) => {
+    capturedPipeline = pipeline;
+    const excluded = new Set((pipeline[0].$match._id?.$nin ?? []).map((id) => id.toString()));
+    return videos.filter((v) => !excluded.has(v._id.toString()));
+  });
+
+  const newToYouAuth = await invokeController(getAllVideos, {
+    query: { filter: "new_to_you", limit: "12" },
+    user: { _id: userId },
+  });
+  assert.deepEqual(newToYouAuth.body.data.docs.map((v) => v._id.toString()), [v2.toString()]);
+
+  const newToYouAnon = await invokeController(getAllVideos, {
+    query: { filter: "new_to_you", limit: "12" },
+  });
+  assert.equal(newToYouAnon.body.data.docs.length, 3);
+
+  // recently_uploaded sorts by createdAt desc, _id desc
+  t.mock.method(Video, "findOne", () => ({
+    select: () => ({
+      lean: async () => ({ _id: v2, createdAt: videos[1].createdAt }),
+    }),
+  }));
+  t.mock.method(Video, "aggregate", async (pipeline) => {
+    capturedPipeline = pipeline;
+    const sorted = [...videos].sort(
+      (a, b) => b.createdAt - a.createdAt || b._id.toString().localeCompare(a._id.toString()),
+    );
+    const filtered = pipeline[0].$match.$or
+      ? sorted.filter((v) => v.createdAt < videos[1].createdAt)
+      : sorted;
+    const limitStage = pipeline.find((s) => "$limit" in s);
+    return filtered.slice(0, limitStage.$limit);
+  });
+
+  const recentPage1 = await invokeController(getAllVideos, {
+    query: { filter: "recently_uploaded", limit: "1" },
+  });
+  assert.deepEqual(capturedPipeline[1].$sort, { createdAt: -1, _id: -1 });
+  assert.equal(recentPage1.body.data.docs[0]._id.toString(), v2.toString());
+  assert.equal(recentPage1.body.data.hasNextPage, true);
+
+  const recentPage2 = await invokeController(getAllVideos, {
+    query: { filter: "recently_uploaded", limit: "1", nextCursor: v2.toString() },
+  });
+  assert.equal(recentPage2.body.data.docs[0]._id.toString(), v3.toString());
+});

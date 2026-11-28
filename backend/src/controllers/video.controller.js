@@ -5,6 +5,12 @@ import { User } from "../models/user.model.js";
 import { ApiError } from "../utils/ApiError.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
 import { asyncHandler } from "../utils/asynchandler.js";
+import {
+  emptyFeedPage,
+  normalizeFeedFilter,
+  parseFeedPagination,
+  sliceOrderedIds,
+} from "../utils/feedFilters.js";
 
 const ensureValidVideoId = (id) => {
   if (!mongoose.isValidObjectId(id)) {
@@ -195,23 +201,77 @@ const getVideoById = asyncHandler(async (req, res) => {
 
 // router.route("/").get(getAllVideos)
 const getAllVideos = asyncHandler(async (req, res) => {
-  const limit = Math.min(100, Number.parseInt(req.query.limit, 10) || 10);
-  const { nextCursor } = req.query;
+  const pagination = parseFeedPagination(req.query, 100);
+  const limit = pagination.limit;
+  const filter = normalizeFeedFilter(req.query.filter, Boolean(req.user?._id));
+  const { nextCursor } = pagination;
+
+  if (filter === "watched" && !req.user?._id) {
+    return res
+      .status(200)
+      .json(new ApiResponse(200, emptyFeedPage(), "Videos fetched successfully"));
+  }
+
+  let watchedIds = [];
+  if (filter === "watched" && req.user?._id) {
+    const user = await User.findById(req.user._id).select("watchHistory").lean();
+    const rawWatchedIds = user?.watchHistory ?? [];
+    if (rawWatchedIds.length > 0) {
+      const publishedVideos = await Video.find({
+        _id: { $in: rawWatchedIds },
+        isPublished: true,
+      })
+        .select("_id")
+        .lean();
+      const publishedSet = new Set(publishedVideos.map((v) => v._id.toString()));
+      const seen = new Set();
+      watchedIds = rawWatchedIds.filter((id) => {
+        const key = id.toString();
+        if (!publishedSet.has(key) || seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+    }
+    watchedIds = sliceOrderedIds(watchedIds, pagination);
+    if (!watchedIds.length) {
+      return res
+        .status(200)
+        .json(new ApiResponse(200, emptyFeedPage(), "Videos fetched successfully"));
+    }
+  }
 
   // 1. Build a clean, dynamic match filter first
   const matchFilter = { isPublished: true };
-  if (nextCursor) {
-    matchFilter._id = { $lt: new mongoose.Types.ObjectId(nextCursor) };
+  if (filter === "watched") {
+    matchFilter._id = { $in: watchedIds.slice(0, limit + 1) };
+  } else {
+    if (filter === "new_to_you" && req.user?._id) {
+      const user = await User.findById(req.user._id).select("watchHistory").lean();
+      matchFilter._id = { $nin: user?.watchHistory ?? [] };
+    }
+    if (nextCursor) {
+      if (filter === "recently_uploaded") {
+        const cursorVideo = await Video.findOne({ _id: nextCursor, isPublished: true }).select("createdAt").lean();
+        if (!cursorVideo) throw new ApiError(400, "Invalid cursor");
+        matchFilter.$or = [
+          { createdAt: { $lt: cursorVideo.createdAt } },
+          { createdAt: cursorVideo.createdAt, _id: { $lt: new mongoose.Types.ObjectId(nextCursor) } },
+        ];
+      } else {
+        matchFilter._id = { ...(matchFilter._id || {}), $lt: new mongoose.Types.ObjectId(nextCursor) };
+      }
+    }
   }
 
   // 2. Pass the entire pipeline directly as a clean, scannable array
-  const videos = await Video.aggregate([
+  let videos = await Video.aggregate([
     {
       $match: matchFilter,
     },
     {
-      $sort: { _id: -1 },
+      $sort: filter === "recently_uploaded" ? { createdAt: -1, _id: -1 } : { _id: -1 },
     },
+    ...(filter !== "watched" && pagination.page ? [{ $skip: pagination.skip }] : []),
     {
       $limit: limit + 1,
     },
@@ -244,6 +304,11 @@ const getAllVideos = asyncHandler(async (req, res) => {
       },
     },
   ]);
+
+  if (filter === "watched") {
+    const order = new Map(watchedIds.map((id, index) => [id.toString(), index]));
+    videos.sort((a, b) => order.get(a._id.toString()) - order.get(b._id.toString()));
+  }
 
   // 3. Process infinite scroll evaluation
   const hasNextPage = videos.length > limit;

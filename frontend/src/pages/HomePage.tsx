@@ -1,11 +1,25 @@
 import { FeedFilters } from '@/components/home/filters';
 import { HomeFeed } from '@/components/home/feed/HomeFeed';
+import { feedFilters, getServerFeedFilter } from '@/data/feed-filters';
+import { useSearchParams } from 'react-router-dom';
 
 export default function HomePage() {
+	const [searchParams, setSearchParams] = useSearchParams();
+	const requestedFilter = searchParams.get('filter');
+	const selected = feedFilters.find((filter) => filter.id === requestedFilter)?.id ?? 'all';
+	const serverFilter = getServerFeedFilter(selected) ?? 'all';
+	const onSelect = (id: (typeof feedFilters)[number]['id']) => {
+		const nextParams = new URLSearchParams(searchParams);
+		if (id === 'all') nextParams.delete('filter');
+		else nextParams.set('filter', id);
+		setSearchParams(nextParams, { replace: false });
+	};
+	const resetToAll = () => onSelect('all');
+
 	return (
-		<div className="space-y-6 px-4 py-3 sm:px-6">
-			<FeedFilters />
-			<HomeFeed />
+		<div className="space-y-7 px-4 pt-0 pb-6 sm:px-6">
+			<FeedFilters selected={selected} onSelect={onSelect} />
+			<HomeFeed filter={serverFilter} onReset={resetToAll} />
 		</div>
 	);
 }

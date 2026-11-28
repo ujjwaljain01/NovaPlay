@@ -105,7 +105,11 @@ export const globalSearch = async (req, res) => {
               {
                 $addFields: {
                   contentType: "tweet",
-                  views: { $ifNull: ["$views", 0] },
+                },
+              },
+              {
+                $project: {
+                  views: 0,
                 },
               },
             ],
@@ -232,10 +236,14 @@ export const globalSearch = async (req, res) => {
               avatar: "$ownerDetails.avatar",
             },
             contentType: type === "tweets" ? "tweet" : type,
-            ...(type === "tweets" ? { views: { $ifNull: ["$views", 0] } } : {}),
           },
         },
-        { $project: { ownerDetails: 0 } }
+        {
+          $project: {
+            ownerDetails: 0,
+            ...(type === "tweets" ? { views: 0 } : {}),
+          },
+        }
       );
     } else {
       const channelProject = {

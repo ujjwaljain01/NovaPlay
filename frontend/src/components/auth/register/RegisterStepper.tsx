@@ -12,7 +12,6 @@ interface RegisterStepperProps {
 const STEPS_ORDER = [
 	{ id: RegisterStep.ACCOUNT, label: 'Account' },
 	{ id: RegisterStep.SECURITY, label: 'Security' },
-	{ id: RegisterStep.PROFILE, label: 'Profile' },
 ];
 
 export function RegisterStepper({ currentStep }: RegisterStepperProps) {

@@ -283,7 +283,6 @@ const getSubscriptionsFeed = asyncHandler(async (req, res) => {
               createdAt: 1,
               owner: 1,
               content: 1,
-              views: { $ifNull: ["$views", 0] },
             },
           },
         ],

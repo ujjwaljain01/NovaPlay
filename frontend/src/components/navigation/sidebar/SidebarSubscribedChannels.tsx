@@ -4,6 +4,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuthStore } from '@/features/auth/auth.store';
 import { useSidebarSubscribedChannels } from '@/features/subscriptions/hooks/useSidebarSubscribedChannels';
+import { getAvatarSrc } from '@/lib/media-fallback';
 
 interface SidebarSubscribedChannelsProps {
 	enabled: boolean;
@@ -74,7 +75,7 @@ export function SidebarSubscribedChannels({
 							>
 								<Avatar className="h-6 w-6 shrink-0 ring-1 ring-border/50">
 									<AvatarImage
-										src={channel.avatar}
+										src={getAvatarSrc(channel.avatar)}
 										alt={channel.username}
 									/>
 									<AvatarFallback className="text-[10px] font-semibold">

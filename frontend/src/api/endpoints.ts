@@ -9,6 +9,8 @@ export const API = {
 
 	users: {
 		getUploadUrl: '/users/get-upload-url',
+		updateAvatar: '/users/avatar',
+		updateCoverImage: '/users/coverImage',
 	},
 
 	videos: {
@@ -23,7 +25,6 @@ export const API = {
 	tweets: {
 		all: '/tweets',
 		byId: (id: string) => `/tweets/${id}`,
-		recordView: (id: string) => `/tweets/${id}/view`,
 	},
 
 	comments: {

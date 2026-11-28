@@ -5,6 +5,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { formatDuration } from '@/lib/format-duration';
 import { formatUploadTime } from '@/lib/format-upload-time';
 import { formatViews } from '@/lib/format-views';
+import { getAvatarSrc } from '@/lib/media-fallback';
 import type { SearchResult } from '../types/search.schemas';
 
 interface SearchResultCardProps {
@@ -45,7 +46,7 @@ export function SearchResultCard({ result }: SearchResultCardProps) {
 						className="inline-flex items-center gap-2 pt-1 text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
 					>
 						<Avatar className="h-6 w-6">
-							<AvatarImage src={result.owner.avatar} alt={result.owner.fullName} />
+							<AvatarImage src={getAvatarSrc(result.owner.avatar)} alt={result.owner.fullName} />
 							<AvatarFallback>{result.owner.fullName.slice(0, 2).toUpperCase()}</AvatarFallback>
 						</Avatar>
 						<span>{result.owner.fullName}</span>
@@ -65,7 +66,7 @@ export function SearchResultCard({ result }: SearchResultCardProps) {
 				className="flex items-center gap-4 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 transition-colors hover:bg-[var(--video-card-hover)]"
 			>
 				<Avatar className="h-14 w-14 shrink-0 ring-1 ring-[var(--border)]">
-					<AvatarImage src={result.avatar} alt={result.fullName} />
+					<AvatarImage src={getAvatarSrc(result.avatar)} alt={result.fullName} />
 					<AvatarFallback>{result.fullName.slice(0, 2).toUpperCase()}</AvatarFallback>
 				</Avatar>
 				<div className="min-w-0 flex-1">
@@ -112,7 +113,7 @@ export function SearchResultCard({ result }: SearchResultCardProps) {
 			<div className="flex items-center gap-2.5">
 				<Link to={`/channel/${result.owner.username}`}>
 					<Avatar className="h-8 w-8">
-						<AvatarImage src={result.owner.avatar} alt={result.owner.fullName} />
+						<AvatarImage src={getAvatarSrc(result.owner.avatar)} alt={result.owner.fullName} />
 						<AvatarFallback>{result.owner.fullName.slice(0, 2).toUpperCase()}</AvatarFallback>
 					</Avatar>
 				</Link>
@@ -124,9 +125,7 @@ export function SearchResultCard({ result }: SearchResultCardProps) {
 						{result.owner.fullName}
 					</Link>
 					<p className="text-xs text-[var(--muted-foreground)]">
-						@{result.owner.username} • {formatUploadTime(result.createdAt)} •{' '}
-						{formatViews(result.views ?? 0)}{' '}
-						{(result.views ?? 0) === 1 ? 'view' : 'views'}
+						@{result.owner.username} • {formatUploadTime(result.createdAt)}
 					</p>
 				</div>
 			</div>

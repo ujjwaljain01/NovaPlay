@@ -55,7 +55,6 @@ export const ExploreTweetItemSchema = z.object({
 	createdAt: z.string(),
 	owner: ExploreOwnerSchema,
 	content: z.string(),
-	views: z.number().optional().default(0),
 	hashtags: z.array(z.string()).optional().default([]),
 	likesCount: z.number().optional().default(0),
 	commentsCount: z.number().optional().default(0),

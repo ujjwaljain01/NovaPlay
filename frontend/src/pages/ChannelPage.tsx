@@ -10,6 +10,11 @@ import { ErrorBoundary } from '@/components/common/ErrorBoundary';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuthStore } from '@/features/auth/auth.store';
+import {
+	useUpdateAvatar,
+	useUpdateCoverImage,
+} from '@/features/auth/mutations';
+import { ChannelAccountEditDialog } from '@/features/channel/components/ChannelAccountEditDialog';
 import { ChannelHeader } from '@/features/channel/components/ChannelHeader';
 import {
 	ChannelTabs,
@@ -37,6 +42,10 @@ export default function ChannelPage() {
 	const navigate = useNavigate();
 	const { user, isAuthenticated } = useAuthStore();
 	const [activeTab, setActiveTab] = useState<ChannelTab>('videos');
+	const [editAccountOpen, setEditAccountOpen] = useState(false);
+
+	const updateAvatarMutation = useUpdateAvatar();
+	const updateCoverMutation = useUpdateCoverImage();
 
 	const {
 		data: profile,
@@ -72,17 +81,47 @@ export default function ChannelPage() {
 				) : (
 					<>
 						<ChannelHeader
-							fullName={profile.fullName}
+							fullName={
+								user?._id === profile._id
+									? user.fullName
+									: profile.fullName
+							}
 							username={profile.username}
-							avatar={profile.avatar}
-							coverImage={profile.coverImage}
+							avatar={
+								user?._id === profile._id
+									? user.avatar
+									: profile.avatar
+							}
+							coverImage={
+								user?._id === profile._id
+									? user.coverImage
+									: profile.coverImage
+							}
 							subscribersCount={profile.subscribersCount}
 							subscribedToCount={profile.ChannelsSubscriberToCount}
 							isSubscribed={profile.isSubscribed}
 							isOwnChannel={user?._id === profile._id}
 							isSubscribing={toggleSubscriptionMutation.isPending}
+							isUploadingAvatar={updateAvatarMutation.isPending}
+							isUploadingCoverImage={updateCoverMutation.isPending}
 							onToggleSubscribe={handleToggleSubscribe}
+							onUploadAvatar={(file) =>
+								updateAvatarMutation.mutate(file)
+							}
+							onUploadCoverImage={(file) =>
+								updateCoverMutation.mutate(file)
+							}
+							onOpenEditAccount={() => setEditAccountOpen(true)}
 						/>
+
+						{user?._id === profile._id && (
+							<ChannelAccountEditDialog
+								open={editAccountOpen}
+								onOpenChange={setEditAccountOpen}
+								fullName={user.fullName}
+								email={user.email}
+							/>
+						)}
 
 						<ChannelTabs
 							activeTab={activeTab}

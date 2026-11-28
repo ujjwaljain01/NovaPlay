@@ -22,6 +22,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useAuthStore } from '@/features/auth/auth.store';
 import { useTheme } from '@/hooks/use-theme';
+import { getAvatarSrc } from '@/lib/media-fallback';
 import { cn } from '@/lib/utils';
 import { ROUTES } from '@/routes/route-paths';
 import { usePlaybackSettingsStore } from '@/store/playback-settings.store';
@@ -284,7 +285,7 @@ export default function SettingsPage() {
 							<div className="flex flex-col justify-between gap-4 rounded-xl border border-border bg-background p-4 sm:flex-row sm:items-center">
 								<div className="flex min-w-0 items-center gap-3">
 									<Avatar className="h-12 w-12 ring-1 ring-border">
-										<AvatarImage src={user.avatar} alt={user.fullName} />
+										<AvatarImage src={getAvatarSrc(user.avatar)} alt={user.fullName} />
 										<AvatarFallback>
 											{user.fullName.slice(0, 2).toUpperCase()}
 										</AvatarFallback>
@@ -303,20 +304,10 @@ export default function SettingsPage() {
 									<Link to={`/channel/${user.username}`}>
 										<Button
 											type="button"
-											variant="outline"
 											size="sm"
 											className="rounded-full"
 										>
-											View Channel
-										</Button>
-									</Link>
-									<Link to={ROUTES.PROFILE}>
-										<Button
-											type="button"
-											size="sm"
-											className="rounded-full"
-										>
-											Edit Profile
+											Manage Channel & Profile
 										</Button>
 									</Link>
 								</div>

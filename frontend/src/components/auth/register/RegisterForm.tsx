@@ -23,24 +23,19 @@ import { ROUTES } from '@/routes';
 
 import { RegisterStepper } from './RegisterStepper';
 import { useRegisterStepper } from './useRegisterStepper';
-import { AccountStep, ProfileStep, SecurityStep } from './steps';
+import { AccountStep, SecurityStep } from './steps';
 import { RegisterStep } from './register-steps';
 
 const PLAYFUL_TEXTS = {
 	[RegisterStep.ACCOUNT]: {
 		title: "Let's Get Started! 🚀",
 		description:
-			"Every great journey begins with a single step. We just need a few basic details to set up your profile. Don't worry, no spam allowed.",
+			"Every great journey begins with a single step. We just need a few basic details to set up your account. Don't worry, you can customize your profile images anytime later.",
 	},
 	[RegisterStep.SECURITY]: {
 		title: 'Lock It Down 🔒',
 		description:
 			'Create a fortress for your account. Pick a strong password to keep the digital goblins and hackers at bay.',
-	},
-	[RegisterStep.PROFILE]: {
-		title: 'Make It Yours 🎨',
-		description:
-			'Put a face to the name! Upload an avatar and cover image so everyone knows how awesome you are.',
 	},
 };
 
@@ -79,6 +74,7 @@ export function RegisterForm() {
 		resolver: zodResolver(registerSchema),
 		mode: 'onChange',
 		defaultValues: {
+			fullName: '',
 			email: '',
 			username: '',
 			password: '',
@@ -91,10 +87,16 @@ export function RegisterForm() {
 			await registerMutation.mutateAsync(values);
 			toast.success('Account created successfully. Welcome aboard! 🎉');
 			navigate(ROUTES.LOGIN, { replace: true });
-		} catch (error: any) {
+		} catch (error: unknown) {
+			const axiosMessage =
+				typeof error === 'object' &&
+				error !== null &&
+				'response' in error
+					? (error as { response?: { data?: { message?: string } } })
+							.response?.data?.message
+					: undefined;
 			toast.error(
-				error?.response?.data?.message ??
-					'Registration failed. Please try again.',
+				axiosMessage ?? 'Registration failed. Please try again.',
 			);
 		}
 	};
@@ -104,7 +106,7 @@ export function RegisterForm() {
 		let fieldsToValidate: (keyof RegisterFormValues)[] = [];
 
 		if (stepper.currentStep === RegisterStep.ACCOUNT) {
-			fieldsToValidate = ['email', 'username'];
+			fieldsToValidate = ['fullName', 'email', 'username'];
 		} else if (stepper.currentStep === RegisterStep.SECURITY) {
 			fieldsToValidate = ['password', 'confirmPassword'];
 		}
@@ -165,7 +167,7 @@ export function RegisterForm() {
 							onSubmit={methods.handleSubmit(submit)}
 							className="flex-1 flex flex-col"
 						>
-							<div className="flex-1 relative">
+							<div className="flex-1 min-h-[260px]">
 								<AnimatePresence
 									custom={stepper.direction}
 									mode="wait"
@@ -177,7 +179,7 @@ export function RegisterForm() {
 										initial="initial"
 										animate="animate"
 										exit="exit"
-										className="absolute inset-0 w-full h-full"
+										className="w-full"
 									>
 										{stepper.currentStep ===
 											RegisterStep.ACCOUNT && (
@@ -186,10 +188,6 @@ export function RegisterForm() {
 										{stepper.currentStep ===
 											RegisterStep.SECURITY && (
 											<SecurityStep />
-										)}
-										{stepper.currentStep ===
-											RegisterStep.PROFILE && (
-											<ProfileStep />
 										)}
 									</motion.div>
 								</AnimatePresence>

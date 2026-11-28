@@ -161,13 +161,6 @@ export const routes: RouteObject[] = [
                         },
                     },
                     {
-                        path: ROUTES.PROFILE,
-                        lazy: async () => {
-                            const module = await import('@/pages/ProfilePage');
-                            return { Component: module.default };
-                        },
-                    },
-                    {
                         path: ROUTES.STUDIO,
                         lazy: async () => {
                             const module = await import('@/pages/StudioPage');
