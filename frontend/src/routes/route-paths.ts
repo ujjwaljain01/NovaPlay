@@ -5,6 +5,12 @@ export const ROUTES = {
 
 	TWEETS: '/tweets',
 
+	CREATE: '/create',
+
+	CREATE_VIDEO: '/create/video',
+
+	CREATE_TWEET: '/create/tweet',
+
 	WATCH: '/watch/:videoId',
 
 	TWEET_WATCH: '/tweets/:tweetId',

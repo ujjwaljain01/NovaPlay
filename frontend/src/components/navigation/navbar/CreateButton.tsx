@@ -1,26 +1,22 @@
-import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { PlusIcon } from '@phosphor-icons/react';
 
 import { Button } from '@/components/ui/button';
-import { VideoUploadModal } from '@/features/videos/components/VideoUploadModal';
+import { ROUTES } from '@/routes/route-paths';
 
 export function CreateButton() {
-	const [uploadOpen, setUploadOpen] = useState(false);
+	const navigate = useNavigate();
 
 	return (
-		<>
-			<Button
-				type="button"
-				variant="outline"
-				className="gap-2 rounded-full border-primary text-primary hover:bg-primary hover:text-primary-foreground"
-				onClick={() => setUploadOpen(true)}
-				title="Create"
-			>
-				<PlusIcon size={16} />
-				<span>Create</span>
-			</Button>
-
-			<VideoUploadModal open={uploadOpen} onOpenChange={setUploadOpen} />
-		</>
+		<Button
+			type="button"
+			variant="outline"
+			className="gap-2 rounded-full border-primary text-primary hover:bg-primary hover:text-primary-foreground"
+			onClick={() => navigate(ROUTES.CREATE)}
+			title="Create"
+		>
+			<PlusIcon size={16} />
+			<span>Create</span>
+		</Button>
 	);
 }

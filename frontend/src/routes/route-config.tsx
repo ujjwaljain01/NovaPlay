@@ -1,6 +1,7 @@
 //src/routes/route-config.tsx
 
 import type { RouteObject } from 'react-router-dom';
+import { Navigate } from 'react-router-dom';
 
 import AppLayout from '@/layouts/AppLayout';
 
@@ -111,6 +112,26 @@ export const routes: RouteObject[] = [
             {
                 element: <AppLayout />,
                 children: [
+                    {
+                        path: ROUTES.CREATE,
+                        element: <Navigate to={ROUTES.CREATE_VIDEO} replace />,
+                    },
+                    {
+                        path: ROUTES.CREATE_VIDEO,
+                        lazy: async () => {
+                            const module = await import('@/pages/CreatePage');
+                            const Component = module.default;
+                            return { Component: () => <Component mode="video" /> };
+                        },
+                    },
+                    {
+                        path: ROUTES.CREATE_TWEET,
+                        lazy: async () => {
+                            const module = await import('@/pages/CreatePage');
+                            const Component = module.default;
+                            return { Component: () => <Component mode="tweet" /> };
+                        },
+                    },
                     {
                         path: ROUTES.HISTORY,
                         lazy: async () => {

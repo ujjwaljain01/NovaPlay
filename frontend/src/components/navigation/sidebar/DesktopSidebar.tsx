@@ -7,7 +7,13 @@ import { useSidebarCollapsed } from '@/store/sidebar.selector';
 import { SidebarFooter } from './SidebarFooter';
 import { SidebarGroup } from './SidebarGroup';
 
-const PRIMARY_ITEM_IDS = ['home', 'videos', 'tweets', 'subscriptions'];
+const PRIMARY_ITEM_IDS = [
+	'home',
+	'videos',
+	'tweets',
+	'subscriptions',
+	'create',
+];
 
 export function DesktopSidebar() {
 	const collapsed = useSidebarCollapsed();
@@ -54,6 +60,7 @@ export function DesktopSidebar() {
 						section={section}
 						collapsedOverride={collapsed}
 						showSubscribedChannels={!collapsed}
+						enableHoverExpand={!collapsed}
 					/>
 				))}
 

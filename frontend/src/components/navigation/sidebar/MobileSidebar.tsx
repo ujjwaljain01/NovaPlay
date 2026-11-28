@@ -38,6 +38,7 @@ export function MobileSidebar() {
 								section={section}
 								collapsedOverride={false}
 								showSubscribedChannels={false}
+								enableHoverExpand={false}
 							/>
 						))}
 						<SidebarFooter collapsedOverride={false} />

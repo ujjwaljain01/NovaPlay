@@ -16,4 +16,5 @@ export * from './components/TweetCardSkeleton';
 export * from './components/TweetSection';
 export * from './components/TweetSectionSkeleton';
 export * from './components/TweetComposer';
+export * from './components/TweetCreateSection';
 export * from './components/TweetFeed';

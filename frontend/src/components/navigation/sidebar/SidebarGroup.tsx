@@ -1,11 +1,9 @@
-import { useState } from 'react';
-import { CaretDownIcon } from '@phosphor-icons/react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Separator } from '@/components/ui/separator';
-import { cn } from '@/lib/utils';
 import { useSidebarCollapsed } from '@/store/sidebar.selector';
 import { useAuthStore } from '@/features/auth/auth.store';
 import type { NavigationSection } from '@/types/navigation.types';
+import { CollapsibleSidebarSection } from './CollapsibleSidebarSection';
+import { SidebarCreateButton } from './SidebarCreateButton';
 import { SidebarItem } from './SidebarItem';
 import { SidebarSignInPrompt } from './SidebarSignInPrompt';
 import { SidebarSubscribedChannels } from './SidebarSubscribedChannels';
@@ -15,6 +13,7 @@ interface SidebarGroupProps {
 	collapsedOverride?: boolean;
 	showSubscribedChannels?: boolean;
 	showSeparator?: boolean;
+	enableHoverExpand?: boolean;
 }
 
 export function SidebarGroup({
@@ -22,78 +21,67 @@ export function SidebarGroup({
 	collapsedOverride,
 	showSubscribedChannels = false,
 	showSeparator = true,
+	enableHoverExpand = false,
 }: SidebarGroupProps) {
 	const storeCollapsed = useSidebarCollapsed();
 	const collapsed = collapsedOverride ?? storeCollapsed;
 	const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
-	const reduceMotion = useReducedMotion();
-	const [isExploreOpen, setIsExploreOpen] = useState(true);
 
-	if (section.id === 'explore') {
-		if (collapsed) return null;
+	if (section.id === 'create') {
+		if (collapsed) {
+			return (
+				<section className="py-2">
+					<div className="space-y-0.5">
+						{section.items.map((item) => (
+							<SidebarItem
+								key={item.id}
+								item={item}
+								collapsedOverride={collapsed}
+							/>
+						))}
+					</div>
+				</section>
+			);
+		}
 
+		const createItem = section.items[0];
 		return (
 			<section className="py-2">
-				<div className="mb-1 px-2.5">
-					<button
-						type="button"
-						aria-expanded={isExploreOpen}
-						aria-controls="sidebar-explore-items"
-						onClick={() => setIsExploreOpen((prev) => !prev)}
-						className="flex w-full items-center justify-between rounded-xl px-2.5 py-1.5 text-left transition-colors hover:bg-accent/60"
-					>
-						<span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-							{section.title ?? 'Explore'}
-						</span>
-						<CaretDownIcon
-							size={14}
-							className={cn(
-								'text-muted-foreground transition-transform duration-150',
-								!isExploreOpen && '-rotate-90',
-							)}
-						/>
-					</button>
-				</div>
-
-				<AnimatePresence initial={false}>
-					{isExploreOpen && (
-						<motion.div
-							id="sidebar-explore-items"
-							initial={
-								reduceMotion
-									? false
-									: { height: 0, opacity: 0 }
-							}
-							animate={{ height: 'auto', opacity: 1 }}
-							exit={
-								reduceMotion
-									? { opacity: 0 }
-									: { height: 0, opacity: 0 }
-							}
-							transition={
-								reduceMotion
-									? { duration: 0 }
-									: { duration: 0.18, ease: [0.22, 1, 0.36, 1] }
-							}
-							className="space-y-0.5 overflow-hidden"
-						>
-							{section.items.map((item) => (
-								<SidebarItem
-									key={item.id}
-									item={item}
-									collapsedOverride={collapsed}
-								/>
-							))}
-						</motion.div>
-					)}
-				</AnimatePresence>
-
+				{createItem && (
+					<SidebarCreateButton
+						href={createItem.href}
+						label={createItem.label}
+					/>
+				)}
 				{showSeparator && (
 					<div className="mt-3 px-3">
 						<Separator />
 					</div>
 				)}
 			</section>
+		);
+	}
+
+	if (section.id === 'explore') {
+		if (collapsed) return null;
+
+		return (
+			<CollapsibleSidebarSection
+				id="sidebar-explore-items"
+				title={section.title ?? 'Explore'}
+				enableHoverExpand={enableHoverExpand}
+				showSeparator={showSeparator}
+			>
+				<div className="space-y-0.5">
+					{section.items.map((item) => (
+						<SidebarItem
+							key={item.id}
+							item={item}
+							collapsedOverride={collapsed}
+						/>
+					))}
+				</div>
+			</CollapsibleSidebarSection>
 		);
 	}
 
@@ -120,6 +108,10 @@ export function SidebarGroup({
 				)}
 			</section>
 		);
+	}
+
+	if (section.id === 'you' && collapsed) {
+		return null;
 	}
 
 	return (

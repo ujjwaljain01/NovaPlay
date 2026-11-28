@@ -17,8 +17,10 @@ import {
 	FlagIcon,
 	PlayIcon,
 	ClockIcon,
+	PlusCircleIcon,
 } from '@phosphor-icons/react';
 
+import { ROUTES } from '@/routes/route-paths';
 import type { NavigationItem, NavigationSection } from '@/types/navigation.types';
 
 export const PRIMARY_NAV_ITEMS: NavigationItem[] = [
@@ -146,6 +148,17 @@ export function buildNavigationSections({
 		{
 			id: 'main',
 			items: PRIMARY_NAV_ITEMS,
+		},
+		{
+			id: 'create',
+			items: [
+				{
+					id: 'create',
+					label: 'Create',
+					href: ROUTES.CREATE,
+					icon: PlusCircleIcon,
+				},
+			],
 		},
 		{
 			id: 'you',

@@ -10,7 +10,13 @@ interface SidebarItemProps {
 	onAction?: (action: NavigationAction) => void;
 }
 
-const PRIMARY_ITEM_IDS = ['home', 'videos', 'tweets', 'subscriptions'];
+const PRIMARY_ITEM_IDS = [
+	'home',
+	'videos',
+	'tweets',
+	'subscriptions',
+	'create',
+];
 
 export const SidebarItem = memo(function SidebarItem({
 	item,
@@ -61,7 +67,7 @@ export const SidebarItem = memo(function SidebarItem({
 						'truncate font-medium tracking-tight',
 						isActive ? 'text-primary-foreground' : 'text-foreground',
 						collapsed
-							? 'max-w-[60px] text-center text-[10px] leading-tight'
+							? 'max-w-full text-center text-[10px] leading-tight'
 							: 'text-sm',
 					)}
 				>

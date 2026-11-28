@@ -1,4 +1,4 @@
-import { apiClient } from '@/api';
+import { API, apiClient } from '@/api';
 import type { ApiResponse } from '@/types/video.types';
 import type {
 	Tweet,
@@ -37,7 +37,7 @@ export const getTweetById = async (tweetId: string) => {
 
 export const createTweet = async (content: string) => {
 	const { data } = await apiClient.post<ApiResponse<Tweet>>(
-		'/tweets',
+		API.tweets.all,
 		{
 			content,
 		},
