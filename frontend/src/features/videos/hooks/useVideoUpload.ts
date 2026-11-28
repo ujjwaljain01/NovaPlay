@@ -4,9 +4,8 @@ import { toast } from 'sonner';
 
 import {
 	publishVideo,
-	requestUploadUrl,
 	toggleVideoPublish,
-	uploadBinaryToR2,
+	uploadMediaFileToR2,
 } from '../api/video.api';
 import { videoQueryKeys } from '../queries/video.query-keys';
 import { studioQueryKeys } from '@/features/studio/queries/studio.query-keys';
@@ -154,25 +153,6 @@ export function useVideoUpload() {
 					? videoDuration
 					: await getVideoDuration(values.videoFile);
 
-			const [videoPresigned, thumbnailPresigned] = await Promise.all([
-				requestUploadUrl(
-					{
-						fileName: values.videoFile.name,
-						fileType: values.videoFile.type || 'video/mp4',
-						uploadType: 'video',
-					},
-					controller.signal,
-				),
-				requestUploadUrl(
-					{
-						fileName: values.thumbnail.name,
-						fileType: values.thumbnail.type || 'image/jpeg',
-						uploadType: 'thumbnail',
-					},
-					controller.signal,
-				),
-			]);
-
 			const totalBytes = Math.max(
 				1,
 				values.videoFile.size + values.thumbnail.size,
@@ -188,19 +168,19 @@ export function useVideoUpload() {
 				setProgress(combined);
 			};
 
-			await Promise.all([
-				uploadBinaryToR2({
-					uploadUrl: videoPresigned.uploadUrl,
+			const [videoUploaded, thumbnailUploaded] = await Promise.all([
+				uploadMediaFileToR2({
 					file: values.videoFile,
+					uploadType: 'video',
 					signal: controller.signal,
 					onProgress: (event) => {
 						videoLoaded = event.loaded;
 						updateCombinedProgress();
 					},
 				}),
-				uploadBinaryToR2({
-					uploadUrl: thumbnailPresigned.uploadUrl,
+				uploadMediaFileToR2({
 					file: values.thumbnail,
+					uploadType: 'thumbnail',
 					signal: controller.signal,
 					onProgress: (event) => {
 						thumbnailLoaded = event.loaded;
@@ -214,10 +194,10 @@ export function useVideoUpload() {
 			const created = await publishVideo({
 				title: values.title.trim(),
 				description: values.description.trim(),
-				videoFile: videoPresigned.publicUrl,
-				videoPublicId: videoPresigned.publicId,
-				thumbnail: thumbnailPresigned.publicUrl,
-				thumbnailPublicId: thumbnailPresigned.publicId,
+				videoFile: videoUploaded.publicUrl,
+				videoPublicId: videoUploaded.publicId,
+				thumbnail: thumbnailUploaded.publicUrl,
+				thumbnailPublicId: thumbnailUploaded.publicId,
 				duration,
 			});
 

@@ -1,25 +1,23 @@
 import { ApiError } from "../utils/ApiError.js";
-import { uploadOnCloudinary, deleteFromCloudinary } from "../utils/cloudinary.js";
-import { deleteFromR2 } from "../utils/r2.js";
+import { uploadToR2, deleteFromR2 } from "../utils/r2.js";
 
 const isNonEmptyString = (value) =>
   typeof value === "string" && value.trim() !== "";
 
-const isR2Key = (publicId) =>
+export const isR2Key = (publicId) =>
   publicId.startsWith("user/") || publicId.startsWith("videos/");
 
 const defaultStorageDeps = {
-  uploadOnCloudinary,
-  deleteFromCloudinary,
+  uploadToR2,
   deleteFromR2,
 };
 
 /**
- * Safely deletes a previously stored media asset, skipping empty public IDs.
+ * Safely deletes a previously stored R2 media asset, skipping empty or legacy non-R2 public IDs.
  */
 export const safeDeleteAsset = async (
   publicId,
-  resourceType = "image",
+  _resourceType = "image",
   deps = defaultStorageDeps
 ) => {
   if (!isNonEmptyString(publicId)) {
@@ -27,12 +25,12 @@ export const safeDeleteAsset = async (
   }
 
   const trimmedId = publicId.trim();
+  if (!isR2Key(trimmedId)) {
+    return null;
+  }
 
   try {
-    if (isR2Key(trimmedId)) {
-      return await deps.deleteFromR2(trimmedId);
-    }
-    return await deps.deleteFromCloudinary(trimmedId, resourceType);
+    return await deps.deleteFromR2(trimmedId);
   } catch (error) {
     console.error("Media cleanup warning:", error?.message || error);
     return null;
@@ -40,10 +38,19 @@ export const safeDeleteAsset = async (
 };
 
 /**
- * Resolves a profile media update from either direct R2 JSON metadata or a multipart upload.
+ * Resolves a profile media update from either direct R2 JSON metadata or a multipart upload persisted to R2.
  */
 export const resolveUploadedImage = async (
-  { filePath, bodyUrl, bodyPublicId, uploadType, missingMessage, uploadErrorMessage },
+  {
+    filePath,
+    contentType,
+    originalName,
+    bodyUrl,
+    bodyPublicId,
+    uploadType,
+    missingMessage,
+    uploadErrorMessage,
+  },
   deps = defaultStorageDeps
 ) => {
   if (isNonEmptyString(bodyUrl)) {
@@ -57,7 +64,12 @@ export const resolveUploadedImage = async (
     throw new ApiError(400, missingMessage);
   }
 
-  const uploaded = await deps.uploadOnCloudinary(filePath, uploadType);
+  const uploaded = await deps.uploadToR2({
+    filePath,
+    contentType,
+    originalName,
+    uploadType,
+  });
 
   if (!uploaded?.url) {
     throw new ApiError(400, uploadErrorMessage);
@@ -65,6 +77,6 @@ export const resolveUploadedImage = async (
 
   return {
     url: uploaded.url,
-    publicId: isNonEmptyString(uploaded.public_id) ? uploaded.public_id.trim() : "",
+    publicId: isNonEmptyString(uploaded.publicId) ? uploaded.publicId.trim() : "",
   };
 };

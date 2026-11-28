@@ -11,7 +11,7 @@ import {
   updateVideoAssets,
   incrementViews,
 } from "../controllers/video.controller.js";
-import { generateUploadUrl } from "../utils/r2.js";
+import { optionalVideoAssetsUpload } from "../middlewares/multer.middleware.js";
 import { verifyJWT, optionalVerifyJWT } from "../middlewares/auth.middleware.js";
 
 const router = Router();
@@ -33,7 +33,7 @@ router.route("/:videoId/details").patch(verifyJWT, updateVideoDetails);
 
 router
   .route("/:videoId/assets")
-  .patch(verifyJWT, generateUploadUrl, updateVideoAssets);
+  .patch(verifyJWT, optionalVideoAssetsUpload(), updateVideoAssets);
 
 router.route("/:videoId/toggle-publish").patch(verifyJWT, togglePublishStatus);
 

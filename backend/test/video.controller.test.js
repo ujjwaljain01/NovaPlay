@@ -2,8 +2,14 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import mongoose from "mongoose";
 import videoRouter from "../src/routes/video.routes.js";
-import { getAllVideos } from "../src/controllers/video.controller.js";
-import { optionalVerifyJWT } from "../src/middlewares/auth.middleware.js";
+import {
+  getAllVideos,
+  updateVideoAssets,
+} from "../src/controllers/video.controller.js";
+import {
+  optionalVerifyJWT,
+  verifyJWT,
+} from "../src/middlewares/auth.middleware.js";
 import { Video } from "../src/models/video.model.js";
 import { User } from "../src/models/user.model.js";
 
@@ -35,6 +41,19 @@ test("GET /api/v1/videos route attaches optionalVerifyJWT", () => {
     .filter((entry) => entry.method === "get")
     .map((entry) => entry.handle);
   assert.equal(getHandles[0], optionalVerifyJWT);
+});
+
+test("PATCH /api/v1/videos/:videoId/assets uses verifyJWT and updateVideoAssets without generateUploadUrl", () => {
+  const assetsLayer = videoRouter.stack.find(
+    (layer) => layer.route?.path === "/:videoId/assets"
+  );
+  assert.ok(assetsLayer);
+  const patchHandles = assetsLayer.route.stack
+    .filter((entry) => entry.method === "patch")
+    .map((entry) => entry.handle);
+  assert.equal(patchHandles[0], verifyJWT);
+  assert.ok(!patchHandles.some((fn) => fn.name === "generateUploadUrl"));
+  assert.equal(patchHandles.at(-1), updateVideoAssets);
 });
 
 test("getAllVideos handles all four modes, anonymous fallbacks, unpublished watched gaps, and pagination", async (t) => {
@@ -162,4 +181,55 @@ test("getAllVideos handles all four modes, anonymous fallbacks, unpublished watc
     query: { filter: "recently_uploaded", limit: "1", nextCursor: v2.toString() },
   });
   assert.equal(recentPage2.body.data.docs[0]._id.toString(), v3.toString());
+});
+
+test("updateVideoAssets supports JSON R2 asset updates and enforces ownership and payload validation", async (t) => {
+  const ownerId = oid("701");
+  const otherId = oid("702");
+  const videoId = oid("703");
+  let saved = false;
+
+  const mockVideo = {
+    _id: videoId,
+    owner: ownerId,
+    videoFile: "https://cdn.example.com/videos/raw/old.mp4",
+    videoPublicId: "videos/raw/old.mp4",
+    thumbnail: "https://cdn.example.com/videos/thumbnails/old.jpg",
+    thumbnailPublicId: "videos/thumbnails/old.jpg",
+    duration: 42,
+    save: async () => {
+      saved = true;
+    },
+  };
+
+  t.mock.method(Video, "findById", async () => mockVideo);
+
+  const emptyRes = await invokeController(updateVideoAssets, {
+    params: { videoId: videoId.toString() },
+    user: { _id: ownerId },
+    body: {},
+  });
+  assert.equal(emptyRes.error.statusCode, 400);
+
+  const forbiddenRes = await invokeController(updateVideoAssets, {
+    params: { videoId: videoId.toString() },
+    user: { _id: otherId },
+    body: {
+      thumbnail: "https://cdn.example.com/videos/thumbnails/new.jpg",
+      thumbnailPublicId: "videos/thumbnails/new.jpg",
+    },
+  });
+  assert.equal(forbiddenRes.error.statusCode, 403);
+
+  const okRes = await invokeController(updateVideoAssets, {
+    params: { videoId: videoId.toString() },
+    user: { _id: ownerId },
+    body: {
+      thumbnail: "https://cdn.example.com/videos/thumbnails/new.jpg",
+      thumbnailPublicId: "videos/thumbnails/new.jpg",
+    },
+  });
+  assert.equal(okRes.statusCode, 200);
+  assert.equal(saved, true);
+  assert.equal(mockVideo.thumbnailPublicId, "videos/thumbnails/new.jpg");
 });

@@ -1,16 +1,39 @@
 import mongoose from "mongoose";
+import ffmpeg from "fluent-ffmpeg";
+import ffprobeInstaller from "@ffprobe-installer/ffprobe";
 import { Video } from "../models/video.model.js";
 import { Playlist } from "../models/playlist.model.js";
 import { User } from "../models/user.model.js";
 import { ApiError } from "../utils/ApiError.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
 import { asyncHandler } from "../utils/asynchandler.js";
+import { safeDeleteAsset } from "../services/mediaStorage.service.js";
+import {
+  uploadToR2,
+  uploadLargeToR2,
+  validateUploadMetadata,
+  cleanupTempFile,
+} from "../utils/r2.js";
 import {
   emptyFeedPage,
   normalizeFeedFilter,
   parseFeedPagination,
   sliceOrderedIds,
 } from "../utils/feedFilters.js";
+
+ffmpeg.setFfprobePath(ffprobeInstaller.path);
+
+const probeVideoDuration = (filePath) =>
+  new Promise((resolve, reject) => {
+    ffmpeg.ffprobe(filePath, (error, metadata) => {
+      if (error) return reject(error);
+      const parsed = Number(metadata?.format?.duration);
+      if (!Number.isFinite(parsed) || parsed <= 0) {
+        return reject(new Error("Could not determine video duration"));
+      }
+      resolve(parsed);
+    });
+  });
 
 const ensureValidVideoId = (id) => {
   if (!mongoose.isValidObjectId(id)) {
@@ -338,11 +361,23 @@ const updateVideoAssets = asyncHandler(async (req, res) => {
 
   const videoFile = req.files?.video?.[0];
   const thumbnailFile = req.files?.thumbnail?.[0];
+  const {
+    videoFile: bodyVideoUrl,
+    videoPublicId: bodyVideoPublicId,
+    thumbnail: bodyThumbnailUrl,
+    thumbnailPublicId: bodyThumbnailPublicId,
+    duration: bodyDuration,
+  } = req.body || {};
 
-  if (!videoFile && !thumbnailFile) {
+  const hasJsonVideo =
+    typeof bodyVideoUrl === "string" && bodyVideoUrl.trim() !== "";
+  const hasJsonThumbnail =
+    typeof bodyThumbnailUrl === "string" && bodyThumbnailUrl.trim() !== "";
+
+  if (!videoFile && !thumbnailFile && !hasJsonVideo && !hasJsonThumbnail) {
     throw new ApiError(
       400,
-      "Provide either a video file or a thumbnail to update"
+      "Provide either a video file/URL or a thumbnail file/URL to update"
     );
   }
 
@@ -357,45 +392,99 @@ const updateVideoAssets = asyncHandler(async (req, res) => {
   let uploadedThumbnail = null;
   const oldVideoPublicId = video.videoPublicId;
   const oldThumbnailPublicId = video.thumbnailPublicId;
+  let videoReplaced = false;
+  let thumbnailReplaced = false;
 
   try {
     if (videoFile) {
-      const duration = await getVideoDuration(videoFile.path);
+      validateUploadMetadata({
+        uploadType: "video",
+        fileName: videoFile.originalname,
+        fileType: videoFile.mimetype,
+        fileSize: videoFile.size,
+      });
 
-      uploadedVideo = await uploadLargeOnCloudinary(videoFile.path, "video");
-      if (!uploadedVideo) {
-        throw new ApiError(500, "Failed to upload video file to Cloudinary");
+      const parsedBodyDuration = Number(bodyDuration);
+      const duration =
+        Number.isFinite(parsedBodyDuration) && parsedBodyDuration > 0
+          ? parsedBodyDuration
+          : await probeVideoDuration(videoFile.path);
+
+      uploadedVideo = await uploadLargeToR2({
+        filePath: videoFile.path,
+        contentType: videoFile.mimetype,
+        originalName: videoFile.originalname,
+        uploadType: "video",
+      });
+      if (!uploadedVideo?.publicUrl) {
+        throw new ApiError(500, "Failed to upload video file to R2");
       }
 
-      video.videoFile = uploadedVideo.secure_url;
-      video.videoPublicId = uploadedVideo.public_id;
+      video.videoFile = uploadedVideo.publicUrl;
+      video.videoPublicId = uploadedVideo.publicId;
       video.duration = duration;
+      videoReplaced = true;
+    } else if (hasJsonVideo) {
+      if (
+        typeof bodyVideoPublicId !== "string" ||
+        bodyVideoPublicId.trim() === ""
+      ) {
+        throw new ApiError(400, "videoPublicId is required when updating videoFile");
+      }
+      const parsedDuration = Number(bodyDuration);
+      if (!Number.isFinite(parsedDuration) || parsedDuration <= 0) {
+        throw new ApiError(400, "A valid duration is required");
+      }
+      video.videoFile = bodyVideoUrl.trim();
+      video.videoPublicId = bodyVideoPublicId.trim();
+      video.duration = parsedDuration;
+      videoReplaced = true;
     }
 
     if (thumbnailFile) {
-      uploadedThumbnail = await uploadOnCloudinary(
-        thumbnailFile.path,
-        "thumbnail"
-      );
-      if (!uploadedThumbnail) {
-        throw new ApiError(
-          500,
-          "Failed to upload thumbnail file to Cloudinary"
-        );
+      validateUploadMetadata({
+        uploadType: "thumbnail",
+        fileName: thumbnailFile.originalname,
+        fileType: thumbnailFile.mimetype,
+        fileSize: thumbnailFile.size,
+      });
+
+      uploadedThumbnail = await uploadToR2({
+        filePath: thumbnailFile.path,
+        contentType: thumbnailFile.mimetype,
+        originalName: thumbnailFile.originalname,
+        uploadType: "thumbnail",
+      });
+      if (!uploadedThumbnail?.publicUrl) {
+        throw new ApiError(500, "Failed to upload thumbnail file to R2");
       }
 
-      video.thumbnail = uploadedThumbnail.secure_url;
-      video.thumbnailPublicId = uploadedThumbnail.public_id;
+      video.thumbnail = uploadedThumbnail.publicUrl;
+      video.thumbnailPublicId = uploadedThumbnail.publicId;
+      thumbnailReplaced = true;
+    } else if (hasJsonThumbnail) {
+      video.thumbnail = bodyThumbnailUrl.trim();
+      if (
+        typeof bodyThumbnailPublicId === "string" &&
+        bodyThumbnailPublicId.trim() !== ""
+      ) {
+        video.thumbnailPublicId = bodyThumbnailPublicId.trim();
+      }
+      thumbnailReplaced = true;
     }
 
     await video.save();
 
     await Promise.all([
-      uploadedVideo && oldVideoPublicId
-        ? deleteFromCloudinary(oldVideoPublicId, "video")
+      videoReplaced &&
+      oldVideoPublicId &&
+      oldVideoPublicId !== video.videoPublicId
+        ? safeDeleteAsset(oldVideoPublicId, "video")
         : Promise.resolve(),
-      uploadedThumbnail && oldThumbnailPublicId
-        ? deleteFromCloudinary(oldThumbnailPublicId, "image")
+      thumbnailReplaced &&
+      oldThumbnailPublicId &&
+      oldThumbnailPublicId !== video.thumbnailPublicId
+        ? safeDeleteAsset(oldThumbnailPublicId, "image")
         : Promise.resolve(),
     ]);
 
@@ -404,28 +493,23 @@ const updateVideoAssets = asyncHandler(async (req, res) => {
       .json(new ApiResponse(200, video, "Video assets updated successfully"));
   } catch (error) {
     await Promise.all([
-      uploadedVideo ? cleanupUpload(uploadedVideo, "video") : Promise.resolve(),
-      uploadedThumbnail
-        ? cleanupUpload(uploadedThumbnail, "image")
+      uploadedVideo?.publicId
+        ? safeDeleteAsset(uploadedVideo.publicId, "video")
+        : Promise.resolve(),
+      uploadedThumbnail?.publicId
+        ? safeDeleteAsset(uploadedThumbnail.publicId, "image")
         : Promise.resolve(),
     ]);
 
-    throw new ApiError(500, "Failed to update video assets", error.message);
+    if (error instanceof ApiError) {
+      throw error;
+    }
+    throw new ApiError(500, error?.message || "Failed to update video assets");
   } finally {
-    if (videoFile?.path && fs.existsSync(videoFile.path)) {
-      try {
-        fs.unlinkSync(videoFile.path);
-      } catch (e) {
-        console.error("Video unlink error:", e);
-      }
-    }
-    if (thumbnailFile?.path && fs.existsSync(thumbnailFile.path)) {
-      try {
-        fs.unlinkSync(thumbnailFile.path);
-      } catch (e) {
-        console.error("Thumbnail unlink error:", e);
-      }
-    }
+    await Promise.all([
+      cleanupTempFile(videoFile?.path),
+      cleanupTempFile(thumbnailFile?.path),
+    ]);
   }
 });
 
@@ -545,6 +629,8 @@ const updateVideo = asyncHandler(async (req, res) => {
     video.description = description.trim();
   }
 
+  const oldThumbnailPublicId = video.thumbnailPublicId;
+
   if (thumbnail !== undefined) {
     if (typeof thumbnail !== "string" || thumbnail.trim() === "") {
       throw new ApiError(400, "Thumbnail URL cannot be empty");
@@ -567,6 +653,13 @@ const updateVideo = asyncHandler(async (req, res) => {
   }
 
   await video.save();
+
+  if (
+    oldThumbnailPublicId &&
+    oldThumbnailPublicId !== video.thumbnailPublicId
+  ) {
+    await safeDeleteAsset(oldThumbnailPublicId, "image");
+  }
 
   return res
     .status(200)
@@ -624,6 +717,8 @@ const deleteVideo = asyncHandler(async (req, res) => {
 
   await video.deleteOne();
   await Promise.all([
+    safeDeleteAsset(video.videoPublicId, "video"),
+    safeDeleteAsset(video.thumbnailPublicId, "image"),
     Playlist.updateMany(
       { videos: video._id },
       { $pull: { videos: video._id } }

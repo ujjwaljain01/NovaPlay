@@ -9,6 +9,7 @@ export const API = {
 
 	users: {
 		getUploadUrl: '/users/get-upload-url',
+		uploadFallback: '/users/upload-fallback',
 		updateAvatar: '/users/avatar',
 		updateCoverImage: '/users/coverImage',
 	},

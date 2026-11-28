@@ -14,9 +14,12 @@ import {
   updateUserAvatar,
   updateUserCoverImage,
 } from "../controllers/user.controller.js";
-import { generateUploadUrl } from "../utils/r2.js";
+import { generateUploadUrl, uploadFallbackHandler } from "../utils/r2.js";
 import { verifyJWT, optionalVerifyJWT } from "../middlewares/auth.middleware.js";
-import { optionalSingleImageUpload } from "../middlewares/multer.middleware.js";
+import {
+  optionalSingleImageUpload,
+  upload,
+} from "../middlewares/multer.middleware.js";
 
 const router = new Router();
 
@@ -46,6 +49,9 @@ router
   .route("/history")
   .get(verifyJWT, getWatchHistory)
   .patch(verifyJWT, addToWatchHistory);
-router.route("/get-upload-url").post(generateUploadUrl);
+router.route("/get-upload-url").post(verifyJWT, generateUploadUrl);
+router
+  .route("/upload-fallback")
+  .post(verifyJWT, upload.single("file"), uploadFallbackHandler);
 
 export default router;

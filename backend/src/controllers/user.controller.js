@@ -223,6 +223,8 @@ const updateUserAvatar = asyncHandler(async (req, res) => {
     userId: req.user._id,
     mediaKey: "avatar",
     filePath: req.file?.path,
+    contentType: req.file?.mimetype,
+    originalName: req.file?.originalname,
     body: req.body,
   });
 
@@ -235,6 +237,8 @@ const updateUserCoverImage = asyncHandler(async (req, res) => {
     userId: req.user._id,
     mediaKey: "coverImage",
     filePath: req.file?.path,
+    contentType: req.file?.mimetype,
+    originalName: req.file?.originalname,
     body: req.body,
   });
 

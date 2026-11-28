@@ -34,7 +34,7 @@ const defaultDeps = {
  * Updates a user's avatar or cover image uniformly and cleans up any non-empty previous asset.
  */
 export const updateUserProfileMedia = async (
-  { userId, mediaKey, filePath, body = {} },
+  { userId, mediaKey, filePath, contentType, originalName, body = {} },
   deps = defaultDeps
 ) => {
   const config = PROFILE_MEDIA_CONFIG[mediaKey];
@@ -50,6 +50,8 @@ export const updateUserProfileMedia = async (
 
   const uploaded = await resolveUpload({
     filePath,
+    contentType,
+    originalName,
     bodyUrl: body?.[config.mediaField],
     bodyPublicId: body?.[config.publicIdField],
     uploadType: config.uploadType,

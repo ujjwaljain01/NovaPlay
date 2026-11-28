@@ -1,6 +1,7 @@
 // src/features/auth/auth.api.ts
 
-import { API, apiClient } from '@/api';
+import { API, apiClient, uploadMediaFileToR2 } from '@/api';
+import type { R2UploadType } from '@/lib/r2-upload';
 
 import type {
 	ApiResponse,
@@ -9,32 +10,9 @@ import type {
 	RegisterCredentials,
 } from './auth.types';
 
-// Direct 2-step upload to Cloudflare R2 via backend presigned URL
-export async function uploadFileToR2(
-	file: File,
-	uploadType: 'avatar' | 'coverImage' | 'video' | 'thumbnail',
-) {
-	const { data } = await apiClient.post(API.users.getUploadUrl, {
-		fileName: file.name,
-		fileType: file.type,
-		uploadType,
-	});
-
-	const { uploadUrl, publicId, publicUrl } = data;
-
-	const uploadResponse = await fetch(uploadUrl, {
-		method: 'PUT',
-		headers: {
-			'Content-Type': file.type,
-		},
-		body: file,
-	});
-
-	if (!uploadResponse.ok) {
-		throw new Error(`Failed to upload ${uploadType} to R2`);
-	}
-
-	return { publicId, publicUrl };
+// Resilient upload to Cloudflare R2 with presigned PUT retry + backend proxy fallback
+export async function uploadFileToR2(file: File, uploadType: R2UploadType) {
+	return uploadMediaFileToR2({ file, uploadType });
 }
 
 export async function loginUser(payload: LoginCredentials) {

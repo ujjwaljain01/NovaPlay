@@ -6,7 +6,7 @@ import { incrementVideoViews } from '../api/video.api';
 import { videoQueryKeys } from '../queries/video.query-keys';
 import type { EnrichedVideo } from '../types/video.schemas';
 
-const WATCH_THRESHOLD_MS = 10_000;
+const WATCH_THRESHOLD_MS = 3_000;
 const TICK_INTERVAL_MS = 250;
 
 export interface UseVideoWatchTrackerOptions {
@@ -77,7 +77,8 @@ export function useVideoWatchTracker({
 				if (typeof updatedViews === 'number') {
 					queryClient.setQueryData<EnrichedVideo>(
 						videoQueryKeys.detail(targetVideoId),
-						(prev) => (prev ? { ...prev, views: updatedViews } : prev),
+						(prev) =>
+							prev ? { ...prev, views: updatedViews } : prev,
 					);
 				}
 			})

@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import mongoose from "mongoose";
 import userRouter from "../src/routes/user.routes.js";
 import { User } from "../src/models/user.model.js";
+import { verifyJWT } from "../src/middlewares/auth.middleware.js";
 import {
   registerUser,
   updateUserAvatar,
@@ -55,10 +56,14 @@ test("userRouter exposes /register, /avatar, and /coverImage without generateUpl
   assert.ok(!coverStack.some((entry) => entry.name === "generateUploadUrl"));
   assert.equal(coverStack.at(-1).handle, updateUserCoverImage);
 
+  const getUploadLayer = getRouteLayer("/get-upload-url");
+  assert.ok(getUploadLayer.some((entry) => entry.handle === verifyJWT));
+  assert.ok(getUploadLayer.some((entry) => entry.name === "generateUploadUrl"));
+
+  const fallbackLayer = getRouteLayer("/upload-fallback");
+  assert.ok(fallbackLayer.some((entry) => entry.handle === verifyJWT));
   assert.ok(
-    getRouteLayer("/get-upload-url").some(
-      (entry) => entry.name === "generateUploadUrl"
-    )
+    fallbackLayer.some((entry) => entry.name === "uploadFallbackHandler")
   );
 });
 
@@ -140,16 +145,13 @@ test("registerUserAccount rejects missing required fields and duplicates", async
   );
 });
 
-test("safeDeleteAsset skips Cloudinary and R2 deletion when publicId is empty", async () => {
-  let cloudinaryCalled = 0;
-  let r2Called = 0;
+test("safeDeleteAsset deletes R2 keys and skips empty or legacy non-R2 publicIds without Cloudinary", async () => {
+  let r2Deleted = [];
 
   const deps = {
-    deleteFromCloudinary: async () => {
-      cloudinaryCalled += 1;
-    },
-    deleteFromR2: async () => {
-      r2Called += 1;
+    deleteFromR2: async (key) => {
+      r2Deleted.push(key);
+      return { ok: true };
     },
   };
 
@@ -157,14 +159,42 @@ test("safeDeleteAsset skips Cloudinary and R2 deletion when publicId is empty", 
   assert.equal(await safeDeleteAsset("   ", "image", deps), null);
   assert.equal(await safeDeleteAsset(null, "image", deps), null);
   assert.equal(await safeDeleteAsset(undefined, "image", deps), null);
-  assert.equal(cloudinaryCalled, 0);
-  assert.equal(r2Called, 0);
-
-  await safeDeleteAsset("legacy-cloudinary-id", "image", deps);
-  assert.equal(cloudinaryCalled, 1);
+  assert.equal(await safeDeleteAsset("legacy-cloudinary-id", "image", deps), null);
+  assert.equal(r2Deleted.length, 0);
 
   await safeDeleteAsset("user/avatars/123.png", "image", deps);
-  assert.equal(r2Called, 1);
+  await safeDeleteAsset("videos/thumbnails/456.jpg", "image", deps);
+  assert.deepEqual(r2Deleted, [
+    "user/avatars/123.png",
+    "videos/thumbnails/456.jpg",
+  ]);
+});
+
+test("resolveUploadedImage uses direct R2 metadata or uploads multipart file via uploadToR2", async () => {
+  let r2UploadArgs = null;
+  const uploaded = await resolveUploadedImage(
+    {
+      filePath: "/tmp/avatar.png",
+      contentType: "image/png",
+      originalName: "avatar.png",
+      uploadType: "avatar",
+      missingMessage: "missing",
+      uploadErrorMessage: "error",
+    },
+    {
+      uploadToR2: async (args) => {
+        r2UploadArgs = args;
+        return {
+          url: "https://cdn.example.com/user/avatars/avatar.png",
+          publicId: "user/avatars/avatar.png",
+        };
+      },
+    }
+  );
+
+  assert.equal(r2UploadArgs.uploadType, "avatar");
+  assert.equal(uploaded.publicId, "user/avatars/avatar.png");
+  assert.equal(uploaded.url, "https://cdn.example.com/user/avatars/avatar.png");
 });
 
 test("updateUserProfileMedia skips deletion when previous publicId is empty and deletes when non-empty", async () => {

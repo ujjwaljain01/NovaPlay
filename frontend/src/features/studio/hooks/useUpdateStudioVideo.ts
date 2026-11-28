@@ -1,9 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import {
-	requestUploadUrl,
-	uploadBinaryToR2,
-} from '@/features/videos/api/video.api';
+import { uploadMediaFileToR2 } from '@/features/videos/api/video.api';
 import { videoQueryKeys } from '@/features/videos/queries/video.query-keys';
 import { channelQueryKeys } from '@/features/channel/queries/channel.query-keys';
 import {
@@ -38,17 +35,12 @@ export function useUpdateStudioVideo() {
 			};
 
 			if (thumbnailFile) {
-				const presigned = await requestUploadUrl({
-					fileName: thumbnailFile.name,
-					fileType: thumbnailFile.type || 'image/jpeg',
+				const uploaded = await uploadMediaFileToR2({
+					file: thumbnailFile,
 					uploadType: 'thumbnail',
 				});
-				await uploadBinaryToR2({
-					uploadUrl: presigned.uploadUrl,
-					file: thumbnailFile,
-				});
-				payload.thumbnail = presigned.publicUrl;
-				payload.thumbnailPublicId = presigned.publicId;
+				payload.thumbnail = uploaded.publicUrl;
+				payload.thumbnailPublicId = uploaded.publicId;
 			}
 
 			return updateStudioVideo(videoId, payload);
