@@ -1,5 +1,6 @@
 import type { KeyboardEvent, MouseEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { motion, useReducedMotion } from 'motion/react';
 import type { Tweet } from '../types/tweet.types';
 import { TweetHeader } from './TweetHeader';
 import { TweetContent } from './TweetContent';
@@ -22,6 +23,7 @@ function isInteractiveChild(target: EventTarget | null): boolean {
 
 export function TweetCard({ tweet }: TweetCardProps) {
 	const navigate = useNavigate();
+	const shouldReduceMotion = useReducedMotion();
 	const tweetPath = `/tweets/${tweet._id}`;
 
 	const handleClick = (e: MouseEvent<HTMLElement>) => {
@@ -40,30 +42,37 @@ export function TweetCard({ tweet }: TweetCardProps) {
 	const authorName = tweet.owner?.fullName || tweet.owner?.username || 'user';
 
 	return (
-		<article
+		<motion.article
 			role="link"
 			tabIndex={0}
 			aria-label={`View tweet by ${authorName}`}
 			onClick={handleClick}
 			onKeyDown={handleKeyDown}
+			whileHover={
+				shouldReduceMotion
+					? undefined
+					: {
+							backgroundColor: 'var(--video-card-hover)',
+							borderColor: 'color-mix(in srgb, var(--border), var(--foreground) 18%)',
+						}
+			}
+			transition={{ duration: shouldReduceMotion ? 0 : 0.2, ease: [0.22, 1, 0.36, 1] }}
 			className="
 				group
 				flex
 				cursor-pointer
 				flex-col
 				justify-between
-				rounded-2xl
+				rounded-[4px]
 				border
 				border-border/60
 				bg-card/70
 				p-5
-				backdrop-blur-sm
-				shadow-sm
-				transition-all
-				duration-300
-				hover:border-primary/40
+				shadow-none
+				transition-colors
+				duration-200
+				hover:border-border
 				hover:bg-card
-				hover:shadow-md
 				focus-visible:outline-none
 				focus-visible:ring-2
 				focus-visible:ring-ring
@@ -75,6 +84,6 @@ export function TweetCard({ tweet }: TweetCardProps) {
 			</div>
 
 			<TweetActions tweet={tweet} />
-		</article>
+		</motion.article>
 	);
 }

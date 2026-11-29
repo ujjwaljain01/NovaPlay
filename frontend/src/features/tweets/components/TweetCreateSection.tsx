@@ -7,10 +7,10 @@ import {
 	CheckCircleIcon,
 	HashIcon,
 	PaperPlaneRightIcon,
-	SpinnerGapIcon,
 	WarningCircleIcon,
-} from '@phosphor-icons/react';
+} from '@/components/icons';
 
+import { LogoLoader } from '@/components/common/LogoLoader';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -88,11 +88,11 @@ export function TweetCreateSection() {
 
 	if (publishedTweet) {
 		return (
-			<section className="rounded-2xl border border-border bg-card p-6 text-card-foreground shadow-sm">
-				<div className="space-y-4 rounded-xl border border-success/40 bg-success/10 p-6 text-center">
+			<section className="surface-hover rounded-[4px] border border-border bg-card p-6 text-card-foreground shadow-none">
+				<div className="space-y-4 rounded-[4px] border border-success/40 bg-success/10 p-6 text-center">
 					<CheckCircleIcon size={36} className="mx-auto text-success" />
 					<div className="space-y-1">
-						<h2 className="text-base font-semibold text-foreground">
+						<h2 className="section-title text-foreground">
 							Tweet Published
 						</h2>
 						<p className="mx-auto max-w-lg whitespace-pre-wrap break-words text-sm text-muted-foreground">
@@ -102,16 +102,16 @@ export function TweetCreateSection() {
 					<div className="flex flex-wrap items-center justify-center gap-2.5">
 						<Link
 							to={`/tweets/${publishedTweet._id}`}
-							className="inline-flex h-9 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+							className="primary-action inline-flex h-9 items-center justify-center gap-2 rounded-[3px] bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
 						>
 							<span>View Tweet</span>
-							<ArrowSquareOutIcon size={16} />
+							<ArrowSquareOutIcon size={18} />
 						</Link>
 						<Button
 							type="button"
 							variant="outline"
 							onClick={handleCreateAnother}
-							className="rounded-xl"
+							className="rounded-[3px]"
 						>
 							Create Another Tweet
 						</Button>
@@ -126,9 +126,9 @@ export function TweetCreateSection() {
 		: null;
 
 	return (
-		<section className="rounded-2xl border border-border bg-card p-6 text-card-foreground shadow-sm">
+		<section className="surface-hover rounded-[4px] border border-border bg-card p-6 text-card-foreground shadow-none">
 			<div className="mb-5 space-y-1">
-				<h2 className="text-lg font-semibold text-foreground">Create Tweet</h2>
+				<h2 className="section-title text-foreground">Create Tweet</h2>
 				<p className="text-sm text-muted-foreground">
 					Share a thought, channel update, or discussion starter with your
 					followers.
@@ -141,13 +141,13 @@ export function TweetCreateSection() {
 				noValidate
 			>
 				{user && (
-					<div className="flex items-center gap-3 rounded-xl border border-border/60 bg-muted/30 px-3.5 py-2.5">
+					<div className="flex items-center gap-3 rounded-[3px] border border-border/60 bg-muted/30 px-3.5 py-2.5">
 						<Avatar className="h-9 w-9 shrink-0 ring-1 ring-border">
 							<AvatarImage
 								src={getAvatarSrc(user.avatar)}
 								alt={user.fullName}
 							/>
-							<AvatarFallback className="bg-primary/10 text-xs font-semibold text-primary">
+							<AvatarFallback className="bg-muted/40 text-xs font-semibold text-foreground">
 								{initials}
 							</AvatarFallback>
 						</Avatar>
@@ -170,7 +170,7 @@ export function TweetCreateSection() {
 						rows={5}
 						disabled={createTweetMutation.isPending}
 						aria-invalid={Boolean(errors.content) || isOverLimit}
-						className="resize-y rounded-xl"
+						className="resize-y rounded-[3px]"
 						{...register('content')}
 					/>
 					<div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
@@ -199,7 +199,7 @@ export function TweetCreateSection() {
 				{serverError && (
 					<div
 						role="alert"
-						className="flex flex-col gap-3 rounded-xl border border-destructive/40 bg-destructive/10 p-4 text-sm sm:flex-row sm:items-center sm:justify-between"
+						className="flex flex-col gap-3 rounded-[3px] border border-destructive/40 bg-destructive/10 p-4 text-sm sm:flex-row sm:items-center sm:justify-between"
 					>
 						<div className="flex items-start gap-2.5 text-destructive">
 							<WarningCircleIcon size={18} className="mt-0.5 shrink-0" />
@@ -210,7 +210,7 @@ export function TweetCreateSection() {
 							variant="outline"
 							size="sm"
 							disabled={createTweetMutation.isPending}
-							className="shrink-0 rounded-lg border-destructive/40 text-destructive hover:bg-destructive/10"
+							className="shrink-0 rounded-[3px] border-destructive/40 text-destructive hover:bg-destructive/10"
 						>
 							Retry
 						</Button>
@@ -226,17 +226,17 @@ export function TweetCreateSection() {
 							createTweetMutation.reset();
 							reset({ content: '' });
 						}}
-						className="rounded-xl"
+						className="rounded-[3px]"
 					>
 						Clear
 					</Button>
 					<Button
 						type="submit"
 						disabled={createTweetMutation.isPending}
-						className="gap-2 rounded-xl"
+						className="gap-2 rounded-[3px]"
 					>
 						{createTweetMutation.isPending ? (
-							<SpinnerGapIcon size={18} className="animate-spin" />
+							<LogoLoader size="xs" inline />
 						) : (
 							<PaperPlaneRightIcon size={18} weight="bold" />
 						)}

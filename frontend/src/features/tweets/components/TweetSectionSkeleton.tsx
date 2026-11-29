@@ -10,8 +10,8 @@ export function TweetSectionSkeleton({ count = 4 }: TweetSectionSkeletonProps) {
 		<div className="space-y-4">
 			<div className="flex items-center justify-between">
 				<div className="flex items-center gap-2.5">
-					<Skeleton className="h-8 w-8 rounded-xl" />
-					<Skeleton className="h-7 w-44 rounded-lg" />
+					<Skeleton className="h-8 w-8 rounded-[3px]" />
+					<Skeleton className="h-7 w-44 rounded-[3px]" />
 				</div>
 				<Skeleton className="h-4 w-28 rounded" />
 			</div>

@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { PaperPlaneRightIcon, SpinnerGapIcon } from '@phosphor-icons/react';
+import { PaperPlaneRightIcon } from '@/components/icons';
+import { LogoLoader } from '@/components/common/LogoLoader';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -24,12 +25,12 @@ export function TweetComposer({
 
 	if (!isAuthenticated || !user) {
 		return (
-			<div className="flex items-center justify-between rounded-2xl border border-border/80 bg-card/60 p-4 backdrop-blur-sm">
+			<div className="flex items-center justify-between rounded-[4px] border border-border/80 bg-card/60 p-4">
 				<p className="text-sm text-muted-foreground">
 					Sign in to join the conversation and post updates.
 				</p>
 				<Link to="/login">
-					<Button size="sm" className="rounded-full font-medium">
+					<Button size="sm" className="rounded-[3px] font-medium">
 						Sign In
 					</Button>
 				</Link>
@@ -59,12 +60,12 @@ export function TweetComposer({
 	return (
 		<form
 			onSubmit={handleSubmit}
-			className="rounded-2xl border border-border/80 bg-card p-4 shadow-sm backdrop-blur-sm transition-all focus-within:border-primary/50 focus-within:ring-1 focus-within:ring-primary/20"
+			className="surface-hover rounded-[4px] border border-border/80 bg-card p-4 shadow-none focus-within:border-border focus-within:ring-1 focus-within:ring-ring"
 		>
 			<div className="flex gap-3">
-				<Avatar className="h-10 w-10 shrink-0 ring-1 ring-border">
+				<Avatar className="h-9 w-9 shrink-0 ring-1 ring-border">
 					<AvatarImage src={getAvatarSrc(user.avatar)} alt={user.fullName} />
-					<AvatarFallback className="bg-primary/10 text-xs font-semibold text-primary">
+					<AvatarFallback className="bg-muted/40 text-xs font-semibold text-foreground">
 						{initials}
 					</AvatarFallback>
 				</Avatar>
@@ -88,12 +89,12 @@ export function TweetComposer({
 							type="submit"
 							size="sm"
 							disabled={!content.trim() || createTweetMutation.isPending}
-							className="gap-2 rounded-full px-4"
+							className="gap-2 rounded-[3px] px-4"
 						>
 							{createTweetMutation.isPending ? (
-								<SpinnerGapIcon size={16} className="animate-spin" />
+								<LogoLoader size="xs" inline />
 							) : (
-								<PaperPlaneRightIcon size={16} weight="bold" />
+								<PaperPlaneRightIcon size={18} weight="bold" />
 							)}
 							<span>Post</span>
 						</Button>

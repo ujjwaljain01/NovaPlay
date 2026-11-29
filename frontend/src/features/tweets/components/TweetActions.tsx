@@ -5,7 +5,7 @@ import {
 	HeartIcon,
 	ShareNetworkIcon,
 	CheckIcon,
-} from '@phosphor-icons/react';
+} from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import type { Tweet } from '../types/tweet.types';
 import { useToggleTweetLike } from '../hooks/useToggleTweetLike';
@@ -79,22 +79,22 @@ export function TweetActions({ tweet, onCommentClick }: Props) {
 	};
 
 	return (
-		<div className="mt-4 flex items-center justify-between border-t border-border/40 pt-3">
+		<div className="ml-12 mt-4 flex items-center justify-between border-t border-border/40 pt-3">
 			<Button
 				type="button"
 				variant="ghost"
 				size="sm"
 				onClick={handleLike}
-				className={`gap-1.5 rounded-full px-2.5 text-xs transition-colors hover:bg-rose-500/10 hover:text-rose-500 ${
+				className={`gap-1.5 rounded-[3px] px-2.5 text-xs transition-colors hover:bg-rose-500/10 hover:text-rose-500 ${
 					isLiked ? 'text-rose-500 font-semibold' : 'text-muted-foreground'
 				}`}
 			>
 				<HeartIcon
 					size={18}
 					weight={isLiked ? 'fill' : 'regular'}
-					className={isLiked ? 'text-rose-500 scale-110 transition-transform' : ''}
+					className={isLiked ? 'text-foreground' : ''}
 				/>
-				<span>{likesCount}</span>
+				<span className="tabular-numerics">{likesCount}</span>
 			</Button>
 
 			<Button
@@ -102,10 +102,10 @@ export function TweetActions({ tweet, onCommentClick }: Props) {
 				variant="ghost"
 				size="sm"
 				onClick={handleComment}
-				className="gap-1.5 rounded-full px-2.5 text-xs text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary"
+				className="gap-1.5 rounded-[3px] px-2.5 text-xs text-muted-foreground transition-colors hover:bg-muted/40 hover:text-foreground"
 			>
 				<ChatCircleIcon size={18} />
-				<span>{tweet.commentsCount ?? 0}</span>
+				<span className="tabular-numerics">{tweet.commentsCount ?? 0}</span>
 			</Button>
 
 			<Button
@@ -113,9 +113,9 @@ export function TweetActions({ tweet, onCommentClick }: Props) {
 				variant="ghost"
 				size="sm"
 				onClick={handleShare}
-				className="rounded-full px-2.5 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+				className="rounded-[3px] px-2.5 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
 			>
-				{copied ? <CheckIcon size={16} className="text-emerald-500" /> : <ShareNetworkIcon size={18} />}
+				{copied ? <CheckIcon size={14} className="text-[var(--success)]" /> : <ShareNetworkIcon size={18} />}
 			</Button>
 		</div>
 	);

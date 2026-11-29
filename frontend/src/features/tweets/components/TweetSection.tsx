@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { CaretRightIcon, ChatsTeardropIcon } from '@phosphor-icons/react';
+import { CaretRightIcon, ChatsTeardropIcon } from '@/components/icons';
 import type { Tweet } from '../types/tweet.types';
 import { TweetCard } from './TweetCard';
 
@@ -20,10 +20,10 @@ export function TweetSection({
 		<section className="space-y-4">
 			<div className="flex items-center justify-between">
 				<div className="flex items-center gap-2.5">
-					<span className="flex h-8 w-8 items-center justify-center rounded-xl bg-primary/10 text-primary">
+					<span className="flex h-8 w-8 items-center justify-center rounded-[3px] bg-muted/40 text-foreground">
 						<ChatsTeardropIcon size={20} weight="fill" />
 					</span>
-					<h2 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+					<h2 className="section-title text-foreground">
 						{title}
 					</h2>
 				</div>
@@ -31,7 +31,7 @@ export function TweetSection({
 				{viewAllHref && (
 					<Link
 						to={viewAllHref}
-						className="group flex items-center gap-1 text-xs font-semibold text-primary transition-colors hover:text-primary/80"
+						className="group flex items-center gap-1 text-xs font-semibold text-foreground transition-colors hover:text-foreground/80"
 					>
 						<span>Explore community</span>
 						<CaretRightIcon size={14} className="transition-transform group-hover:translate-x-0.5" />

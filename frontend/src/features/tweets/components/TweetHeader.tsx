@@ -3,7 +3,7 @@ import { formatUploadTime } from '@/lib/format-upload-time';
 import { getAvatarSrc } from '@/lib/media-fallback';
 import type { TweetOwner } from '../types/tweet.types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { DotsThreeVerticalIcon } from '@phosphor-icons/react';
+import { DotsThreeVerticalIcon } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 
 interface Props {
@@ -27,27 +27,27 @@ export function TweetHeader({ owner, createdAt }: Props) {
 			<Link
 				to={`/channel/${username}`}
 				onClick={(e) => e.stopPropagation()}
-				className="group flex items-center gap-3 min-w-0"
+				className="group flex min-w-0 items-start gap-3"
 			>
-				<Avatar className="h-10 w-10 shrink-0 ring-1 ring-border/50 transition-transform duration-200 group-hover:scale-105">
+				<Avatar className="h-9 w-9 shrink-0 ring-1 ring-border/50">
 					<AvatarImage src={avatar} alt={fullName} />
-					<AvatarFallback className="bg-primary/10 text-xs font-semibold text-primary">
+					<AvatarFallback className="bg-muted/40 text-xs font-semibold text-foreground">
 						{initials}
 					</AvatarFallback>
 				</Avatar>
 
 				<div className="min-w-0 flex-1">
-					<p className="truncate text-sm font-semibold text-foreground transition-colors group-hover:text-primary">
+					<p className="truncate text-[15px] leading-snug font-medium text-foreground">
 						{fullName}
 					</p>
-					<p className="truncate text-xs text-muted-foreground">
+					<p className="metadata-text truncate">
 						@{username}
 					</p>
 				</div>
 			</Link>
 
 			<div className="flex items-center gap-1.5 shrink-0 text-muted-foreground">
-				<span className="text-[11px]">
+				<span className="metadata-text tabular-numerics">
 					{formatUploadTime(createdAt)}
 				</span>
 				<Button
@@ -56,9 +56,9 @@ export function TweetHeader({ owner, createdAt }: Props) {
 					variant="ghost"
 					aria-label="Tweet options"
 					onClick={(e) => e.stopPropagation()}
-					className="h-7 w-7 rounded-full"
+					className="h-7 w-7 rounded-[3px]"
 				>
-					<DotsThreeVerticalIcon size={16} />
+					<DotsThreeVerticalIcon size={18} />
 				</Button>
 			</div>
 		</div>
