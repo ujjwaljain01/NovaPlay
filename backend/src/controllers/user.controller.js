@@ -11,6 +11,20 @@ import { updateUserProfileMedia } from "../services/profileMedia.service.js";
 import jwt from "jsonwebtoken";
 import mongoose from "mongoose";
 
+export const getCookieOptions = () => {
+  const isHttpsClient =
+    process.env.NODE_ENV === "production" ||
+    process.env.CLIENT_URL?.startsWith("https://") ||
+    process.env.CORS_ORIGIN?.startsWith("https://");
+
+  return {
+    httpOnly: true,
+    secure: Boolean(isHttpsClient),
+    sameSite: isHttpsClient ? "none" : "lax",
+    path: "/",
+  };
+};
+
 const generateAccessAndRefreshTokens = async (userId) => {
   try {
     const user = await User.findById(userId);
@@ -76,10 +90,7 @@ const loginUser = asyncHandler(async (req, res) => {
     "-password -refreshToken"
   );
 
-  const options = {
-    httpOnly: true,
-    secure: true,
-  };
+  const options = getCookieOptions();
 
   return res
     .status(200)
@@ -98,18 +109,32 @@ const loginUser = asyncHandler(async (req, res) => {
     );
 });
 
-// router.post("/logout", verifyJWT, logoutUser);
+// router.post("/logout", optionalVerifyJWT, logoutUser);
 const logoutUser = asyncHandler(async (req, res) => {
-  await User.findByIdAndUpdate(req.user.id, {
-    $set: {
-      refreshToken: undefined,
-    },
-  });
+  const userId = req.user?._id ?? req.user?.id;
+  if (userId) {
+    await User.findByIdAndUpdate(userId, {
+      $unset: {
+        refreshToken: 1,
+      },
+    });
+  } else if (req.cookies?.refreshToken) {
+    try {
+      const decoded = jwt.verify(
+        req.cookies.refreshToken,
+        process.env.REFRESH_TOKEN_SECRET
+      );
+      if (decoded?._id) {
+        await User.findByIdAndUpdate(decoded._id, {
+          $unset: { refreshToken: 1 },
+        });
+      }
+    } catch {
+      // Expired or invalid refresh token; still clear cookies below
+    }
+  }
 
-  const options = {
-    httpOnly: true,
-    secure: true,
-  };
+  const options = getCookieOptions();
 
   return res
     .status(200)
@@ -139,10 +164,7 @@ const refreshAccessToken = asyncHandler(async (req, res) => {
       throw new ApiError(401, "Refresh token is expired or used");
     }
 
-    const options = {
-      httpOnly: true,
-      secure: true,
-    };
+    const options = getCookieOptions();
 
     const { accessToken, refreshToken } = await generateAccessAndRefreshTokens(
       user._id
@@ -558,46 +580,68 @@ const addToWatchHistory = asyncHandler(async (req, res) => {
     );
 });
 
+// router.patch("/preferences", verifyJWT, updateUserPreferences);
+const updateUserPreferences = asyncHandler(async (req, res) => {
+  const { autoplay } = req.body || {};
+
+  if (typeof autoplay !== "boolean") {
+    throw new ApiError(400, "autoplay preference must be a boolean");
+  }
+
+  const user = await User.findByIdAndUpdate(
+    req.user._id,
+    {
+      $set: {
+        "preferences.autoplay": autoplay,
+      },
+    },
+    { returnDocument: "after" }
+  ).select("-password -refreshToken");
+
+  if (!user) {
+    throw new ApiError(404, "User not found");
+  }
+
+  return res
+    .status(200)
+    .json(
+      new ApiResponse(
+        200,
+        user.preferences ?? { autoplay },
+        "Preferences updated successfully"
+      )
+    );
+});
+
 const googleAuthCallback = asyncHandler(async (req, res) => {
+  const clientUrl = process.env.CLIENT_URL || "/";
+  const loginRedirectUrl = `${clientUrl.replace(/\/$/, "")}/login`;
+
   try {
-    const user = await findOrLinkGoogleUser(req.user);
+    const resolvedUser = req.user?._id
+      ? req.user
+      : await findOrLinkGoogleUser(req.user);
 
     const { accessToken, refreshToken } = await generateAccessAndRefreshTokens(
-      user._id
+      resolvedUser._id
     );
 
-    const createdUser = await User.findById(user._id).select(
+    const createdUser = await User.findById(resolvedUser._id).select(
       "-password -refreshToken"
     );
 
     if (!createdUser) {
-      throw new ApiError(
-        500,
-        "something went wrong while registering the user"
-      );
+      return res.redirect(`${loginRedirectUrl}?error=oauth_failed`);
     }
 
-    const options = {
-      httpOnly: true,
-      secure: true,
-    };
+    const options = getCookieOptions();
 
     return res
-      .status(200)
       .cookie("accessToken", accessToken, options)
       .cookie("refreshToken", refreshToken, options)
-      .json(
-        new ApiResponse(
-          200,
-          createdUser,
-          "User registered successfully via Google"
-        )
-      );
-  } catch (error) {
-    throw new ApiError(
-      error.statusCode || 500,
-      error?.message || "Something went wrong during Google authentication"
-    );
+      .redirect(clientUrl);
+  } catch {
+    return res.redirect(`${loginRedirectUrl}?error=oauth_failed`);
   }
 });
 
@@ -615,5 +659,6 @@ export {
   getUserChannelVideos,
   getWatchHistory,
   addToWatchHistory,
+  updateUserPreferences,
   googleAuthCallback,
 };

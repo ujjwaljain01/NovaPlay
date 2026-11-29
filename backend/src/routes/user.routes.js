@@ -13,6 +13,7 @@ import {
   updateAccountDetails,
   updateUserAvatar,
   updateUserCoverImage,
+  updateUserPreferences,
 } from "../controllers/user.controller.js";
 import { generateUploadUrl, uploadFallbackHandler } from "../utils/r2.js";
 import { verifyJWT, optionalVerifyJWT } from "../middlewares/auth.middleware.js";
@@ -29,10 +30,11 @@ router.route("/login").post(loginUser);
 router.route("/refresh-token").post(refreshAccessToken);
 
 //secured routes
-router.route("/logout").post(verifyJWT, logoutUser);
+router.route("/logout").post(optionalVerifyJWT, logoutUser);
 router.route("/change-password").post(verifyJWT, changeCurrentPassword);
 router.route("/current-user").get(verifyJWT, getCurrentUser);
 router.route("/update-account").patch(verifyJWT, updateAccountDetails);
+router.route("/preferences").patch(verifyJWT, updateUserPreferences);
 router
   .route("/avatar")
   .patch(verifyJWT, optionalSingleImageUpload("avatar"), updateUserAvatar);

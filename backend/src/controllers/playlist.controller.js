@@ -386,6 +386,7 @@ const getUserPlaylists = asyncHandler(async (req, res) => {
         owner: 1,
         isSystem: 1,
         systemType: 1,
+        videos: 1,
         totalVideos: { $size: "$videos" },
         firstVideoThumbnail: { $arrayElemAt: ["$firstVideo.thumbnail", 0] },
       },

@@ -58,6 +58,12 @@ const userSchema = new Schema(
         ref: "Video",
       },
     ],
+    preferences: {
+      autoplay: {
+        type: Boolean,
+        default: true,
+      },
+    },
   },
   { timestamps: true }
 );

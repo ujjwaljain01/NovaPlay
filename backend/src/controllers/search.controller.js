@@ -1,8 +1,12 @@
+import mongoose from "mongoose";
 import { Video } from "../models/video.model.js";
 import { User } from "../models/user.model.js";
 import { Tweet } from "../models/tweet.model.js";
 import { Playlist } from "../models/playlist.model.js";
 import { EXPLORE_CATEGORY_TAGS, normalizeTag } from "../utils/hashtags.js";
+
+export const escapeRegex = (value) =>
+  value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 // Helper function using non-mutating date logic
 const getDateFilter = (dateFilter) => {
@@ -27,6 +31,241 @@ const getDateFilter = (dateFilter) => {
   }
 };
 
+const getOptionalCurrentUserId = (req) =>
+  req.user?._id && mongoose.isValidObjectId(req.user._id)
+    ? new mongoose.Types.ObjectId(req.user._id)
+    : null;
+
+const buildTweetEngagementStages = (currentUserId) => [
+  {
+    $lookup: {
+      from: "likes",
+      let: { tweetId: "$_id" },
+      pipeline: [
+        {
+          $match: {
+            $expr: {
+              $and: [
+                { $eq: ["$targetId", "$$tweetId"] },
+                { $eq: ["$targetType", "Tweet"] },
+              ],
+            },
+          },
+        },
+      ],
+      as: "likes",
+    },
+  },
+  {
+    $lookup: {
+      from: "comments",
+      let: { tweetId: "$_id" },
+      pipeline: [
+        {
+          $match: {
+            $expr: {
+              $and: [
+                { $eq: ["$targetId", "$$tweetId"] },
+                { $eq: ["$targetType", "Tweet"] },
+                { $eq: ["$parentCommentId", null] },
+              ],
+            },
+          },
+        },
+        {
+          $lookup: {
+            from: "comments",
+            localField: "_id",
+            foreignField: "parentCommentId",
+            as: "replies",
+          },
+        },
+        {
+          $project: {
+            total: { $add: [1, { $size: "$replies" }] },
+          },
+        },
+      ],
+      as: "commentThreads",
+    },
+  },
+  {
+    $addFields: {
+      likesCount: { $size: "$likes" },
+      commentsCount: { $sum: "$commentThreads.total" },
+      isLiked: currentUserId
+        ? { $in: [currentUserId, "$likes.likedBy"] }
+        : false,
+    },
+  },
+  {
+    $project: {
+      likes: 0,
+      commentThreads: 0,
+      views: 0,
+    },
+  },
+];
+
+const ownerLookupStages = [
+  {
+    $lookup: {
+      from: "users",
+      localField: "owner",
+      foreignField: "_id",
+      as: "ownerDetails",
+    },
+  },
+  { $unwind: "$ownerDetails" },
+  {
+    $addFields: {
+      owner: {
+        _id: "$ownerDetails._id",
+        username: "$ownerDetails.username",
+        fullName: "$ownerDetails.fullName",
+        avatar: "$ownerDetails.avatar",
+      },
+    },
+  },
+];
+
+const buildAllPipeline = ({
+  videoMatch,
+  tweetMatch,
+  useTextScore,
+  currentUserId,
+  skip,
+  limit,
+}) => [
+  { $match: videoMatch },
+  ...(useTextScore ? [{ $addFields: { score: { $meta: "textScore" } } }] : []),
+  { $addFields: { contentType: "video" } },
+  {
+    $unionWith: {
+      coll: "tweets",
+      pipeline: [
+        { $match: tweetMatch },
+        ...(useTextScore
+          ? [{ $addFields: { score: { $meta: "textScore" } } }]
+          : []),
+        { $addFields: { contentType: "tweet" } },
+        ...buildTweetEngagementStages(currentUserId),
+      ],
+    },
+  },
+  ...ownerLookupStages,
+  { $project: { ownerDetails: 0 } },
+  {
+    $sort: useTextScore
+      ? { score: { $meta: "textScore" }, createdAt: -1 }
+      : { createdAt: -1 },
+  },
+  {
+    $facet: {
+      metadata: [{ $count: "total" }],
+      data: [{ $skip: skip }, { $limit: limit }],
+    },
+  },
+];
+
+const buildScopedPipeline = ({
+  type,
+  matchStage,
+  useTextScore,
+  currentUserId,
+  skip,
+  limit,
+}) => {
+  const pipeline = [{ $match: matchStage }];
+
+  if (useTextScore) {
+    pipeline.push({ $addFields: { score: { $meta: "textScore" } } });
+  }
+
+  if (type !== "channel") {
+    pipeline.push(
+      ...ownerLookupStages,
+      {
+        $addFields: {
+          contentType: type === "tweets" ? "tweet" : type,
+        },
+      },
+      ...(type === "tweets" ? buildTweetEngagementStages(currentUserId) : []),
+      {
+        $project: {
+          ownerDetails: 0,
+          ...(type === "tweets" ? { views: 0 } : {}),
+        },
+      }
+    );
+  } else {
+    const channelProject = {
+      _id: 1,
+      username: 1,
+      fullName: 1,
+      avatar: 1,
+      createdAt: 1,
+    };
+    if (useTextScore) {
+      channelProject.score = { $meta: "textScore" };
+    }
+
+    pipeline.push(
+      { $project: channelProject },
+      { $addFields: { contentType: "channel" } }
+    );
+  }
+
+  pipeline.push(
+    {
+      $sort: useTextScore
+        ? { score: { $meta: "textScore" }, createdAt: -1 }
+        : { createdAt: -1 },
+    },
+    {
+      $facet: {
+        metadata: [{ $count: "total" }],
+        data: [{ $skip: skip }, { $limit: limit }],
+      },
+    }
+  );
+
+  return pipeline;
+};
+
+const buildRegexMatchForScope = (type, regex, dateRange) => {
+  const base = {};
+  if (dateRange && type !== "channel") {
+    base.createdAt = dateRange;
+  }
+
+  if (type === "video") {
+    return {
+      ...base,
+      isPublished: true,
+      $or: [{ title: regex }, { description: regex }],
+    };
+  }
+  if (type === "tweets") {
+    return {
+      ...base,
+      content: regex,
+    };
+  }
+  if (type === "channel") {
+    return {
+      $or: [{ username: regex }, { fullName: regex }],
+    };
+  }
+  if (type === "playlist") {
+    return {
+      ...base,
+      $or: [{ name: regex }, { description: regex }],
+    };
+  }
+  return base;
+};
+
 export const globalSearch = async (req, res) => {
   try {
     const {
@@ -42,6 +281,7 @@ export const globalSearch = async (req, res) => {
     const parsedLimit = Math.min(50, Math.max(1, parseInt(limit, 10) || 10));
     const skip = (parsedPage - 1) * parsedLimit;
     const dateRange = getDateFilter(date);
+    const currentUserId = getOptionalCurrentUserId(req);
 
     const trimmedQ = typeof q === "string" ? q.trim() : "";
     const explicitTag = normalizeTag(tag);
@@ -55,9 +295,6 @@ export const globalSearch = async (req, res) => {
 
     // MongoDB forbids $meta: "textScore" when $text is omitted or combined inside $or.
     const useTextScore = Boolean(trimmedQ && !activeTag && !categoryTags);
-    const sortStage = useTextScore
-      ? { score: { $meta: "textScore" }, createdAt: -1 }
-      : { createdAt: -1 };
 
     // ----------------------------------------------------
     // CASE 1: Default View ("all") -> Videos + Tweets Union
@@ -88,64 +325,35 @@ export const globalSearch = async (req, res) => {
         tweetMatch.createdAt = dateRange;
       }
 
-      const aggregationResult = await Video.aggregate([
-        { $match: videoMatch },
-        ...(useTextScore
-          ? [{ $addFields: { score: { $meta: "textScore" } } }]
-          : []),
-        { $addFields: { contentType: "video" } },
-        {
-          $unionWith: {
-            coll: "tweets",
-            pipeline: [
-              { $match: tweetMatch },
-              ...(useTextScore
-                ? [{ $addFields: { score: { $meta: "textScore" } } }]
-                : []),
-              {
-                $addFields: {
-                  contentType: "tweet",
-                },
-              },
-              {
-                $project: {
-                  views: 0,
-                },
-              },
-            ],
-          },
-        },
-        {
-          $lookup: {
-            from: "users",
-            localField: "owner",
-            foreignField: "_id",
-            as: "ownerDetails",
-          },
-        },
-        { $unwind: "$ownerDetails" },
-        {
-          $addFields: {
-            owner: {
-              _id: "$ownerDetails._id",
-              username: "$ownerDetails.username",
-              fullName: "$ownerDetails.fullName",
-              avatar: "$ownerDetails.avatar",
-            },
-          },
-        },
-        { $project: { ownerDetails: 0 } },
-        { $sort: sortStage },
-        {
-          $facet: {
-            metadata: [{ $count: "total" }],
-            data: [{ $skip: skip }, { $limit: parsedLimit }],
-          },
-        },
-      ]);
+      let aggregationResult = await Video.aggregate(
+        buildAllPipeline({
+          videoMatch,
+          tweetMatch,
+          useTextScore,
+          currentUserId,
+          skip,
+          limit: parsedLimit,
+        })
+      );
 
-      const totalResults = aggregationResult[0]?.metadata[0]?.total || 0;
-      const results = aggregationResult[0]?.data || [];
+      let totalResults = aggregationResult[0]?.metadata[0]?.total || 0;
+      let results = aggregationResult[0]?.data || [];
+
+      if (totalResults === 0 && useTextScore) {
+        const safeRegex = new RegExp(escapeRegex(trimmedQ), "i");
+        aggregationResult = await Video.aggregate(
+          buildAllPipeline({
+            videoMatch: buildRegexMatchForScope("video", safeRegex, dateRange),
+            tweetMatch: buildRegexMatchForScope("tweets", safeRegex, dateRange),
+            useTextScore: false,
+            currentUserId,
+            skip,
+            limit: parsedLimit,
+          })
+        );
+        totalResults = aggregationResult[0]?.metadata[0]?.total || 0;
+        results = aggregationResult[0]?.data || [];
+      }
 
       return res.status(200).json({
         success: true,
@@ -161,24 +369,21 @@ export const globalSearch = async (req, res) => {
     // ----------------------------------------------------
     // CASE 2: Single Dedicated Scope Filter Selected
     // ----------------------------------------------------
-    let queryModel;
-    const matchStage = {};
+    const scopeModels = {
+      video: Video,
+      channel: User,
+      playlist: Playlist,
+      tweets: Tweet,
+    };
 
-    if (type === "video") {
-      queryModel = Video;
-      matchStage.isPublished = true;
-    } else if (type === "channel") {
-      queryModel = User;
-    } else if (type === "playlist") {
-      queryModel = Playlist;
-    } else if (type === "tweets") {
-      queryModel = Tweet;
-    } else {
+    const queryModel = scopeModels[type];
+    if (!queryModel) {
       return res
         .status(400)
         .json({ success: false, message: "Invalid type parameter filter" });
     }
 
+    const matchStage = type === "video" ? { isPublished: true } : {};
     const supportsHashtags = type === "video" || type === "tweets";
 
     if (activeTag) {
@@ -205,80 +410,39 @@ export const globalSearch = async (req, res) => {
 
     if (dateRange && type !== "channel") matchStage.createdAt = dateRange;
 
-    const pipeline = [{ $match: matchStage }];
     const useSingleTextScore = Boolean(
-      trimmedQ &&
-        !activeTag &&
-        !(categoryTags && supportsHashtags)
+      trimmedQ && !activeTag && !(categoryTags && supportsHashtags)
     );
 
-    if (useSingleTextScore) {
-      pipeline.push({ $addFields: { score: { $meta: "textScore" } } });
-    }
+    let singleModelAggregation = await queryModel.aggregate(
+      buildScopedPipeline({
+        type,
+        matchStage,
+        useTextScore: useSingleTextScore,
+        currentUserId,
+        skip,
+        limit: parsedLimit,
+      })
+    );
 
-    if (type !== "channel") {
-      pipeline.push(
-        {
-          $lookup: {
-            from: "users",
-            localField: "owner",
-            foreignField: "_id",
-            as: "ownerDetails",
-          },
-        },
-        { $unwind: "$ownerDetails" },
-        {
-          $addFields: {
-            owner: {
-              _id: "$ownerDetails._id",
-              username: "$ownerDetails.username",
-              fullName: "$ownerDetails.fullName",
-              avatar: "$ownerDetails.avatar",
-            },
-            contentType: type === "tweets" ? "tweet" : type,
-          },
-        },
-        {
-          $project: {
-            ownerDetails: 0,
-            ...(type === "tweets" ? { views: 0 } : {}),
-          },
-        }
+    let totalDocs = singleModelAggregation[0]?.metadata[0]?.total || 0;
+    let results = singleModelAggregation[0]?.data || [];
+
+    if (totalDocs === 0 && useSingleTextScore) {
+      const safeRegex = new RegExp(escapeRegex(trimmedQ), "i");
+      singleModelAggregation = await queryModel.aggregate(
+        buildScopedPipeline({
+          type,
+          matchStage: buildRegexMatchForScope(type, safeRegex, dateRange),
+          useTextScore: false,
+          currentUserId,
+          skip,
+          limit: parsedLimit,
+        })
       );
-    } else {
-      const channelProject = {
-        _id: 1,
-        username: 1,
-        fullName: 1,
-        avatar: 1,
-        createdAt: 1,
-      };
-      if (useSingleTextScore) {
-        channelProject.score = { $meta: "textScore" };
-      }
-
-      pipeline.push(
-        { $project: channelProject },
-        { $addFields: { contentType: "channel" } }
-      );
+      totalDocs = singleModelAggregation[0]?.metadata[0]?.total || 0;
+      results = singleModelAggregation[0]?.data || [];
     }
-
-    pipeline.push({
-      $sort: useSingleTextScore
-        ? { score: { $meta: "textScore" }, createdAt: -1 }
-        : { createdAt: -1 },
-    });
-
-    pipeline.push({
-      $facet: {
-        metadata: [{ $count: "total" }],
-        data: [{ $skip: skip }, { $limit: parsedLimit }],
-      },
-    });
-
-    const singleModelAggregation = await queryModel.aggregate(pipeline);
-    const totalDocs = singleModelAggregation[0]?.metadata[0]?.total || 0;
-    const results = singleModelAggregation[0]?.data || [];
 
     return res.status(200).json({
       success: true,

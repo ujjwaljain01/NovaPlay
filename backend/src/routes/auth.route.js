@@ -4,20 +4,27 @@ import passport from "passport";
 import { googleAuthCallback } from "../controllers/user.controller.js";
 
 const router = Router();
+const getClientLoginUrl = () =>
+  `${(process.env.CLIENT_URL || "").replace(/\/$/, "")}/login`;
 
 router.get(
   "/google",
-  passport.authenticate("google", { scope: ["profile", "email"] })
+  passport.authenticate("google", {
+    scope: ["profile", "email"],
+    session: false,
+  })
 );
 
 router.get(
   "/google/callback",
   passport.authenticate("google", {
     session: false,
-    failureRedirect: `${process.env.CLIENT_URL}/login`,
-    successRedirect: `${process.env.CLIENT_URL}/`,
+    failureRedirect: getClientLoginUrl(),
   }),
-  googleAuthCallback
+  googleAuthCallback,
+  (_err, _req, res, _next) => {
+    return res.redirect(`${getClientLoginUrl()}?error=oauth_failed`);
+  }
 );
 
 router.get("/login-failed", (req, res) => {

@@ -101,7 +101,8 @@ export const registerUserAccount = async (
 };
 
 /**
- * Finds, creates, or links a Google OAuth user while preserving existing account-linking rules.
+ * Finds, creates, or links a Google OAuth user strictly by normalized email,
+ * ensuring stale session users are never read or overwritten.
  */
 export const findOrLinkGoogleUser = async (
   googleUser,
@@ -112,21 +113,42 @@ export const findOrLinkGoogleUser = async (
   }
 
   const { UserModel = User, PlaylistModel = Playlist } = deps;
-  const email = googleUser.emails?.[0]?.value;
+  const rawEmail = googleUser.emails?.[0]?.value;
+  const email =
+    typeof rawEmail === "string" ? rawEmail.trim().toLowerCase() : "";
   const googleId = googleUser.id;
-  const fullName = googleUser.displayName;
+  const fullName =
+    (typeof googleUser.displayName === "string" &&
+      googleUser.displayName.trim()) ||
+    email.split("@")[0] ||
+    "NovaPlay User";
   const avatar = googleUser.photos?.[0]?.value || "";
-  const isEmailVerified = googleUser._json?.email_verified === true;
+  const isEmailVerified =
+    googleUser._json?.email_verified === true ||
+    googleUser.emails?.[0]?.verified === true;
 
   if (!email || !googleId) {
     throw new ApiError(400, "Google account email or ID is missing");
   }
 
-  let user = await UserModel.findOne({ $or: [{ googleId }, { email }] });
+  // Strictly match existing user by normalized email (never by stale req.user or cross-email googleId)
+  let user = await UserModel.findOne({ email });
 
   if (!user) {
+    const emailPrefix =
+      email
+        .split("@")[0]
+        .replace(/[^a-z0-9_]/g, "")
+        .slice(0, 20) || "user";
     const generatedUsername =
-      email.split("@")[0] + Math.floor(1000 + Math.random() * 9000);
+      emailPrefix + Math.floor(1000 + Math.random() * 9000);
+
+    if (typeof UserModel.updateMany === "function") {
+      await UserModel.updateMany(
+        { googleId },
+        { $unset: { googleId: 1 } }
+      );
+    }
 
     user = await UserModel.create({
       googleId,
@@ -137,7 +159,12 @@ export const findOrLinkGoogleUser = async (
     });
 
     await ensureWatchLaterPlaylist(user._id, PlaylistModel);
-  } else if (!user.googleId) {
+    return user;
+  }
+
+  let needsSave = false;
+
+  if (user.googleId !== googleId) {
     if (!isEmailVerified) {
       throw new ApiError(
         400,
@@ -145,10 +172,23 @@ export const findOrLinkGoogleUser = async (
       );
     }
 
-    user.googleId = googleId;
-    if (!user.avatar && avatar) {
-      user.avatar = avatar;
+    if (typeof UserModel.updateMany === "function") {
+      await UserModel.updateMany(
+        { googleId, _id: { $ne: user._id } },
+        { $unset: { googleId: 1 } }
+      );
     }
+
+    user.googleId = googleId;
+    needsSave = true;
+  }
+
+  if (!user.avatar && avatar) {
+    user.avatar = avatar;
+    needsSave = true;
+  }
+
+  if (needsSave) {
     await user.save();
   }
 

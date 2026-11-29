@@ -2,13 +2,20 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import mongoose from "mongoose";
 import userRouter from "../src/routes/user.routes.js";
+import authRouter from "../src/routes/auth.route.js";
 import { User } from "../src/models/user.model.js";
+import { Playlist } from "../src/models/playlist.model.js";
 import { verifyJWT } from "../src/middlewares/auth.middleware.js";
 import {
   registerUser,
+  logoutUser,
+  getCookieOptions,
   updateUserAvatar,
   updateUserCoverImage,
+  updateUserPreferences,
+  googleAuthCallback,
 } from "../src/controllers/user.controller.js";
+import { getUserPlaylists } from "../src/controllers/playlist.controller.js";
 import {
   registerUserAccount,
   findOrLinkGoogleUser,
@@ -338,4 +345,257 @@ test("findOrLinkGoogleUser preserves new Google user creation and verified email
     linkedUser.avatar,
     "https://lh3.googleusercontent.com/avatar2.jpg"
   );
+});
+
+test("logoutUser unsets refreshToken and clears auth cookies with matching cookie options", async () => {
+  const userId = oid("505");
+  const originalFindByIdAndUpdate = User.findByIdAndUpdate;
+  let updateCall = null;
+
+  User.findByIdAndUpdate = async (id, update) => {
+    updateCall = { id, update };
+    return {};
+  };
+
+  try {
+    const clearedCookies = [];
+    let statusCode = null;
+    let jsonPayload = null;
+
+    const res = {
+      status(code) {
+        statusCode = code;
+        return this;
+      },
+      clearCookie(name, options) {
+        clearedCookies.push({ name, options });
+        return this;
+      },
+      json(payload) {
+        jsonPayload = payload;
+        return this;
+      },
+    };
+
+    await logoutUser({ user: { _id: userId }, cookies: {} }, res, (err) => {
+      if (err) throw err;
+    });
+
+    assert.equal(statusCode, 200);
+    assert.equal(jsonPayload.success, true);
+    assert.deepEqual(updateCall, {
+      id: userId,
+      update: { $unset: { refreshToken: 1 } },
+    });
+    assert.deepEqual(clearedCookies, [
+      { name: "accessToken", options: getCookieOptions() },
+      { name: "refreshToken", options: getCookieOptions() },
+    ]);
+  } finally {
+    User.findByIdAndUpdate = originalFindByIdAndUpdate;
+  }
+});
+
+test("findOrLinkGoogleUser matches strictly by normalized email without duplicating accounts or overwriting wrong user", async () => {
+  let queriedFilter = null;
+  let unlinkedFilter = null;
+  let savedCount = 0;
+
+  const existingEmailUser = {
+    _id: oid("601"),
+    email: "creator@gmail.com",
+    avatar: "",
+    googleId: undefined,
+    save: async () => {
+      savedCount += 1;
+    },
+  };
+
+  const linked = await findOrLinkGoogleUser(
+    {
+      id: "google-sub-99",
+      displayName: "Creator",
+      emails: [{ value: "  Creator@Gmail.com " }],
+      photos: [{ value: "https://lh3.googleusercontent.com/pic.jpg" }],
+      _json: { email_verified: true },
+    },
+    {
+      UserModel: {
+        findOne: async (filter) => {
+          queriedFilter = filter;
+          return filter.email === "creator@gmail.com"
+            ? existingEmailUser
+            : null;
+        },
+        updateMany: async (filter) => {
+          unlinkedFilter = filter;
+          return { modifiedCount: 0 };
+        },
+        create: async () => {
+          throw new Error("Should not create duplicate account when email exists");
+        },
+      },
+      PlaylistModel: {},
+    }
+  );
+
+  assert.deepEqual(queriedFilter, { email: "creator@gmail.com" });
+  assert.deepEqual(unlinkedFilter, {
+    googleId: "google-sub-99",
+    _id: { $ne: existingEmailUser._id },
+  });
+  assert.equal(linked._id, existingEmailUser._id);
+  assert.equal(linked.googleId, "google-sub-99");
+  assert.equal(savedCount, 1);
+});
+
+test("Passport Google callback route wires googleAuthCallback without premature successRedirect", async () => {
+  const callbackLayer = authRouter.stack.find(
+    (layer) => layer.route?.path === "/google/callback"
+  );
+  assert.ok(callbackLayer, "Expected /google/callback route to exist");
+  assert.ok(
+    callbackLayer.route.stack.some(
+      (entry) => entry.handle === googleAuthCallback
+    )
+  );
+
+  process.env.GOOGLE_CLIENT_ID ||= "test-client-id";
+  process.env.GOOGLE_CLIENT_SECRET ||= "test-client-secret";
+  const { handleGoogleVerify } = await import("../src/config/passport.js");
+
+  let doneArgs = null;
+  const resolvedUser = { _id: oid("602"), email: "user@gmail.com" };
+  await handleGoogleVerify(
+    "at",
+    "rt",
+    { id: "g-1", emails: [{ value: "User@gmail.com" }] },
+    (err, user) => {
+      doneArgs = { err, user };
+    },
+    async () => resolvedUser
+  );
+
+  assert.equal(doneArgs.err, null);
+  assert.equal(doneArgs.user, resolvedUser);
+});
+
+test("updateUserPreferences validates autoplay boolean and updates preferences", async () => {
+  const userId = oid("701");
+  const originalFindByIdAndUpdate = User.findByIdAndUpdate;
+  let capturedUpdate = null;
+
+  User.findByIdAndUpdate = (_id, update) => {
+    capturedUpdate = update;
+    return {
+      select: async () => ({
+        _id: userId,
+        preferences: { autoplay: true },
+      }),
+    };
+  };
+
+  try {
+    let statusCode = null;
+    let payload = null;
+    const res = {
+      status(code) {
+        statusCode = code;
+        return this;
+      },
+      json(body) {
+        payload = body;
+        return this;
+      },
+    };
+
+    await new Promise((resolve, reject) => {
+      updateUserPreferences(
+        { user: { _id: userId }, body: { autoplay: true } },
+        {
+          status(code) {
+            statusCode = code;
+            return this;
+          },
+          json(body) {
+            payload = body;
+            resolve();
+            return this;
+          },
+        },
+        (err) => {
+          if (err) reject(err);
+        }
+      );
+    });
+
+    assert.equal(statusCode, 200);
+    assert.deepEqual(capturedUpdate, {
+      $set: { "preferences.autoplay": true },
+    });
+    assert.deepEqual(payload.data, { autoplay: true });
+
+    await assert.rejects(
+      () =>
+        new Promise((resolve, reject) => {
+          updateUserPreferences(
+            { user: { _id: userId }, body: { autoplay: "yes" } },
+            res,
+            (err) => {
+              if (err) reject(err);
+              else resolve();
+            }
+          );
+        }),
+      (err) => err.statusCode === 400
+    );
+  } finally {
+    User.findByIdAndUpdate = originalFindByIdAndUpdate;
+  }
+});
+
+test("getUserPlaylists projects videos array for membership checks", async () => {
+  const userId = oid("801");
+  const originalAggregate = Playlist.aggregate;
+  let capturedPipeline = null;
+
+  Playlist.aggregate = async (pipeline) => {
+    capturedPipeline = pipeline;
+    return [
+      {
+        _id: oid("802"),
+        name: "Watch Later",
+        description: "Saved",
+        owner: userId,
+        isSystem: true,
+        systemType: "watch_later",
+        videos: [oid("803")],
+        totalVideos: 1,
+        firstVideoThumbnail: "https://cdn.example.com/thumb.jpg",
+      },
+    ];
+  };
+
+  try {
+    let payload = null;
+    const res = {
+      status() {
+        return this;
+      },
+      json(body) {
+        payload = body;
+        return this;
+      },
+    };
+
+    await getUserPlaylists({ params: { userId: userId.toString() } }, res, (err) => {
+      if (err) throw err;
+    });
+
+    const projectStage = capturedPipeline.find((stage) => stage.$project);
+    assert.equal(projectStage.$project.videos, 1);
+    assert.equal(payload.data[0].videos.length, 1);
+  } finally {
+    Playlist.aggregate = originalAggregate;
+  }
 });
