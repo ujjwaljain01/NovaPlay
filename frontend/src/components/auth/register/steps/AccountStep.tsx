@@ -12,14 +12,14 @@ export function AccountStep() {
     return (
         <div className="space-y-4">
             <div className="space-y-1.5 group/input">
-                <Label htmlFor="fullName" className="transition-colors group-focus-within/input:text-primary">
+                <Label htmlFor="fullName" className="transition-colors group-focus-within/input:text-foreground">
                     Full Name
                 </Label>
                 <Input
                     id="fullName"
                     type="text"
                     placeholder="Alex Rivera"
-                    className="h-11 bg-background transition-all duration-200 focus-visible:ring-2 focus-visible:ring-primary focus-visible:border-primary"
+                    className="h-11 bg-background transition-all duration-200 focus-visible:ring-2 focus-visible:ring-ring focus-visible:border-ring"
                     {...register('fullName')}
                 />
                 {errors.fullName && (
@@ -30,14 +30,14 @@ export function AccountStep() {
             </div>
 
             <div className="space-y-1.5 group/input">
-                <Label htmlFor="email" className="transition-colors group-focus-within/input:text-primary">
+                <Label htmlFor="email" className="transition-colors group-focus-within/input:text-foreground">
                     Email Address
                 </Label>
                 <Input
                     id="email"
                     type="email"
                     placeholder="you@example.com"
-                    className="h-11 bg-background transition-all duration-200 focus-visible:ring-2 focus-visible:ring-primary focus-visible:border-primary"
+                    className="h-11 bg-background transition-all duration-200 focus-visible:ring-2 focus-visible:ring-ring focus-visible:border-ring"
                     {...register('email')}
                 />
                 {errors.email && (
@@ -48,13 +48,13 @@ export function AccountStep() {
             </div>
 
             <div className="space-y-1.5 group/input">
-                <Label htmlFor="username" className="transition-colors group-focus-within/input:text-primary">
+                <Label htmlFor="username" className="transition-colors group-focus-within/input:text-foreground">
                     Username
                 </Label>
                 <Input
                     id="username"
                     placeholder="cool_creator_99"
-                    className="h-11 bg-background transition-all duration-200 focus-visible:ring-2 focus-visible:ring-primary focus-visible:border-primary"
+                    className="h-11 bg-background transition-all duration-200 focus-visible:ring-2 focus-visible:ring-ring focus-visible:border-ring"
                     {...register('username')}
                 />
                 {errors.username && (

@@ -12,13 +12,13 @@ export function SecurityStep() {
     return (
         <div className="space-y-5">
             <div className="space-y-2 group/input">
-                <Label htmlFor="password" className="transition-colors group-focus-within/input:text-primary">
+                <Label htmlFor="password" className="transition-colors group-focus-within/input:text-foreground">
                     Password
                 </Label>
                 <PasswordInput
                     id="password"
                     placeholder="••••••••"
-                    className="h-11 bg-background transition-all duration-200 focus-visible:ring-2 focus-visible:ring-primary focus-visible:border-primary"
+                    className="h-11 bg-background transition-all duration-200 focus-visible:ring-2 focus-visible:ring-ring focus-visible:border-ring"
                     {...register('password')}
                 />
                 {errors.password && (
@@ -29,13 +29,13 @@ export function SecurityStep() {
             </div>
 
             <div className="space-y-2 group/input">
-                <Label htmlFor="confirmPassword" className="transition-colors group-focus-within/input:text-primary">
+                <Label htmlFor="confirmPassword" className="transition-colors group-focus-within/input:text-foreground">
                     Confirm Password
                 </Label>
                 <PasswordInput
                     id="confirmPassword"
                     placeholder="••••••••"
-                    className="h-11 bg-background transition-all duration-200 focus-visible:ring-2 focus-visible:ring-primary focus-visible:border-primary"
+                    className="h-11 bg-background transition-all duration-200 focus-visible:ring-2 focus-visible:ring-ring focus-visible:border-ring"
                     {...register('confirmPassword')}
                 />
                 {errors.confirmPassword && (

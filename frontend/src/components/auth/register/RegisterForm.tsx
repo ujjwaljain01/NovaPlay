@@ -4,15 +4,15 @@ import { useNavigate, Link } from 'react-router-dom';
 import { FormProvider, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from 'motion/react';
 import {
 	CaretRightIcon,
 	CaretLeftIcon,
 	PlayIcon,
 	GoogleLogoIcon,
-} from '@phosphor-icons/react';
+} from '@/components/icons';
 
-import type { Variants } from 'framer-motion';
+import type { Variants } from 'motion/react';
 import { Button } from '@/components/ui/button';
 import {
 	registerSchema,
@@ -119,15 +119,15 @@ export function RegisterForm() {
 		PLAYFUL_TEXTS[stepper.currentStep as keyof typeof PLAYFUL_TEXTS];
 
 	return (
-		<div className="min-h-screen w-full flex items-center justify-center bg-background p-4 sm:p-8 selection:bg-primary/20 selection:text-primary overflow-hidden">
-			<div className="w-full max-w-[1000px] grid md:grid-cols-2 bg-card text-card-foreground rounded-[var(--radius)] shadow-2xl overflow-hidden border border-border animate-in fade-in zoom-in-95 duration-700 ease-out">
+		<div className="min-h-screen w-full flex items-center justify-center bg-background p-4 sm:p-8 selection:bg-foreground/20 selection:text-foreground overflow-hidden">
+			<div className="w-full max-w-[1000px] grid md:grid-cols-2 bg-card text-card-foreground rounded-[var(--radius)] shadow-none overflow-hidden border border-border animate-in fade-in zoom-in-95 duration-700 ease-out">
 				{/* Left Column - Dynamic Branding */}
 				<div className="relative hidden md:flex flex-col justify-between p-12 bg-secondary/30 border-r border-border overflow-hidden">
-					<div className="absolute top-0 left-0 w-full h-full bg-gradient-to-br from-primary/5 via-transparent to-transparent pointer-events-none" />
-					<div className="absolute -left-1/4 -bottom-1/4 w-[500px] h-[500px] bg-primary/10 rounded-full blur-[80px] pointer-events-none" />
+					<div className="absolute top-0 left-0 w-full h-full bg-gradient-to-br from-muted/40 via-transparent to-transparent pointer-events-none" />
+					<div className="absolute -left-1/4 -bottom-1/4 w-[500px] h-[500px] bg-muted/40 rounded-[3px] blur-[80px] pointer-events-none" />
 
 					<div className="relative z-10 flex items-center gap-3">
-						<div className="flex items-center justify-center w-12 h-12 rounded-xl bg-primary text-primary-foreground shadow-lg shadow-primary/20">
+						<div className="flex items-center justify-center w-12 h-12 rounded-[3px] bg-accent text-foreground">
 							<PlayIcon className="w-6 h-6 ml-1" weight="fill" />
 						</div>
 						<span className="text-2xl font-bold tracking-tight">
@@ -212,7 +212,7 @@ export function RegisterForm() {
 									<Button
 										type="submit"
 										disabled={registerMutation.isPending}
-										className="shadow-lg shadow-primary/25 min-w-[120px]"
+										className="shadow-none  min-w-[120px]"
 									>
 										{registerMutation.isPending
 											? 'Creating...'
@@ -222,7 +222,7 @@ export function RegisterForm() {
 									<Button
 										type="button"
 										onClick={handleNext}
-										className="gap-2 shadow-lg shadow-primary/25 min-w-[120px]"
+										className="gap-2 shadow-none  min-w-[120px]"
 									>
 										Next <CaretRightIcon weight="bold" />
 									</Button>
@@ -236,7 +236,7 @@ export function RegisterForm() {
 							Already have an account?{' '}
 							<Link
 								to={ROUTES.LOGIN ?? '/login'}
-								className="font-semibold text-foreground hover:text-primary transition-colors hover:underline underline-offset-4"
+								className="font-semibold text-foreground hover:text-foreground transition-colors hover:underline underline-offset-4"
 							>
 								LogIn now
 							</Link>
@@ -244,7 +244,7 @@ export function RegisterForm() {
 						<div className="mt-4">
 							<Button
 								variant="outline"
-								className="w-full h-11 text-base font-semibold shadow-lg shadow-primary/25 transition-all duration-200 hover:scale-[1.02] active:scale-[0.98]"
+								className="w-full h-11 text-base font-semibold shadow-none transition-transform duration-200 active:scale-[0.98]"
 								onClick={() =>
 									(window.location.href = `${import.meta.env.VITE_API_BASE_URL}/auth/google`)
 								}

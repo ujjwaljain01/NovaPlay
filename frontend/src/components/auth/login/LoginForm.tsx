@@ -4,8 +4,9 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
-import { GoogleLogoIcon } from '@phosphor-icons/react';
-import { Play, Loader2, Sparkles } from 'lucide-react';
+import { GoogleLogoIcon } from '@/components/icons';
+import { Play, Sparkles } from 'lucide-react';
+import { LogoLoader } from '@/components/common/LogoLoader';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -51,25 +52,25 @@ export function LoginForm() {
 	};
 
 	return (
-		<div className="min-h-screen w-full flex items-center justify-center bg-background p-4 sm:p-8 selection:bg-primary/20 selection:text-primary">
+		<div className="min-h-screen w-full flex items-center justify-center bg-background p-4 sm:p-8 selection:bg-foreground/20 selection:text-foreground">
 			{/* 
               Main Card Container 
               Uses the design system's Card, Background, and Border tokens with a smooth entrance animation.
             */}
-			<div className="w-full max-w-[1000px] grid md:grid-cols-2 bg-card text-card-foreground rounded-[var(--radius)] shadow-2xl overflow-hidden border border-border animate-in fade-in zoom-in-95 duration-700 ease-out">
+			<div className="w-full max-w-[1000px] grid md:grid-cols-2 bg-card text-card-foreground rounded-[var(--radius)] shadow-none overflow-hidden border border-border animate-in fade-in zoom-in-95 duration-700 ease-out">
 				{/* 
                   Left Column - Branding & Visuals
                   Hidden on smaller screens, prominent on desktop.
                 */}
 				<div className="relative hidden md:flex flex-col justify-between p-12 bg-secondary/30 border-r border-border overflow-hidden group">
 					{/* Decorative Background Elements */}
-					<div className="absolute top-0 left-0 w-full h-full bg-gradient-to-br from-primary/5 via-transparent to-transparent pointer-events-none" />
-					<div className="absolute -left-1/4 -bottom-1/4 w-[500px] h-[500px] bg-primary/10 rounded-full blur-[80px] pointer-events-none transition-transform duration-1000 group-hover:scale-110" />
-					<div className="absolute top-1/4 right-1/4 w-32 h-32 bg-[var(--youtube-red)]/5 rounded-full blur-3xl pointer-events-none" />
+					<div className="absolute top-0 left-0 w-full h-full bg-gradient-to-br from-muted/40 via-transparent to-transparent pointer-events-none" />
+					<div className="absolute -left-1/4 -bottom-1/4 w-[500px] h-[500px] bg-muted/40 rounded-[3px] blur-[80px] pointer-events-none" />
+					<div className="absolute top-1/4 right-1/4 w-32 h-32 bg-[var(--youtube-red)]/5 rounded-[3px] blur-3xl pointer-events-none" />
 
 					{/* Logo Section */}
 					<div className="relative z-10 flex items-center gap-3">
-						<div className="flex items-center justify-center w-12 h-12 rounded-xl bg-primary text-primary-foreground shadow-lg shadow-primary/20 transition-transform duration-500 group-hover:-translate-y-1">
+						<div className="flex items-center justify-center w-12 h-12 rounded-[3px] bg-accent text-foreground transition-colors duration-200">
 							<Play
 								className="w-6 h-6 ml-1"
 								fill="currentColor"
@@ -82,7 +83,7 @@ export function LoginForm() {
 
 					{/* Welcome Copy */}
 					<div className="relative z-10 mt-auto animate-in slide-in-from-bottom-8 fade-in duration-1000 delay-150">
-						<div className="inline-flex items-center gap-2 px-3 py-1 mb-6 rounded-full bg-background border border-border text-sm font-medium text-muted-foreground shadow-sm">
+						<div className="inline-flex items-center gap-2 px-3 py-1 mb-6 rounded-[3px] bg-background border border-border text-sm font-medium text-muted-foreground shadow-none">
 							<Sparkles className="w-4 h-4 text-warning" />
 							<span>Version 2.0 is here</span>
 						</div>
@@ -106,7 +107,7 @@ export function LoginForm() {
 				<div className="p-8 sm:p-12 lg:p-16 flex flex-col justify-center bg-card relative">
 					{/* Mobile Branding (Visible only on small screens) */}
 					<div className="md:hidden flex items-center gap-2 mb-10 animate-in fade-in slide-in-from-top-4 duration-500">
-						<div className="flex items-center justify-center w-10 h-10 rounded-lg bg-primary text-primary-foreground shadow-md">
+						<div className="flex items-center justify-center w-10 h-10 rounded-[3px] bg-accent text-foreground">
 							<Play
 								className="w-5 h-5 ml-1"
 								fill="currentColor"
@@ -137,7 +138,7 @@ export function LoginForm() {
 							<div className="space-y-2 group/input">
 								<Label
 									htmlFor="email"
-									className="transition-colors group-focus-within/input:text-primary"
+									className="transition-colors group-focus-within/input:text-foreground"
 								>
 									Email
 								</Label>
@@ -146,7 +147,7 @@ export function LoginForm() {
 									type="email"
 									placeholder="name@example.com"
 									{...register('email')}
-									className="h-11 bg-background transition-all duration-200 focus-visible:ring-2 focus-visible:ring-primary focus-visible:border-primary"
+									className="h-11 bg-background transition-all duration-200 focus-visible:ring-2 focus-visible:ring-ring focus-visible:border-ring"
 									disabled={login.isPending}
 								/>
 								{errors.email && (
@@ -159,13 +160,13 @@ export function LoginForm() {
 								<div className="flex items-center justify-between">
 									<Label
 										htmlFor="password"
-										className="transition-colors group-focus-within/input:text-primary"
+										className="transition-colors group-focus-within/input:text-foreground"
 									>
 										Password
 									</Label>
 									<Link
 										to="/forgot-password"
-										className="text-sm font-medium text-muted-foreground hover:text-primary transition-colors hover:underline underline-offset-4"
+										className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors hover:underline underline-offset-4"
 									>
 										Forgot password?
 									</Link>
@@ -174,7 +175,7 @@ export function LoginForm() {
 									id="password"
 									placeholder="••••••••"
 									{...register('password')}
-									className="h-11 bg-background transition-all duration-200 focus-visible:ring-2 focus-visible:ring-primary focus-visible:border-primary"
+									className="h-11 bg-background transition-all duration-200 focus-visible:ring-2 focus-visible:ring-ring focus-visible:border-ring"
 									disabled={login.isPending}
 								/>
 								{errors.password && (
@@ -186,12 +187,16 @@ export function LoginForm() {
 
 							<Button
 								type="submit"
-								className="w-full h-11 text-base font-semibold shadow-lg shadow-primary/25 transition-all duration-200 hover:scale-[1.02] active:scale-[0.98] mt-2"
+								className="w-full h-11 text-base font-semibold shadow-none transition-transform duration-200 active:scale-[0.98] mt-2"
 								disabled={login.isPending}
 							>
 								{login.isPending ? (
 									<>
-										<Loader2 className="mr-2 h-5 w-5 animate-spin" />
+										<LogoLoader
+											size="xs"
+											inline
+											className="mr-2"
+										/>
 										Authenticating...
 									</>
 								) : (
@@ -206,7 +211,7 @@ export function LoginForm() {
 								Don't have an account?{' '}
 								<Link
 									to={ROUTES.REGISTER ?? '/register'}
-									className="font-semibold text-foreground hover:text-primary transition-colors hover:underline underline-offset-4"
+									className="font-semibold text-foreground hover:text-foreground transition-colors hover:underline underline-offset-4"
 								>
 									Sign up now
 								</Link>
@@ -214,7 +219,7 @@ export function LoginForm() {
 							<div className="mt-4">
 								<Button
 									variant="outline"
-									className="w-full h-11 text-base font-semibold shadow-lg shadow-primary/25 transition-all duration-200 hover:scale-[1.02] active:scale-[0.98]"
+									className="w-full h-11 text-base font-semibold shadow-none transition-transform duration-200 active:scale-[0.98]"
 									onClick={() =>
 										(window.location.href = `${import.meta.env.VITE_API_BASE_URL}/auth/google`)
 									}

@@ -1,6 +1,6 @@
 // src/components/auth/RegisterStepper.tsx
 
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 import { RegisterStep } from './register-steps';
 import { cn } from '@/lib/utils';
 
@@ -23,11 +23,11 @@ export function RegisterStepper({ currentStep }: RegisterStepperProps) {
 	return (
 		<div className="relative flex items-center justify-between w-full mb-4">
 			{/* Background Track */}
-			<div className="absolute left-0 top-1/2 -translate-y-1/2 w-full h-1 bg-secondary rounded-full" />
+			<div className="absolute left-0 top-1/2 -translate-y-1/2 w-full h-1 bg-secondary rounded-[3px]" />
 
 			{/* Animated Progress Fill */}
 			<motion.div
-				className="absolute left-0 top-1/2 -translate-y-1/2 h-1 bg-primary rounded-full z-0"
+				className="absolute left-0 top-1/2 -translate-y-1/2 h-px bg-foreground rounded-[1px] z-0"
 				initial={{ width: 0 }}
 				animate={{
 					width: `${(currentIndex / (STEPS_ORDER.length - 1)) * 100}%`,
@@ -54,12 +54,12 @@ export function RegisterStepper({ currentStep }: RegisterStepperProps) {
 								backgroundColor: isCompleted
 									? 'var(--success)'
 									: isActive
-										? 'var(--primary)'
+						? 'var(--foreground)'
 										: 'var(--background)',
 								borderColor: isCompleted
 									? 'var(--success)'
 									: isActive
-										? 'var(--primary)'
+						? 'var(--foreground)'
 										: 'var(--border)',
 								color: isCompleted
 									? '#ffffff'
@@ -68,9 +68,9 @@ export function RegisterStepper({ currentStep }: RegisterStepperProps) {
 										: 'var(--muted-foreground)',
 							}}
 							className={cn(
-								'flex items-center justify-center w-8 h-8 rounded-full border-2',
+								'flex items-center justify-center w-8 h-8 rounded-[3px] border-2',
 								'transition-colors duration-300',
-								isActive ? 'shadow-md shadow-primary/20' : '',
+								isActive ? 'shadow-none ' : '',
 							)}
 						>
 							<span className="text-sm font-semibold">
