@@ -1,4 +1,3 @@
-import { Separator } from '@/components/ui/separator';
 import { useSidebarCollapsed } from '@/store/sidebar.selector';
 import { useAuthStore } from '@/features/auth/auth.store';
 import type { NavigationSection } from '@/types/navigation.types';
@@ -12,7 +11,6 @@ interface SidebarGroupProps {
 	section: NavigationSection;
 	collapsedOverride?: boolean;
 	showSubscribedChannels?: boolean;
-	showSeparator?: boolean;
 	enableHoverExpand?: boolean;
 }
 
@@ -20,7 +18,6 @@ export function SidebarGroup({
 	section,
 	collapsedOverride,
 	showSubscribedChannels = false,
-	showSeparator = true,
 	enableHoverExpand = false,
 }: SidebarGroupProps) {
 	const storeCollapsed = useSidebarCollapsed();
@@ -30,7 +27,7 @@ export function SidebarGroup({
 	if (section.id === 'create') {
 		if (collapsed) {
 			return (
-				<section className="py-2">
+				<section className="py-2.5">
 					<div className="space-y-0.5">
 						{section.items.map((item) => (
 							<SidebarItem
@@ -46,17 +43,12 @@ export function SidebarGroup({
 
 		const createItem = section.items[0];
 		return (
-			<section className="py-2">
+			<section className="py-2.5">
 				{createItem && (
 					<SidebarCreateButton
 						href={createItem.href}
 						label={createItem.label}
 					/>
-				)}
-				{showSeparator && (
-					<div className="mt-3 px-3">
-						<Separator />
-					</div>
 				)}
 			</section>
 		);
@@ -70,7 +62,6 @@ export function SidebarGroup({
 				id="sidebar-explore-items"
 				title={section.title ?? 'Explore'}
 				enableHoverExpand={enableHoverExpand}
-				showSeparator={showSeparator}
 			>
 				<div className="space-y-0.5">
 					{section.items.map((item) => (
@@ -89,7 +80,7 @@ export function SidebarGroup({
 		if (collapsed) return null;
 
 		return (
-			<section className="py-2">
+			<section className="py-2.5">
 				{section.title && (
 					<div className="mb-2 px-5">
 						<h2 className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
@@ -101,11 +92,6 @@ export function SidebarGroup({
 					variant="sidebar"
 					description="Sign in to view your channel, playlists, history, and Watch Later"
 				/>
-				{showSeparator && (
-					<div className="mt-3 px-3">
-						<Separator />
-					</div>
-				)}
 			</section>
 		);
 	}
@@ -115,7 +101,7 @@ export function SidebarGroup({
 	}
 
 	return (
-		<section className="py-2">
+		<section className="py-2.5">
 			{!collapsed && section.title && (
 				<div className="mb-1.5 px-5">
 					<h2 className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
@@ -138,11 +124,6 @@ export function SidebarGroup({
 				<SidebarSubscribedChannels enabled />
 			)}
 
-			{!collapsed && showSeparator && (
-				<div className="mt-3 px-3">
-					<Separator />
-				</div>
-			)}
 		</section>
 	);
 }

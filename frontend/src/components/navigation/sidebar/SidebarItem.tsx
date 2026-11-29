@@ -35,9 +35,11 @@ export const SidebarItem = memo(function SidebarItem({
 	const renderContent = (isActive: boolean) => (
 		<div
 			className={cn(
-				'group relative rounded-xl transition-colors duration-150',
+				'group relative rounded-[3px] transition-colors duration-150',
 				isActive
-					? 'bg-primary text-primary-foreground shadow-sm'
+					? collapsed
+						? 'bg-transparent text-foreground'
+						: 'bg-accent text-foreground'
 					: 'text-foreground hover:bg-accent/60',
 				item.disabled && 'pointer-events-none opacity-50',
 				collapsed
@@ -52,20 +54,20 @@ export const SidebarItem = memo(function SidebarItem({
 				)}
 			>
 				<Icon
-					size={collapsed ? 22 : 20}
+					size={20}
 					weight={isActive ? 'fill' : 'duotone'}
 					className={cn(
 						'shrink-0 transition-colors',
 						isActive
-							? 'text-primary-foreground'
+							? 'fill-current text-foreground'
 							: 'text-muted-foreground group-hover:text-foreground',
 					)}
 				/>
 
 				<span
 					className={cn(
-						'truncate font-medium tracking-tight',
-						isActive ? 'text-primary-foreground' : 'text-foreground',
+						'truncate font-semibold tracking-tight',
+						isActive ? 'text-foreground' : 'text-foreground',
 						collapsed
 							? 'max-w-full text-center text-[10px] leading-tight'
 							: 'text-sm',
@@ -78,9 +80,9 @@ export const SidebarItem = memo(function SidebarItem({
 			{!collapsed && item.badge && (
 				<span
 					className={cn(
-						'shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold',
+						'shrink-0 rounded-[3px] px-2 py-0.5 text-[11px] font-semibold',
 						isActive
-							? 'bg-primary-foreground/20 text-primary-foreground'
+							? 'bg-muted text-foreground'
 							: 'bg-muted text-muted-foreground',
 					)}
 				>
@@ -100,7 +102,7 @@ export const SidebarItem = memo(function SidebarItem({
 						onAction?.(item.action);
 					}
 				}}
-				className="block w-full text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-xl"
+				className="block w-full text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-[3px]"
 			>
 				{renderContent(false)}
 			</button>

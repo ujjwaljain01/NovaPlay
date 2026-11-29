@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom';
-import { UserCircleIcon } from '@phosphor-icons/react';
+import { UserCircleIcon } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { ROUTES } from '@/routes/route-paths';
@@ -23,18 +23,18 @@ export function SidebarSignInPrompt({
 		return (
 			<div
 				className={cn(
-					'mx-auto flex max-w-md flex-col items-center justify-center rounded-2xl border border-[var(--border)] bg-[var(--card)] p-8 text-center shadow-sm',
+					'mx-auto flex max-w-md flex-col items-center justify-center rounded-[3px] border border-[var(--border)] bg-[var(--card)] p-8 text-center shadow-none',
 					className,
 				)}
 			>
-				<div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-primary/10 text-primary">
+				<div className="mb-4 flex h-14 w-14 items-center justify-center rounded-[3px] bg-muted/40 text-foreground">
 					<UserCircleIcon size={32} weight="duotone" />
 				</div>
 				<h2 className="text-lg font-semibold text-foreground">{title}</h2>
 				<p className="mt-1.5 text-sm text-muted-foreground">{description}</p>
 				<Button
 					onClick={() => navigate(ROUTES.LOGIN)}
-					className="mt-5 rounded-full px-6"
+					className="mt-5 rounded-[3px] px-6"
 					variant="default"
 				>
 					Sign In
@@ -46,7 +46,7 @@ export function SidebarSignInPrompt({
 	return (
 		<div
 			className={cn(
-				'mx-3 rounded-xl border border-border/60 bg-card/70 p-3.5',
+				'mx-3 rounded-[3px] border border-border/60 bg-card/70 p-3.5',
 				className,
 			)}
 		>
@@ -57,7 +57,7 @@ export function SidebarSignInPrompt({
 			<Button
 				onClick={() => navigate(ROUTES.LOGIN)}
 				size="sm"
-				className="mt-3 w-full rounded-full"
+				className="mt-3 w-full rounded-[3px]"
 				variant="default"
 			>
 				Sign In

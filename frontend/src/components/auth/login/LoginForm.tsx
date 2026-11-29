@@ -57,7 +57,7 @@ export function LoginForm() {
               Main Card Container 
               Uses the design system's Card, Background, and Border tokens with a smooth entrance animation.
             */}
-			<div className="w-full max-w-[1000px] grid md:grid-cols-2 bg-card text-card-foreground rounded-[var(--radius)] shadow-none overflow-hidden border border-border animate-in fade-in zoom-in-95 duration-700 ease-out">
+			<div className="w-full max-w-[1000px] grid md:grid-cols-2 bg-card text-card-foreground rounded-[4px] shadow-none overflow-hidden border border-border animate-in fade-in zoom-in-95 duration-700 ease-out">
 				{/* 
                   Left Column - Branding & Visuals
                   Hidden on smaller screens, prominent on desktop.

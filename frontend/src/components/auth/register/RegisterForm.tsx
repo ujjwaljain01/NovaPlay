@@ -120,7 +120,7 @@ export function RegisterForm() {
 
 	return (
 		<div className="min-h-screen w-full flex items-center justify-center bg-background p-4 sm:p-8 selection:bg-foreground/20 selection:text-foreground overflow-hidden">
-			<div className="w-full max-w-[1000px] grid md:grid-cols-2 bg-card text-card-foreground rounded-[var(--radius)] shadow-none overflow-hidden border border-border animate-in fade-in zoom-in-95 duration-700 ease-out">
+			<div className="w-full max-w-[1000px] grid md:grid-cols-2 bg-card text-card-foreground rounded-[4px] shadow-none overflow-hidden border border-border animate-in fade-in zoom-in-95 duration-700 ease-out">
 				{/* Left Column - Dynamic Branding */}
 				<div className="relative hidden md:flex flex-col justify-between p-12 bg-secondary/30 border-r border-border overflow-hidden">
 					<div className="absolute top-0 left-0 w-full h-full bg-gradient-to-br from-muted/40 via-transparent to-transparent pointer-events-none" />

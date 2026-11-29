@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom';
-import { ArrowUpRightIcon, PlusIcon } from '@phosphor-icons/react';
+import { ArrowUpRightIcon, PlusIcon } from '@/components/icons';
 
 import { cn } from '@/lib/utils';
 import { ROUTES } from '@/routes/route-paths';
@@ -17,23 +17,23 @@ export function SidebarCreateButton({
 }: SidebarCreateButtonProps) {
 	return (
 		<div className="px-2.5">
-			<NavLink to={href} className="block w-full rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+			<NavLink to={href} className="block w-full rounded-[3px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
 				{({ isActive }) => (
 					<div
 						className={cn(
-							'group flex w-full items-center justify-between gap-3 rounded-xl border px-3 py-2.5 transition-all duration-150',
+							'group flex w-full items-center justify-between gap-3 rounded-[3px] border px-3 py-2.5 transition-all duration-150',
 							isActive
-								? 'border-primary bg-primary text-primary-foreground shadow-sm'
-								: 'border-primary/25 bg-primary/10 text-foreground shadow-xs hover:border-primary/60 hover:bg-primary hover:text-primary-foreground',
+								? 'border-border bg-accent text-foreground'
+								: 'border-border bg-muted/40 text-foreground hover:bg-accent',
 						)}
 					>
 						<div className="flex min-w-0 items-center gap-3">
 							<span
 								className={cn(
-									'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-colors',
+									'flex h-8 w-8 shrink-0 items-center justify-center rounded-[3px] transition-colors',
 									isActive
-										? 'bg-primary-foreground/20 text-primary-foreground'
-										: 'bg-primary text-primary-foreground group-hover:bg-primary-foreground/20 group-hover:text-primary-foreground',
+										? 'bg-muted text-foreground'
+										: 'bg-accent text-foreground group-hover:bg-muted',
 								)}
 							>
 								<PlusIcon size={18} weight="bold" />
@@ -47,8 +47,8 @@ export function SidebarCreateButton({
 									className={cn(
 										'truncate text-[11px] leading-tight transition-colors',
 										isActive
-											? 'text-primary-foreground/80'
-											: 'text-muted-foreground group-hover:text-primary-foreground/80',
+											? 'text-muted-foreground'
+											: 'text-muted-foreground group-hover:text-foreground',
 									)}
 								>
 									{subtitle}
@@ -62,8 +62,8 @@ export function SidebarCreateButton({
 							className={cn(
 								'shrink-0 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5',
 								isActive
-									? 'text-primary-foreground'
-									: 'text-primary group-hover:text-primary-foreground',
+									? 'text-foreground'
+										: 'text-foreground',
 							)}
 						/>
 					</div>

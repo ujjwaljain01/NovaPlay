@@ -28,7 +28,7 @@ export function MobileSidebar() {
 		>
 			<SheetContent
 				side="left"
-				className="w-[260px] border-r bg-background p-0"
+				className="z-[100] w-[260px] border-r border-[var(--sidebar-border)] bg-[var(--sidebar)] p-0 text-[var(--sidebar-foreground)]"
 			>
 				<div className="flex h-full flex-col">
 					<div className="flex-1 overflow-y-auto py-3 scrollbar">

@@ -1,8 +1,7 @@
 import type { ReactNode } from 'react';
-import { CaretDownIcon } from '@phosphor-icons/react';
+import { CaretDownIcon } from '@/components/icons';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 
-import { Separator } from '@/components/ui/separator';
 import { cn } from '@/lib/utils';
 import { useCollapsibleSidebarSection } from './useCollapsibleSidebarSection';
 
@@ -10,7 +9,6 @@ interface CollapsibleSidebarSectionProps {
 	id: string;
 	title: string;
 	enableHoverExpand?: boolean;
-	showSeparator?: boolean;
 	children: ReactNode;
 }
 
@@ -18,7 +16,6 @@ export function CollapsibleSidebarSection({
 	id,
 	title,
 	enableHoverExpand = false,
-	showSeparator = true,
 	children,
 }: CollapsibleSidebarSectionProps) {
 	const reduceMotion = useReducedMotion();
@@ -30,7 +27,7 @@ export function CollapsibleSidebarSection({
 	} = useCollapsibleSidebarSection(enableHoverExpand);
 
 	return (
-		<section className="py-2" onMouseLeave={handleSectionMouseLeave}>
+		<section className="py-2.5" onMouseLeave={handleSectionMouseLeave}>
 			<div className="mb-1 px-2.5">
 				<button
 					type="button"
@@ -38,7 +35,7 @@ export function CollapsibleSidebarSection({
 					aria-controls={id}
 					onPointerEnter={handleHeaderPointerEnter}
 					onClick={handleToggleClick}
-					className="flex w-full items-center justify-between rounded-xl px-2.5 py-1.5 text-left transition-colors hover:bg-accent/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+					className="flex w-full items-center justify-between rounded-[3px] px-2.5 py-1.5 text-left transition-colors hover:bg-accent/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
 				>
 					<span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
 						{title}
@@ -57,9 +54,15 @@ export function CollapsibleSidebarSection({
 				{isOpen && (
 					<motion.div
 						id={id}
-						initial={reduceMotion ? false : { height: 0, opacity: 0 }}
+						initial={
+							reduceMotion ? false : { height: 0, opacity: 0 }
+						}
 						animate={{ height: 'auto', opacity: 1 }}
-						exit={reduceMotion ? { opacity: 0 } : { height: 0, opacity: 0 }}
+						exit={
+							reduceMotion
+								? { opacity: 0 }
+								: { height: 0, opacity: 0 }
+						}
 						transition={
 							reduceMotion
 								? { duration: 0 }
@@ -72,11 +75,6 @@ export function CollapsibleSidebarSection({
 				)}
 			</AnimatePresence>
 
-			{showSeparator && (
-				<div className="mt-3 px-3">
-					<Separator />
-				</div>
-			)}
 		</section>
 	);
 }
