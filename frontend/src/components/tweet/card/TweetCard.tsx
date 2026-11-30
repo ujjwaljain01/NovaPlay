@@ -12,15 +12,16 @@ export function TweetCard({ tweet }: TweetCardProps) {
 	return (
 		<article
 			className="
+				surface-hover
 				flex
 				flex-col
-				rounded-2xl
+				rounded-[4px]
 				border
 				bg-card
 				p-5
 				transition-all
 				duration-200
-				hover:shadow-md
+				hover:shadow-none
 			"
 		>
 			<TweetHeader owner={tweet.owner} createdAt={tweet.createdAt} />

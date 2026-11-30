@@ -4,18 +4,18 @@ import {
 	CameraIcon,
 	CheckIcon,
 	PencilSimpleIcon,
-	SpinnerGapIcon,
 	UserPlusIcon,
 	VideoCameraIcon,
 	WarningCircleIcon,
-} from '@phosphor-icons/react';
+} from '@/components/icons';
 import { toast } from 'sonner';
+import { LogoLoader } from '@/components/common/LogoLoader';
 import { WarningDotBadge } from '@/components/common/WarningDotBadge';
+import { CoverBannerImage } from '@/components/media/CoverBannerImage';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import {
 	getAvatarSrc,
-	getCoverImageSrc,
 	isProfileMediaComplete,
 	validateProfileImageFile,
 } from '@/lib/media-fallback';
@@ -90,11 +90,11 @@ export function ChannelHeader({
 	};
 
 	return (
-		<section className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)]">
+		<section className="surface-hover overflow-hidden rounded-[4px] border border-[var(--border)] bg-[var(--card)] transition-colors duration-200">
 			{/* Cover Banner */}
 			<div className="relative h-36 w-full bg-[var(--muted)] sm:h-48 lg:h-56">
-				<img
-					src={getCoverImageSrc(coverImage)}
+				<CoverBannerImage
+					src={coverImage}
 					alt={`${fullName} banner`}
 					className="h-full w-full object-cover"
 				/>
@@ -116,10 +116,10 @@ export function ChannelHeader({
 							variant="secondary"
 							disabled={isUploadingCoverImage}
 							onClick={() => coverInputRef.current?.click()}
-							className="absolute right-3 bottom-3 gap-2 rounded-full bg-[var(--card)]/90 px-3.5 text-xs font-semibold text-[var(--foreground)] shadow-sm backdrop-blur-sm hover:bg-[var(--card)]"
+							className="absolute right-3 bottom-3 gap-2 rounded-[3px] bg-[var(--card)]/90 px-3.5 text-xs font-semibold text-[var(--foreground)] shadow-none backdrop-blur-sm hover:bg-[var(--card)]"
 						>
 							{isUploadingCoverImage ? (
-								<SpinnerGapIcon size={15} className="animate-spin" />
+								<LogoLoader size="xs" inline />
 							) : (
 								<CameraIcon size={15} />
 							)}
@@ -147,7 +147,7 @@ export function ChannelHeader({
 					<div className="relative w-fit">
 						<Avatar className="-mt-12 h-20 w-20 shrink-0 border-4 border-[var(--card)] ring-1 ring-[var(--border)] sm:-mt-14 sm:h-24 sm:w-24">
 							<AvatarImage src={getAvatarSrc(avatar)} alt={fullName} />
-							<AvatarFallback className="bg-[var(--primary)]/15 text-lg font-bold text-[var(--primary)]">
+							<AvatarFallback className="bg-muted/40 text-lg font-bold text-foreground">
 								{initials || 'NC'}
 							</AvatarFallback>
 						</Avatar>
@@ -177,20 +177,17 @@ export function ChannelHeader({
 											? 'Change avatar'
 											: 'Upload avatar'
 									}
-									className="absolute right-0 bottom-0 flex h-8 w-8 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] shadow-md transition-colors hover:bg-[var(--accent)] disabled:opacity-50"
+									className="absolute right-0 bottom-0 flex h-8 w-8 items-center justify-center rounded-[3px] border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] shadow-none transition-colors hover:bg-[var(--accent)] disabled:opacity-50"
 								>
 									{isUploadingAvatar ? (
-										<SpinnerGapIcon
-											size={15}
-											className="animate-spin"
-										/>
+										<LogoLoader size="xs" inline />
 									) : (
 										<CameraIcon size={15} />
 									)}
 									{!hasCustomAvatar && !isUploadingAvatar && (
 										<WarningDotBadge
 											label="Avatar missing"
-											className="absolute -top-1 -right-1 h-2.5 w-2.5 rounded-full ring-2 ring-[var(--card)]"
+											className="absolute -top-1 -right-1 h-2.5 w-2.5 rounded-[3px] ring-2 ring-[var(--card)]"
 										/>
 									)}
 								</button>
@@ -199,10 +196,10 @@ export function ChannelHeader({
 					</div>
 
 					<div className="min-w-0 space-y-1">
-						<h1 className="truncate text-xl font-bold text-[var(--foreground)] sm:text-2xl">
+						<h1 className="page-title truncate text-[var(--foreground)] sm:text-[22px]">
 							{fullName}
 						</h1>
-						<div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-[var(--muted-foreground)]">
+						<div className="metadata-text tabular-numerics flex flex-wrap items-center gap-x-2 gap-y-1">
 							<span>@{username}</span>
 							<span>•</span>
 							<span>
@@ -221,10 +218,10 @@ export function ChannelHeader({
 						disabled={isSubscribing}
 						size="sm"
 						className={cn(
-							'gap-1.5 rounded-full px-5 text-xs font-semibold transition-colors',
+							'gap-1.5 rounded-[3px] px-5 text-xs font-semibold transition-colors',
 							isSubscribed
 								? 'border border-[var(--border)] bg-[var(--muted)] text-[var(--foreground)] hover:bg-[var(--accent)]'
-								: 'bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90',
+								: 'primary-action bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90',
 						)}
 					>
 						{isSubscribed ? (
@@ -247,7 +244,7 @@ export function ChannelHeader({
 								size="sm"
 								variant="outline"
 								onClick={onOpenEditAccount}
-								className="gap-1.5 rounded-full border-[var(--border)] px-4 text-xs font-semibold"
+								className="gap-1.5 rounded-[3px] border-[var(--border)] px-4 text-xs font-semibold"
 							>
 								<PencilSimpleIcon size={15} />
 								<span>Edit Profile</span>
@@ -257,7 +254,7 @@ export function ChannelHeader({
 							<Button
 								size="sm"
 								variant="outline"
-								className="gap-1.5 rounded-full border-[var(--border)] px-5 text-xs font-semibold"
+								className="gap-1.5 rounded-[3px] border-[var(--border)] px-5 text-xs font-semibold"
 							>
 								<VideoCameraIcon size={15} />
 								<span>Manage Videos</span>
@@ -294,7 +291,7 @@ export function ChannelHeader({
 								variant="outline"
 								disabled={isUploadingAvatar}
 								onClick={() => avatarInputRef.current?.click()}
-								className="h-7 gap-1.5 rounded-full border-[var(--warning)]/50 bg-[var(--card)] px-3 text-xs font-semibold hover:bg-[var(--warning)]/20"
+								className="h-7 gap-1.5 rounded-[3px] border-[var(--warning)]/50 bg-[var(--card)] px-3 text-xs font-semibold hover:bg-[var(--warning)]/20"
 							>
 								<CameraIcon size={14} />
 								<span>Upload Avatar</span>
@@ -307,7 +304,7 @@ export function ChannelHeader({
 								variant="outline"
 								disabled={isUploadingCoverImage}
 								onClick={() => coverInputRef.current?.click()}
-								className="h-7 gap-1.5 rounded-full border-[var(--warning)]/50 bg-[var(--card)] px-3 text-xs font-semibold hover:bg-[var(--warning)]/20"
+								className="h-7 gap-1.5 rounded-[3px] border-[var(--warning)]/50 bg-[var(--card)] px-3 text-xs font-semibold hover:bg-[var(--warning)]/20"
 							>
 								<CameraIcon size={14} />
 								<span>Upload Cover</span>

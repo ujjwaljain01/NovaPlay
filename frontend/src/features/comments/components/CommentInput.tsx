@@ -5,7 +5,8 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Link } from 'react-router-dom';
-import { PaperPlaneRightIcon, SpinnerGapIcon } from '@phosphor-icons/react';
+import { PaperPlaneRightIcon } from '@/components/icons';
+import { LogoLoader } from '@/components/common/LogoLoader';
 import { getAvatarSrc } from '@/lib/media-fallback';
 import { cn } from '@/lib/utils';
 
@@ -62,12 +63,12 @@ export function CommentInput({
 
 	if (!isAuthenticated || !user) {
 		return (
-			<div className="flex items-center justify-between rounded-xl border border-[var(--border)]/60 bg-[var(--muted)]/30 p-3.5">
+			<div className="flex items-center justify-between rounded-[3px] border border-[var(--border)]/60 bg-[var(--muted)]/30 p-3.5">
 				<p className="text-sm text-[var(--muted-foreground)]">
 					Sign in to add a comment
 				</p>
 				<Link to="/login">
-					<Button size="sm" variant="outline" className="rounded-full">
+					<Button size="sm" variant="outline" className="rounded-[3px]">
 						Sign In
 					</Button>
 				</Link>
@@ -117,7 +118,7 @@ export function CommentInput({
 				)}
 			>
 				<AvatarImage src={getAvatarSrc(user.avatar)} alt={user.fullName} />
-				<AvatarFallback className="bg-[var(--primary)]/10 text-xs font-medium text-[var(--primary)]">
+				<AvatarFallback className="bg-muted/40 text-xs font-medium text-foreground">
 					{initials}
 				</AvatarFallback>
 			</Avatar>
@@ -133,7 +134,7 @@ export function CommentInput({
 					maxLength={320}
 					rows={isFocused ? (compact ? 2 : 3) : 1}
 					className={cn(
-						'w-full resize-none rounded-xl border-[var(--border)] bg-[var(--muted)]/40 text-sm text-[var(--foreground)] transition-all focus-visible:border-[var(--primary)] focus-visible:bg-[var(--background)]',
+						'w-full resize-none rounded-[3px] border-[var(--border)] bg-[var(--muted)]/40 text-sm text-[var(--foreground)] transition-all focus-visible:border-border focus-visible:bg-[var(--background)]',
 						compact ? 'p-2.5' : 'p-3',
 					)}
 				/>
@@ -146,7 +147,7 @@ export function CommentInput({
 							size="sm"
 							disabled={isPending}
 							onClick={handleCancel}
-							className="rounded-full text-xs"
+							className="rounded-[3px] text-xs"
 						>
 							Cancel
 						</Button>
@@ -154,10 +155,10 @@ export function CommentInput({
 							type="submit"
 							size="sm"
 							disabled={!content.trim() || isPending}
-							className="gap-1.5 rounded-full px-4 text-xs font-semibold"
+							className="gap-1.5 rounded-[3px] px-4 text-xs font-semibold"
 						>
 							{isPending ? (
-								<SpinnerGapIcon size={14} className="animate-spin" />
+								<LogoLoader size="xs" inline />
 							) : (
 								<PaperPlaneRightIcon size={14} weight="bold" />
 							)}

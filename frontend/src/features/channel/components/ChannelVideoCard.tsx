@@ -1,4 +1,4 @@
-import { HeartIcon } from '@phosphor-icons/react';
+import { HeartIcon } from '@/components/icons';
 import { VideoCard } from '@/features/videos/components/VideoCard';
 import type { ChannelVideo } from '../types/channel.schemas';
 

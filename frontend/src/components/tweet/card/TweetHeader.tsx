@@ -1,4 +1,4 @@
-import { DotsThree } from '@phosphor-icons/react';
+import { DotsThreeIcon } from '@/components/icons';
 
 import { Button } from '@/components/ui/button';
 
@@ -33,12 +33,12 @@ export function TweetHeader({ owner, createdAt }: Props) {
 			</div>
 
 			<div className="flex items-center gap-2">
-				<span className="text-xs text-muted-foreground">
+				<span className="metadata-text tabular-numerics">
 					{formatUploadTime(createdAt)}
 				</span>
 
 				<Button size="icon" variant="ghost">
-					<DotsThree />
+					<DotsThreeIcon />
 				</Button>
 			</div>
 		</div>

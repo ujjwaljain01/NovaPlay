@@ -65,7 +65,7 @@ export function ChannelAccountEditDialog({
 
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
-			<DialogContent className="sm:max-w-md">
+			<DialogContent className="border border-[var(--border)] bg-[var(--card)] text-[var(--card-foreground)] sm:max-w-md">
 				<DialogHeader>
 					<DialogTitle>Edit Account Details</DialogTitle>
 					<DialogDescription>
@@ -102,14 +102,14 @@ export function ChannelAccountEditDialog({
 							variant="outline"
 							onClick={() => onOpenChange(false)}
 							disabled={updateMutation.isPending}
-							className="rounded-full"
+							className="rounded-[3px]"
 						>
 							Cancel
 						</Button>
 						<Button
 							type="submit"
 							disabled={updateMutation.isPending}
-							className="rounded-full px-6"
+							className="rounded-[3px] px-6"
 						>
 							{updateMutation.isPending ? 'Saving...' : 'Save changes'}
 						</Button>

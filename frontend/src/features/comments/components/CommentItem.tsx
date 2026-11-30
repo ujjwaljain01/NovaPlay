@@ -7,7 +7,7 @@ import {
 	HeartIcon,
 	PencilSimpleIcon,
 	TrashIcon,
-} from '@phosphor-icons/react';
+} from '@/components/icons';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -74,6 +74,7 @@ export function CommentItem({
 	const [draftContent, setDraftContent] = useState(comment.content);
 	const [isReplying, setIsReplying] = useState(false);
 	const [showReplies, setShowReplies] = useState(false);
+	const [optimisticReply, setOptimisticReply] = useState<EnrichedComment | null>(null);
 
 	const rootCommentId = parentCommentId ?? comment._id;
 	const canReply = enableReplies;
@@ -142,18 +143,51 @@ export function CommentItem({
 	};
 
 	const replies = repliesData?.replies ?? [];
+	const handleSubmitReply = (
+		content: string,
+		callbacks: { onSuccess: () => void },
+	) => {
+		if (!user) return;
+		const optimistic: EnrichedComment = {
+			_id: `optimistic-${comment._id}-${Date.now()}`,
+			content,
+			targetType: 'Comment',
+			parentCommentId: comment._id,
+			createdAt: new Date().toISOString(),
+			replyCount: 0,
+			repliesCount: 0,
+			likeCount: 0,
+			isLiked: false,
+			owner: {
+				_id: user._id,
+				username: user.username,
+				fullName: user.fullName ?? user.username,
+				avatar: user.avatar ?? '',
+			},
+		};
+		setOptimisticReply(optimistic);
+		setShowReplies(true);
+		addReplyMutation.mutate(content, {
+			onSuccess: () => {
+				callbacks.onSuccess();
+				setOptimisticReply(null);
+				setIsReplying(false);
+			},
+			onError: () => setOptimisticReply(null),
+		});
+	};
 
 	return (
 		<div className={cn('group flex gap-3', isReply ? 'py-2' : 'py-3')}>
 			<Link to={`/channel/${owner?.username}`} className="shrink-0">
 				<Avatar
 					className={cn(
-						'ring-1 ring-[var(--border)] transition-transform hover:scale-105',
+						'ring-1 ring-[var(--border)]',
 						isReply ? 'h-7 w-7' : 'h-9 w-9',
 					)}
 				>
 					<AvatarImage src={avatar} alt={owner?.fullName || owner?.username} />
-					<AvatarFallback className="bg-[var(--primary)]/10 text-[10px] font-semibold text-[var(--primary)]">
+					<AvatarFallback className="bg-muted/40 text-[10px] font-semibold text-foreground">
 						{initials}
 					</AvatarFallback>
 				</Avatar>
@@ -163,11 +197,11 @@ export function CommentItem({
 				<div className="flex items-center gap-2">
 					<Link
 						to={`/channel/${owner?.username}`}
-						className="text-xs font-semibold text-[var(--foreground)] transition-colors hover:text-[var(--primary)]"
+						className="text-xs font-semibold text-[var(--foreground)] transition-colors hover:text-foreground"
 					>
 						@{owner?.username}
 					</Link>
-					<span className="text-[11px] text-[var(--muted-foreground)]">
+					<span className="metadata-text tabular-numerics">
 						{formatUploadTime(comment.createdAt)}
 					</span>
 					{edited ? (
@@ -212,7 +246,7 @@ export function CommentItem({
 							<>
 								<Link
 									to={`/channel/${mentionUsername}`}
-									className="font-medium text-[var(--primary)] hover:underline"
+									className="font-medium text-foreground hover:underline"
 								>
 									{mentionToken}
 								</Link>
@@ -230,7 +264,7 @@ export function CommentItem({
 						variant="ghost"
 						size="sm"
 						onClick={handleLike}
-						className="h-7 gap-1 rounded-full px-2 text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
+						className="h-7 gap-1 rounded-[3px] px-2 text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
 					>
 						<HeartIcon
 							size={14}
@@ -246,7 +280,7 @@ export function CommentItem({
 							variant="ghost"
 							size="sm"
 							onClick={handleToggleReply}
-							className="h-7 gap-1 rounded-full px-2.5 text-xs font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
+							className="h-7 gap-1 rounded-[3px] px-2.5 text-xs font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
 						>
 							<ChatCircleIcon size={14} />
 							<span>Reply</span>
@@ -260,7 +294,7 @@ export function CommentItem({
 							size="sm"
 							aria-label="Edit comment"
 							onClick={handleStartEdit}
-							className="h-7 rounded-full px-2 text-xs text-[var(--muted-foreground)] opacity-0 transition-opacity hover:text-[var(--foreground)] group-hover:opacity-100 focus-visible:opacity-100"
+							className="h-7 rounded-[3px] px-2 text-xs text-[var(--muted-foreground)] opacity-0 transition-opacity hover:text-[var(--foreground)] group-hover:opacity-100 focus-visible:opacity-100"
 						>
 							<PencilSimpleIcon size={14} />
 						</Button>
@@ -272,7 +306,7 @@ export function CommentItem({
 							variant="ghost"
 							size="sm"
 							aria-label="Delete comment"
-							className="h-7 rounded-full px-2 text-xs text-[var(--muted-foreground)] opacity-0 transition-opacity hover:text-[var(--destructive)] group-hover:opacity-100 focus-visible:opacity-100"
+							className="h-7 rounded-[3px] px-2 text-xs text-[var(--muted-foreground)] opacity-0 transition-opacity hover:text-[var(--destructive)] group-hover:opacity-100 focus-visible:opacity-100"
 							onClick={() =>
 								onDelete(comment._id, parentCommentId, !isReply ? replyCount : 0)
 							}
@@ -295,17 +329,7 @@ export function CommentItem({
 							placeholder={`Reply to @${owner?.username ?? 'user'}...`}
 							submitLabel="Reply"
 							isPending={addReplyMutation.isPending}
-							onSubmitContent={(content, { onSuccess }) => {
-								addReplyMutation.mutate(content, {
-									onSuccess: () => {
-										onSuccess();
-										setIsReplying(false);
-										if (!isReply) {
-											setShowReplies(true);
-										}
-									},
-								});
-							}}
+				onSubmitContent={handleSubmitReply}
 							onCancel={() => setIsReplying(false)}
 						/>
 					</div>
@@ -316,7 +340,7 @@ export function CommentItem({
 						<button
 							type="button"
 							onClick={() => setShowReplies((prev) => !prev)}
-							className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--primary)] hover:underline"
+							className="inline-flex items-center gap-1 text-xs font-semibold text-foreground hover:underline"
 						>
 							{showReplies ? (
 								<>
@@ -336,7 +360,7 @@ export function CommentItem({
 
 						{showReplies ? (
 							<div className="mt-2 space-y-1 border-l border-[var(--border)] pl-4">
-								{repliesLoading ? (
+								{repliesLoading && !optimisticReply ? (
 									<div className="space-y-3 py-2">
 										{Array.from({ length: 2 }).map((_, i) => (
 											<div key={i} className="flex gap-2.5">
@@ -353,7 +377,8 @@ export function CommentItem({
 										Failed to load replies.
 									</p>
 								) : (
-									replies.map((reply) => (
+									<>
+									{replies.map((reply) => (
 										<CommentItem
 											key={reply._id}
 											comment={reply}
@@ -363,7 +388,20 @@ export function CommentItem({
 											enableReplies={enableReplies}
 											onDelete={onDelete}
 										/>
-									))
+									))}
+									{optimisticReply ? (
+										<div className="flex gap-2.5 py-2 opacity-70" aria-live="polite">
+											<Avatar className="h-7 w-7 shrink-0">
+												<AvatarImage src={getAvatarSrc(optimisticReply.owner.avatar)} alt={optimisticReply.owner.fullName} />
+												<AvatarFallback className="text-[10px]">{optimisticReply.owner.fullName.slice(0, 2).toUpperCase()}</AvatarFallback>
+											</Avatar>
+											<div className="min-w-0 flex-1">
+												<p className="text-xs font-semibold text-foreground">@{optimisticReply.owner.username} <span className="font-normal text-muted-foreground">· Posting…</span></p>
+												<p className="mt-1 whitespace-pre-line break-words text-sm text-foreground/90">{optimisticReply.content}</p>
+											</div>
+										</div>
+									) : null}
+									</>
 								)}
 							</div>
 						) : null}

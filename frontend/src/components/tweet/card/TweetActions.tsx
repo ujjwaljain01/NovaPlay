@@ -2,7 +2,7 @@ import {
 	ChatCircleIcon,
 	HeartIcon,
 	ShareNetworkIcon,
-} from '@phosphor-icons/react';
+} from '@/components/icons';
 
 import { Button } from '@/components/ui/button';
 
