@@ -1,13 +1,28 @@
+import type { KeyboardEvent, MouseEvent } from 'react';
 import { format } from 'date-fns';
 import { HashtagText } from '@/components/common/HashtagText';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { Tweet } from '../types/tweet.types';
+import { useTweetReaction } from '../hooks/useTweetReaction';
 import { TweetActions } from './TweetActions';
 import { TweetHeader } from './TweetHeader';
 
 interface TweetDetailCardProps {
 	tweet: Tweet;
 	onCommentClick?: () => void;
+	onCardClick?: () => void;
+	hideCommentsAction?: boolean;
+}
+
+function isInteractiveChild(target: EventTarget | null): boolean {
+	return (
+		target instanceof Element &&
+		Boolean(
+			target.closest(
+				'a, button, input, textarea, select, [role="button"], [data-no-card-nav]',
+			),
+		)
+	);
 }
 
 function formatFullTimestamp(value: string): string | null {
@@ -19,13 +34,41 @@ function formatFullTimestamp(value: string): string | null {
 export function TweetDetailCard({
 	tweet,
 	onCommentClick,
+	onCardClick,
+	hideCommentsAction = false,
 }: TweetDetailCardProps) {
+	const reaction = useTweetReaction(tweet);
 	const fullTimestamp = formatFullTimestamp(tweet.createdAt);
-	const likesCount = tweet.likesCount ?? 0;
+	const likesCount = reaction.likesCount;
 	const commentsCount = tweet.commentsCount ?? 0;
+	const authorName = tweet.owner?.fullName || tweet.owner?.username || 'user';
+
+	const handleCardClick = (event: MouseEvent<HTMLElement>) => {
+		if (!onCardClick || isInteractiveChild(event.target)) return;
+		onCardClick();
+	};
+
+	const handleCardKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+		if (!onCardClick || isInteractiveChild(event.target)) return;
+		if (event.key === 'Enter' || event.key === ' ') {
+			event.preventDefault();
+			onCardClick();
+		}
+	};
 
 	return (
-		<article className="surface-hover rounded-[4px] border border-[var(--border)] bg-[var(--card)] p-6 shadow-none">
+		<article
+			role={onCardClick ? 'link' : undefined}
+			tabIndex={onCardClick ? 0 : undefined}
+			aria-label={onCardClick ? `View tweet by ${authorName}` : undefined}
+			onClick={onCardClick ? handleCardClick : undefined}
+			onKeyDown={onCardClick ? handleCardKeyDown : undefined}
+			className={`surface-hover rounded-[4px] border border-[var(--border)] bg-[var(--card)] p-6 shadow-none ${
+				onCardClick
+					? 'cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+					: ''
+			}`}
+		>
 			<TweetHeader owner={tweet.owner} createdAt={tweet.createdAt} />
 
 			<p className="ml-12 mt-2 whitespace-pre-line break-words text-[15px] leading-relaxed text-[var(--foreground)]">
@@ -33,7 +76,7 @@ export function TweetDetailCard({
 			</p>
 
 			<div className="metadata-text tabular-numerics ml-12 mt-5 flex flex-wrap items-center gap-x-4 gap-y-1">
-				{fullTimestamp ? <span>{fullTimestamp}</span> : null}
+				{fullTimestamp ? <span className="timestamp-text">{fullTimestamp}</span> : null}
 				<span>
 					<strong className="tabular-numerics font-semibold text-[var(--foreground)]">
 						{likesCount}
@@ -48,7 +91,12 @@ export function TweetDetailCard({
 				</span>
 			</div>
 
-			<TweetActions tweet={tweet} onCommentClick={onCommentClick} />
+			<TweetActions
+				tweet={tweet}
+				reaction={reaction}
+				onCommentClick={onCommentClick}
+				hideCommentsAction={hideCommentsAction}
+			/>
 		</article>
 	);
 }

@@ -10,6 +10,7 @@ import { CommentSection } from '@/features/comments/components/CommentSection';
 import {
 	TweetDetailCard,
 	useTweet,
+	useTweets,
 } from '@/features/tweets';
 import { ROUTES } from '@/routes/route-paths';
 
@@ -20,6 +21,9 @@ export default function TweetWatchPage() {
 	const commentsSectionRef = useRef<HTMLDivElement>(null);
 
 	const { data: tweet, isLoading, isError } = useTweet(tweetId);
+	const { data: tweetFeed } = useTweets({ limit: 8 });
+	const recommendations =
+		tweetFeed?.docs.filter((item) => item._id !== tweetId).slice(0, 6) ?? [];
 
 	useEffect(() => {
 		if (location.hash === '#comments' && tweet) {
@@ -81,6 +85,7 @@ export default function TweetWatchPage() {
 					) : (
 						<>
 							<TweetDetailCard
+								key={tweet._id}
 								tweet={tweet}
 								onCommentClick={handleFocusComments}
 							/>
@@ -94,6 +99,26 @@ export default function TweetWatchPage() {
 									totalCommentsCount={tweet.commentsCount}
 								/>
 							</div>
+
+							{recommendations.length > 0 ? (
+								<div className="space-y-4">
+									{recommendations.map((recommendedTweet) => (
+										<TweetDetailCard
+											key={recommendedTweet._id}
+											tweet={recommendedTweet}
+											hideCommentsAction
+											onCardClick={() =>
+												navigate(
+													ROUTES.TWEET_WATCH.replace(
+														':tweetId',
+														recommendedTweet._id,
+													),
+												)
+											}
+										/>
+									))}
+								</div>
+							) : null}
 						</>
 					)}
 				</LoadingTransition>

@@ -47,7 +47,7 @@ export function TweetHeader({ owner, createdAt }: Props) {
 			</Link>
 
 			<div className="flex items-center gap-1.5 shrink-0 text-muted-foreground">
-				<span className="metadata-text tabular-numerics">
+				<span className="timestamp-text tabular-numerics">
 					{formatUploadTime(createdAt)}
 				</span>
 				<Button

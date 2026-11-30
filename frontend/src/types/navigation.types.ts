@@ -1,6 +1,6 @@
 // src/types/navigation.types.ts
 
-import type { Icon } from '@phosphor-icons/react';
+import type { Icon } from '@/components/icons';
 
 export type NavigationAction = 'feedback';
 

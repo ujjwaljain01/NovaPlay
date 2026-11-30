@@ -2,6 +2,7 @@ import type { KeyboardEvent, MouseEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, useReducedMotion } from 'motion/react';
 import type { Tweet } from '../types/tweet.types';
+import { useTweetReaction } from '../hooks/useTweetReaction';
 import { TweetHeader } from './TweetHeader';
 import { TweetContent } from './TweetContent';
 import { TweetActions } from './TweetActions';
@@ -24,6 +25,7 @@ function isInteractiveChild(target: EventTarget | null): boolean {
 export function TweetCard({ tweet }: TweetCardProps) {
 	const navigate = useNavigate();
 	const shouldReduceMotion = useReducedMotion();
+	const reaction = useTweetReaction(tweet);
 	const tweetPath = `/tweets/${tweet._id}`;
 
 	const handleClick = (e: MouseEvent<HTMLElement>) => {
@@ -83,7 +85,7 @@ export function TweetCard({ tweet }: TweetCardProps) {
 				<TweetContent content={tweet.content} />
 			</div>
 
-			<TweetActions tweet={tweet} />
+			<TweetActions tweet={tweet} reaction={reaction} />
 		</motion.article>
 	);
 }
