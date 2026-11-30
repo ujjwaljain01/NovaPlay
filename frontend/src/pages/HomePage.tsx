@@ -17,7 +17,7 @@ export default function HomePage() {
 	const resetToAll = () => onSelect('all');
 
 	return (
-		<div className="space-y-7 px-4 pt-0 pb-6 sm:px-6">
+		<div className="mx-auto max-w-[1440px] space-y-7 px-6 pt-0 pb-6 xl:px-8">
 			<FeedFilters selected={selected} onSelect={onSelect} />
 			<HomeFeed filter={serverFilter} onReset={resetToAll} />
 		</div>

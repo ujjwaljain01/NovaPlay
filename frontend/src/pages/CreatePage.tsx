@@ -29,9 +29,9 @@ export default function CreatePage({ mode = 'video' }: CreatePageProps) {
 
 	return (
 		<ErrorBoundary>
-			<div className="mx-auto max-w-4xl space-y-6 px-4 py-6 lg:px-6">
+			<div className="mx-auto max-w-4xl space-y-6 px-6 py-6 xl:px-8">
 				<header className="space-y-1">
-					<h1 className="text-2xl font-bold tracking-tight text-foreground">
+					<h1 className="text-[21px] font-semibold tracking-[-0.02em] leading-snug text-foreground">
 						Create Content
 					</h1>
 					<p className="text-sm text-muted-foreground">

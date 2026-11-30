@@ -1,4 +1,4 @@
-import { ChatTextIcon } from '@phosphor-icons/react';
+import { ChatTextIcon } from '@/components/icons';
 import { ErrorBoundary } from '@/components/common/ErrorBoundary';
 import { EmptyState } from '@/components/common/EmptyState';
 import { TweetFeed } from '@/features/tweets/components/TweetFeed';
@@ -10,9 +10,9 @@ export default function TweetsPage() {
 
 	return (
 		<ErrorBoundary>
-			<div className="mx-auto max-w-7xl space-y-6 px-4 py-6 lg:px-6">
+			<div className="mx-auto max-w-[1440px] space-y-6 px-6 py-6 xl:px-8">
 				<header className="space-y-1">
-					<h1 className="text-2xl font-bold text-foreground">Tweets</h1>
+					<h1 className="text-[21px] font-semibold tracking-[-0.02em] leading-snug text-foreground">Tweets</h1>
 					<p className="text-sm text-muted-foreground">
 						Latest thoughts and updates from creators.
 					</p>

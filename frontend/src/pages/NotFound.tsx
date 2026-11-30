@@ -11,7 +11,7 @@ export default function NotFoundPage() {
 
 			<Link
 				to={ROUTES.HOME}
-				className="rounded-md bg-primary px-4 py-2 text-primary-foreground"
+				className="rounded-[3px] bg-foreground px-4 py-2 text-background"
 			>
 				Go Home
 			</Link>

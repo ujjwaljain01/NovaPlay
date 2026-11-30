@@ -4,7 +4,7 @@ import {
 	MagnifyingGlassIcon,
 	QuestionIcon,
 	XIcon,
-} from '@phosphor-icons/react';
+} from '@/components/icons';
 import { EmptyState } from '@/components/common/EmptyState';
 import { ErrorBoundary } from '@/components/common/ErrorBoundary';
 import { Button } from '@/components/ui/button';
@@ -70,15 +70,15 @@ export default function HelpPage() {
 
 	return (
 		<ErrorBoundary>
-			<div className="mx-auto max-w-3xl space-y-6 px-4 py-6 lg:px-6">
+			<div className="mx-auto max-w-3xl space-y-6 px-6 py-6 xl:px-8">
 				<header className="space-y-1">
 					<div className="flex items-center gap-2.5">
 						<QuestionIcon
 							size={26}
 							weight="duotone"
-							className="text-primary"
+							className="text-foreground"
 						/>
-						<h1 className="text-2xl font-bold text-foreground">Help & FAQ</h1>
+						<h1 className="text-[21px] font-semibold tracking-[-0.02em] leading-snug text-foreground">Help & FAQ</h1>
 					</div>
 					<p className="text-sm text-muted-foreground">
 						Search answers for video uploads, playlists, hashtags, and keyboard
@@ -99,14 +99,14 @@ export default function HelpPage() {
 							onChange={(e) => setQuery(e.target.value)}
 							placeholder="Search help topics (e.g., upload, playlist, hashtag, shortcut)..."
 							aria-label="Search FAQ"
-							className="h-11 rounded-xl bg-card pr-10 pl-10"
+							className="h-11 rounded-[3px] bg-card pr-10 pl-10"
 						/>
 						{query.length > 0 && (
 							<button
 								type="button"
 								onClick={() => setQuery('')}
 								aria-label="Clear search"
-								className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-md p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+								className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-[3px] p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
 							>
 								<XIcon size={16} />
 							</button>
@@ -122,9 +122,9 @@ export default function HelpPage() {
 									type="button"
 									onClick={() => setActiveCategory(cat.id)}
 									className={cn(
-										'rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors',
+										'rounded-[3px] px-3.5 py-1.5 text-xs font-medium transition-colors',
 										isActive
-											? 'bg-primary text-primary-foreground'
+									? 'bg-accent text-foreground'
 											: 'bg-muted text-muted-foreground hover:bg-accent hover:text-foreground',
 									)}
 								>
@@ -146,7 +146,7 @@ export default function HelpPage() {
 								type="button"
 								variant="outline"
 								onClick={handleClearFilters}
-								className="rounded-full"
+								className="rounded-[3px]"
 							>
 								Clear search
 							</Button>
@@ -161,7 +161,7 @@ export default function HelpPage() {
 				)}
 
 				{/* Feedback CTA */}
-				<section className="flex flex-col justify-between gap-4 rounded-2xl border border-border bg-card p-5 sm:flex-row sm:items-center">
+				<section className="flex flex-col justify-between gap-4 rounded-[3px] border border-border bg-card p-5 sm:flex-row sm:items-center">
 					<div className="space-y-0.5">
 						<h2 className="text-sm font-semibold text-foreground">
 							Still have questions or spotted an issue?
@@ -174,7 +174,7 @@ export default function HelpPage() {
 						type="button"
 						variant="outline"
 						onClick={openFeedbackModal}
-						className="rounded-full"
+						className="rounded-[3px]"
 					>
 						<FlagIcon size={16} weight="duotone" />
 						<span>Send Feedback</span>

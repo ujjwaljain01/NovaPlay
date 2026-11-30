@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { PlaylistIcon, PlusIcon } from '@phosphor-icons/react';
+import { PlaylistIcon, PlusIcon } from '@/components/icons';
 import { ErrorBoundary } from '@/components/common/ErrorBoundary';
 import { EmptyState } from '@/components/common/EmptyState';
+import { LoadingTransition } from '@/components/common/LoadingTransition';
 import { Button } from '@/components/ui/button';
-import { Skeleton } from '@/components/ui/skeleton';
 import { useAuthStore } from '@/features/auth/auth.store';
 import { PlaylistCard } from '@/features/playlist/components/PlaylistCard';
 import { PlaylistCreateDialog } from '@/features/playlist/components/PlaylistCreateDialog';
@@ -30,10 +30,10 @@ export default function PlaylistsPage() {
 
 	return (
 		<ErrorBoundary>
-			<div className="mx-auto max-w-7xl space-y-6 px-4 py-6 lg:px-6">
+			<div className="mx-auto max-w-[1440px] space-y-6 px-6 py-6 xl:px-8">
 				<header className="flex flex-wrap items-center justify-between gap-4">
 					<div className="space-y-1">
-						<h1 className="text-2xl font-bold text-[var(--foreground)]">
+						<h1 className="text-[21px] font-semibold tracking-[-0.02em] leading-snug text-[var(--foreground)]">
 							Playlists
 						</h1>
 						<p className="text-sm text-[var(--muted-foreground)]">
@@ -44,66 +44,67 @@ export default function PlaylistsPage() {
 					<Button
 						onClick={() => setCreateOpen(true)}
 						size="sm"
-						className="gap-1.5 rounded-full"
+						className="gap-1.5 rounded-[3px]"
 					>
 						<PlusIcon size={16} />
 						<span>New playlist</span>
 					</Button>
 				</header>
 
-				{isLoading ? (
-					<div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-						{Array.from({ length: 6 }).map((_, i) => (
-							<Skeleton key={i} className="aspect-video w-full rounded-2xl" />
-						))}
-					</div>
-				) : isError ? (
-					<EmptyState
-						icon={<PlaylistIcon size={40} />}
-						title="Unable to load playlists"
-						description="Please refresh or try again in a moment."
-					/>
-				) : playlists.length === 0 ? (
-					<EmptyState
-						icon={<PlaylistIcon size={40} />}
-						title="No playlists yet"
-						description="Create your first playlist to organize videos."
-						action={
-							<Button
-								onClick={() => setCreateOpen(true)}
-								size="sm"
-								className="gap-1.5 rounded-full"
-							>
-								<PlusIcon size={16} />
-								<span>Create playlist</span>
-							</Button>
-						}
-					/>
-				) : (
-					<div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-						{playlists.map((playlist) => (
-							<PlaylistCard
-								key={playlist._id}
-								_id={playlist._id}
-								name={playlist.name}
-								description={playlist.description}
-								totalVideos={playlist.totalVideos}
-								firstVideoThumbnail={playlist.firstVideoThumbnail}
-								isSystem={playlist.isSystem}
-								onEdit={
-									playlist.isSystem
-										? undefined
-										: () => setEditingPlaylist(playlist)
-								}
-								onDelete={
-									playlist.isSystem
-										? undefined
-										: () => setDeletingPlaylist(playlist)
-								}
-							/>
-						))}
-					</div>
-				)}
+				<LoadingTransition
+					isLoading={isLoading}
+					size="lg"
+					placement="page"
+					ariaLabel="Loading playlists"
+				>
+					{isError ? (
+						<EmptyState
+							icon={<PlaylistIcon size={40} />}
+							title="Unable to load playlists"
+							description="Please refresh or try again in a moment."
+						/>
+					) : playlists.length === 0 ? (
+						<EmptyState
+							icon={<PlaylistIcon size={40} />}
+							title="No playlists yet"
+							description="Create your first playlist to organize videos."
+							action={
+								<Button
+									onClick={() => setCreateOpen(true)}
+									size="sm"
+									className="gap-1.5 rounded-[3px]"
+								>
+									<PlusIcon size={16} />
+									<span>Create playlist</span>
+								</Button>
+							}
+						/>
+					) : (
+						<div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+							{playlists.map((playlist) => (
+								<PlaylistCard
+									key={playlist._id}
+									_id={playlist._id}
+									name={playlist.name}
+									description={playlist.description}
+									totalVideos={playlist.totalVideos}
+									firstVideoThumbnail={playlist.firstVideoThumbnail}
+									isSystem={playlist.isSystem}
+									onEdit={
+										playlist.isSystem
+											? undefined
+											: () => setEditingPlaylist(playlist)
+									}
+									onDelete={
+										playlist.isSystem
+											? undefined
+											: () => setDeletingPlaylist(playlist)
+									}
+								/>
+							))}
+						</div>
+					)}
+				</LoadingTransition>
 
 				<PlaylistCreateDialog
 					open={createOpen}

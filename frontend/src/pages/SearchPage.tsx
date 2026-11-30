@@ -1,18 +1,21 @@
 import { useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { MagnifyingGlassIcon } from '@phosphor-icons/react';
+import { MagnifyingGlassIcon } from '@/components/icons';
 import { toast } from 'sonner';
-import { ErrorBoundary } from '@/components/common/ErrorBoundary';
 import { EmptyState } from '@/components/common/EmptyState';
+import { ErrorBoundary } from '@/components/common/ErrorBoundary';
+import { LoadingTransition } from '@/components/common/LoadingTransition';
 import { Button } from '@/components/ui/button';
-import { Skeleton } from '@/components/ui/skeleton';
 import { SearchFilters } from '@/features/search/components/SearchFilters';
 import { SearchResultCard } from '@/features/search/components/SearchResultCard';
-import { useSearchResults } from '@/features/search/hooks/useSearchResults';
+import { SearchResultsSkeleton } from '@/features/search/components/SearchResultsSkeleton';
+import { useInterleavedSearchResults } from '@/features/search/hooks/useInterleavedSearchResults';
 import type {
 	SearchDate,
 	SearchType,
 } from '@/features/search/types/search.schemas';
+import { TweetCard } from '@/features/tweets/components/TweetCard';
+import { cn } from '@/lib/utils';
 
 export default function SearchPage() {
 	const [searchParams, setSearchParams] = useSearchParams();
@@ -26,12 +29,24 @@ export default function SearchPage() {
 	const hasSearchCriteria = q.trim().length > 0 || normalizedTag.length > 0;
 	const displayTerm = normalizedTag ? `#${normalizedTag}` : q.trim();
 
-	const { data, isLoading, isError, error } = useSearchResults({
+	const {
+		mode,
+		interleaved,
+		scopedResults,
+		totalResults,
+		hasAnyResults,
+		hasNextPage,
+		isLoading,
+		isError,
+		error,
+		refetch,
+	} = useInterleavedSearchResults({
 		q,
 		tag: normalizedTag || undefined,
 		type,
 		date,
 		page,
+		limit: 10,
 	});
 
 	useEffect(() => {
@@ -39,8 +54,6 @@ export default function SearchPage() {
 			toast.error(error?.message || 'Failed to load search results');
 		}
 	}, [isError, error]);
-
-	const results = data?.results ?? [];
 
 	const setPage = (nextPage: number) => {
 		const next = new URLSearchParams(searchParams);
@@ -50,15 +63,15 @@ export default function SearchPage() {
 
 	return (
 		<ErrorBoundary>
-			<div className="mx-auto max-w-5xl space-y-6 px-4 py-6 lg:px-6">
+			<div className="mx-auto max-w-[1440px] space-y-6 px-6 py-6 xl:px-8">
 				<header className="space-y-1">
-					<h1 className="text-2xl font-bold text-[var(--foreground)]">
+					<h1 className="text-[21px] font-semibold tracking-[-0.02em] leading-snug text-[var(--foreground)]">
 						{displayTerm ? `Results for "${displayTerm}"` : 'Search'}
 					</h1>
-					{data && hasSearchCriteria ? (
+					{!isLoading && !isError && hasSearchCriteria ? (
 						<p className="text-sm text-[var(--muted-foreground)]">
-							{data.totalResults}{' '}
-							{data.totalResults === 1 ? 'result' : 'results'} found
+							{totalResults}{' '}
+							{totalResults === 1 ? 'result' : 'results'} found
 						</p>
 					) : null}
 				</header>
@@ -71,61 +84,127 @@ export default function SearchPage() {
 						title="Enter a search query"
 						description="Search for videos, channels, playlists, or tweets."
 					/>
-				) : isLoading ? (
-					<div className="space-y-4">
-						{Array.from({ length: 5 }).map((_, i) => (
-							<Skeleton key={i} className="h-32 w-full rounded-2xl" />
-						))}
-					</div>
-				) : isError ? (
-					<EmptyState
-						icon={<MagnifyingGlassIcon size={40} />}
-						title="Search failed"
-						description="Could not fetch results. Please try again."
-					/>
-				) : data?.totalResults === 0 || results.length === 0 ? (
-					<EmptyState
-						icon={<MagnifyingGlassIcon size={40} />}
-						title="No results found"
-						description={`No matches found for "${displayTerm}". Try adjusting your filters.`}
-					/>
 				) : (
-					<>
-						<div className="space-y-4">
-							{results.map((result) => (
-								<SearchResultCard
-									key={`${result.contentType}-${result._id}`}
-									result={result}
-								/>
-							))}
-						</div>
+					<LoadingTransition
+						isLoading={isLoading}
+						size="lg"
+						placement="page"
+						ariaLabel="Searching"
+						loader={<SearchResultsSkeleton videoCount={4} />}
+					>
+						{isError ? (
+							<EmptyState
+								icon={<MagnifyingGlassIcon size={40} />}
+								title="Search failed"
+								description="Could not fetch results. Please try again."
+								action={
+									<Button
+										type="button"
+										variant="outline"
+										onClick={() => void refetch()}
+									>
+										Retry
+									</Button>
+								}
+							/>
+						) : !hasAnyResults ? (
+							<EmptyState
+								icon={<MagnifyingGlassIcon size={40} />}
+								title="No results found"
+								description={`No matches found for "${displayTerm}". Try adjusting your filters.`}
+							/>
+						) : (
+							<>
+								{mode === 'all' ? (
+									<div className="space-y-6">
+										{interleaved.topVideos.length > 0 ? (
+											<div className="space-y-4">
+												{interleaved.topVideos.map(
+													(video) => (
+														<SearchResultCard
+															key={`video-${video._id}`}
+															result={video}
+														/>
+													),
+												)}
+											</div>
+										) : null}
 
-						{page > 1 || data?.hasNextPage ? (
-							<div className="flex items-center justify-end gap-2">
-								<Button
-									type="button"
-									variant="outline"
-									size="sm"
-									disabled={page <= 1}
-									onClick={() => setPage(page - 1)}
-								>
-									Previous
-								</Button>
-								<span className="text-xs text-[var(--muted-foreground)]">
-									Page {page}
-								</span>
-								<Button
-									type="button"
-									variant="outline"
-									size="sm"
-									disabled={!data?.hasNextPage}
-									onClick={() => setPage(page + 1)}
-								>
-									Next
-								</Button>
-							</div>
-						) : null}
-					</>
+										{interleaved.tweets.length > 0 ? (
+											<section
+												aria-label="Matching tweets"
+												className="grid grid-cols-1 gap-4 md:grid-cols-3"
+											>
+												{interleaved.tweets.map(
+													(tweet) => (
+														<TweetCard
+															key={`tweet-${tweet._id}`}
+															tweet={tweet}
+														/>
+													),
+												)}
+											</section>
+										) : null}
+
+										{interleaved.remainingVideos.length >
+										0 ? (
+											<div className="space-y-4">
+												{interleaved.remainingVideos.map(
+													(video) => (
+														<SearchResultCard
+															key={`video-${video._id}`}
+															result={video}
+														/>
+													),
+												)}
+											</div>
+										) : null}
+									</div>
+								) : (
+									<div
+										className={cn(
+											type === 'tweets'
+												? 'grid grid-cols-1 gap-4 md:grid-cols-3'
+												: 'space-y-4',
+										)}
+									>
+										{scopedResults.map((result) => (
+											<SearchResultCard
+												key={`${result.contentType}-${result._id}`}
+												result={result}
+											/>
+										))}
+									</div>
+								)}
+
+								{page > 1 || hasNextPage ? (
+									<div className="mt-6 flex items-center justify-end gap-2">
+										<Button
+											type="button"
+											variant="outline"
+											size="sm"
+											disabled={page <= 1}
+											onClick={() => setPage(page - 1)}
+										>
+											Previous
+										</Button>
+										<span className="text-xs text-[var(--muted-foreground)]">
+											Page {page}
+										</span>
+										<Button
+											type="button"
+											variant="outline"
+											size="sm"
+											disabled={!hasNextPage}
+											onClick={() => setPage(page + 1)}
+										>
+											Next
+										</Button>
+									</div>
+								) : null}
+							</>
+						)}
+					</LoadingTransition>
 				)}
 			</div>
 		</ErrorBoundary>

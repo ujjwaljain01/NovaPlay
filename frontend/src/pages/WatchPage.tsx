@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 
@@ -6,26 +6,31 @@ import {
 	useVideo,
 	useVideoLike,
 	useVideoWatchTracker,
+	useRecommendedVideos,
 	VideoPlayer,
 	VideoInfoBar,
 	CreatorDescriptionSection,
 	RecommendationsSidebar,
-	WatchPageSkeleton,
 } from '@/features/videos';
+import { SaveToPlaylistModal } from '@/features/playlist/components/SaveToPlaylistModal';
 import { useToggleSubscription } from '@/features/subscriptions/hooks/useToggleSubscription';
 import { CommentSection } from '@/features/comments/components/CommentSection';
 import { useAuthStore } from '@/features/auth/auth.store';
 import { usePlaybackSettingsStore } from '@/store/playback-settings.store';
+import { LoadingTransition } from '@/components/common/LoadingTransition';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
+import { WatchPageSkeleton } from '@/features/videos/components/watch/WatchPageSkeleton';
 
 export default function WatchPage() {
 	const { videoId } = useParams<{ videoId: string }>();
 	const navigate = useNavigate();
 	const { user, isAuthenticated } = useAuthStore();
 	const autoplay = usePlaybackSettingsStore((s) => s.autoplay);
+	const [saveModalOpen, setSaveModalOpen] = useState(false);
 
 	const { data: video, isLoading, isError, refetch } = useVideo(videoId ?? '');
+	const { nextVideo } = useRecommendedVideos(videoId ?? '');
 	const likeMutation = useVideoLike(video?._id ?? '');
 	const toggleSubscriptionMutation = useToggleSubscription();
 	const playbackHandlers = useVideoWatchTracker({
@@ -33,39 +38,41 @@ export default function WatchPage() {
 		isAuthenticated,
 	});
 
+	const autoplayRef = useRef(autoplay);
+	const nextVideoRef = useRef(nextVideo);
+	const onEndedTrackerRef = useRef(playbackHandlers.onEnded);
+
+	useEffect(() => {
+		autoplayRef.current = autoplay;
+	}, [autoplay]);
+
+	useEffect(() => {
+		nextVideoRef.current = nextVideo;
+	}, [nextVideo]);
+
+	useEffect(() => {
+		onEndedTrackerRef.current = playbackHandlers.onEnded;
+	}, [playbackHandlers.onEnded]);
+
+	const handleVideoEnded = useCallback(() => {
+		onEndedTrackerRef.current();
+		const targetNext = nextVideoRef.current;
+		if (autoplayRef.current && targetNext?._id) {
+			if (document.fullscreenElement) {
+				void document.exitFullscreen().catch(() => {});
+			}
+			navigate(`/watch/${targetNext._id}`);
+		}
+	}, [navigate]);
+
 	useEffect(() => {
 		window.scrollTo({ top: 0, behavior: 'smooth' });
 	}, [videoId]);
 
-	if (isLoading) return <WatchPageSkeleton />;
-
-	if (isError || !video) {
-		return (
-			<div className="flex flex-col items-center justify-center py-32 text-center">
-				<h2 className="text-2xl font-bold text-foreground">Video not found</h2>
-				<p className="mt-2 text-sm text-muted-foreground">
-					This video may have been removed or the link is broken.
-				</p>
-				<div className="mt-4 flex items-center gap-3">
-					<Button
-						variant="secondary"
-						onClick={() => refetch()}
-						className="rounded-xl"
-					>
-						Retry
-					</Button>
-					<Link to="/">
-						<Button variant="outline" className="rounded-xl">
-							Back to Home
-						</Button>
-					</Link>
-				</div>
-			</div>
-		);
-	}
-
 	const ownerObj =
-		typeof video.owner === 'object' && video.owner !== null ? video.owner : null;
+		typeof video?.owner === 'object' && video.owner !== null
+			? video.owner
+			: null;
 	const isOwnChannel = Boolean(
 		user?._id && ownerObj?._id && user._id === ownerObj._id,
 	);
@@ -88,60 +95,101 @@ export default function WatchPage() {
 		toggleSubscriptionMutation.mutate({
 			channelId: ownerObj._id,
 			username: ownerObj.username,
-			videoId: video._id,
+			videoId: video?._id ?? '',
 		});
 	};
 
 	return (
-		<div className="mx-auto max-w-[1800px] px-4 py-4 lg:px-6">
-			<div className="flex flex-col gap-6 xl:flex-row">
-				<div className="min-w-0 flex-1 space-y-4">
-					<VideoPlayer
-						key={video._id}
-						src={video.videoFile}
-						title={video.title}
-						poster={video.thumbnail}
-						autoPlay={autoplay}
-						onPlay={playbackHandlers.onPlay}
-						onPlaying={playbackHandlers.onPlaying}
-						onPause={playbackHandlers.onPause}
-						onWaiting={playbackHandlers.onWaiting}
-						onSeeking={playbackHandlers.onSeeking}
-						onSeeked={playbackHandlers.onSeeked}
-						onEnded={playbackHandlers.onEnded}
-					/>
-
-					<VideoInfoBar
-						title={video.title}
-						views={video.views}
-						createdAt={video.createdAt}
-						likeCount={video.likeCount}
-						isLiked={video.isLiked}
-						isAuthenticated={isAuthenticated}
-						isLikePending={likeMutation.isPending}
-						onToggleLike={handleToggleLike}
-					/>
-
-					<CreatorDescriptionSection
-						owner={ownerObj}
-						views={video.views}
-						createdAt={video.createdAt}
-						description={video.description}
-						isSubscribed={video.isSubscribed}
-						isOwnChannel={isOwnChannel}
-						isSubscribing={toggleSubscriptionMutation.isPending}
-						onSubscribe={handleSubscribe}
-					/>
-
-					<Separator className="bg-border/50" />
-
-					<CommentSection targetId={video._id} />
+		<LoadingTransition
+			isLoading={isLoading}
+			size="lg"
+			placement="page"
+			ariaLabel="Loading video"
+			loader={<WatchPageSkeleton />}
+		>
+			{isError || !video ? (
+				<div className="flex flex-col items-center justify-center py-32 text-center">
+					<h2 className="text-[21px] font-semibold tracking-[-0.02em] leading-snug text-foreground">Video not found</h2>
+					<p className="mt-2 text-sm text-muted-foreground">
+						This video may have been removed or the link is broken.
+					</p>
+					<div className="mt-4 flex items-center gap-3">
+						<Button
+							variant="secondary"
+							onClick={() => refetch()}
+							className="rounded-[3px]"
+						>
+							Retry
+						</Button>
+						<Link to="/">
+							<Button variant="outline" className="rounded-[3px]">
+								Back to Home
+							</Button>
+						</Link>
+					</div>
 				</div>
+			) : (
+				<div className="mx-auto max-w-[1440px] px-6 py-6 xl:px-8">
+					<div className="flex flex-col gap-6 xl:flex-row">
+						<div className="min-w-0 flex-1 space-y-6">
+							<VideoPlayer
+								key={video._id}
+								src={video.videoFile}
+								title={video.title}
+								poster={video.thumbnail}
+								autoPlay={autoplay}
+								onPlay={playbackHandlers.onPlay}
+								onPlaying={playbackHandlers.onPlaying}
+								onPause={playbackHandlers.onPause}
+								onWaiting={playbackHandlers.onWaiting}
+								onSeeking={playbackHandlers.onSeeking}
+								onSeeked={playbackHandlers.onSeeked}
+								onEnded={handleVideoEnded}
+							/>
 
-				<aside className="w-full shrink-0 xl:w-[400px]">
-					<RecommendationsSidebar currentVideoId={video._id} />
-				</aside>
-			</div>
-		</div>
+							<VideoInfoBar
+								title={video.title}
+								views={video.views}
+								createdAt={video.createdAt}
+								likeCount={video.likeCount}
+								isLiked={video.isLiked}
+								isAuthenticated={isAuthenticated}
+								isLikePending={likeMutation.isPending}
+								onToggleLike={handleToggleLike}
+								onOpenSaveModal={() => setSaveModalOpen(true)}
+							/>
+
+							<CreatorDescriptionSection
+								owner={ownerObj}
+								views={video.views}
+								createdAt={video.createdAt}
+								description={video.description}
+								isSubscribed={video.isSubscribed}
+								isOwnChannel={isOwnChannel}
+								isSubscribing={toggleSubscriptionMutation.isPending}
+								onSubscribe={handleSubscribe}
+							/>
+
+							<Separator className="bg-border/50" />
+
+							<CommentSection targetId={video._id} />
+						</div>
+
+						<aside className="w-full shrink-0 xl:w-[440px]">
+							<RecommendationsSidebar currentVideoId={video._id} />
+						</aside>
+					</div>
+
+					{isAuthenticated && user?._id && (
+						<SaveToPlaylistModal
+							open={saveModalOpen}
+							onOpenChange={setSaveModalOpen}
+							videoId={video._id}
+							userId={user._id}
+						/>
+					)}
+				</div>
+			)}
+		</LoadingTransition>
 	);
 }
