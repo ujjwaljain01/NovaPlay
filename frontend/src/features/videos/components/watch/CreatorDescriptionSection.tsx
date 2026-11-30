@@ -110,7 +110,7 @@ export function CreatorDescriptionSection({
 						<EyeIcon size={14} />
 						{formatViews(views)} views
 					</span>
-					<span className="flex items-center gap-1">
+					<span className="timestamp-text flex items-center gap-1">
 						<CalendarBlankIcon size={14} />
 						{formatUploadTime(createdAt)}
 					</span>

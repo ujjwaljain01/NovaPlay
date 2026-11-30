@@ -307,6 +307,7 @@ export async function uploadMediaToR2(
 		if (isNonRetryablePresignError(error)) {
 			throw new Error(
 				extractErrorMessage(error, 'File validation failed before upload.'),
+				{ cause: error },
 			);
 		}
 		// Presign endpoint unavailable or transient error: try fallback before failing
@@ -326,6 +327,7 @@ export async function uploadMediaToR2(
 					fallbackError,
 					extractErrorMessage(error, `Failed to upload ${uploadType}.`),
 				),
+				{ cause: fallbackError },
 			);
 		}
 	}
@@ -389,6 +391,7 @@ export async function uploadMediaToR2(
 					`Failed to upload ${uploadType} to storage.`,
 				),
 			),
+			{ cause: fallbackError },
 		);
 	}
 }

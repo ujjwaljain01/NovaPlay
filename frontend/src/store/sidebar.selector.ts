@@ -22,3 +22,15 @@ export const useCloseSidebar = () =>
 
 export const useToggleMobileSidebar = () =>
 	useSidebarStore((state) => state.toggleMobileSidebar);
+
+export const useWatchOverlayOpen = () =>
+	useSidebarStore((state) => state.watchOverlayOpen);
+
+export const useCloseWatchOverlay = () =>
+	useSidebarStore((state) => state.closeWatchOverlay);
+
+export const useToggleWatchOverlay = () =>
+	useSidebarStore((state) => state.toggleWatchOverlay);
+
+export const useSetWatchOverlayOpen = () =>
+	useSidebarStore((state) => state.setWatchOverlayOpen);

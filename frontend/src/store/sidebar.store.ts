@@ -6,6 +6,7 @@ import { persist } from 'zustand/middleware';
 interface SidebarStore {
 	collapsed: boolean;
 	mobileOpen: boolean;
+	watchOverlayOpen: boolean;
 
 	setCollapsed: (collapsed: boolean) => void;
 	toggleSidebar: () => void;
@@ -13,6 +14,11 @@ interface SidebarStore {
 	openMobileSidebar: () => void;
 	closeMobileSidebar: () => void;
 	toggleMobileSidebar: () => void;
+
+	openWatchOverlay: () => void;
+	closeWatchOverlay: () => void;
+	toggleWatchOverlay: () => void;
+	setWatchOverlayOpen: (open: boolean) => void;
 }
 
 export const useSidebarStore = create<SidebarStore>()(
@@ -21,6 +27,8 @@ export const useSidebarStore = create<SidebarStore>()(
 			collapsed: false,
 
 			mobileOpen: false,
+
+			watchOverlayOpen: false,
 
 			setCollapsed: (collapsed) =>
 				set({
@@ -45,6 +53,26 @@ export const useSidebarStore = create<SidebarStore>()(
 			toggleMobileSidebar: () =>
 				set({
 					mobileOpen: !get().mobileOpen,
+				}),
+
+			openWatchOverlay: () =>
+				set({
+					watchOverlayOpen: true,
+				}),
+
+			closeWatchOverlay: () =>
+				set({
+					watchOverlayOpen: false,
+				}),
+
+			toggleWatchOverlay: () =>
+				set({
+					watchOverlayOpen: !get().watchOverlayOpen,
+				}),
+
+			setWatchOverlayOpen: (watchOverlayOpen) =>
+				set({
+					watchOverlayOpen,
 				}),
 		}),
 		{

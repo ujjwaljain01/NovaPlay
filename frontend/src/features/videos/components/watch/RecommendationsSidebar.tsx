@@ -1,7 +1,6 @@
-import { useVideos } from '../../hooks/useVideos';
-import { transformVideosToCardData } from '../../transformers/video-card.transformer';
+import { LoadingTransition } from '@/components/common/LoadingTransition';
+import { useRecommendedVideos } from '../../hooks/useRecommendedVideos';
 import { VideoCard } from '../VideoCard';
-import { VideoCardSkeleton } from '../VideoCardSkeleton';
 
 export interface RecommendationsSidebarProps {
 	currentVideoId: string;
@@ -10,11 +9,7 @@ export interface RecommendationsSidebarProps {
 export function RecommendationsSidebar({
 	currentVideoId,
 }: RecommendationsSidebarProps) {
-	const { data, isLoading } = useVideos({ limit: 12 });
-
-	const videos = transformVideosToCardData(data?.docs ?? []).filter(
-		(v) => v._id !== currentVideoId,
-	);
+	const { recommendations, isLoading } = useRecommendedVideos(currentVideoId);
 
 	return (
 		<div className="space-y-4">
@@ -22,23 +17,24 @@ export function RecommendationsSidebar({
 				Up Next
 			</h3>
 
-			{isLoading ? (
-				<div className="space-y-3">
-					{Array.from({ length: 6 }).map((_, i) => (
-						<VideoCardSkeleton key={i} layout="horizontal" />
-					))}
-				</div>
-			) : videos.length > 0 ? (
-				<div className="space-y-2">
-					{videos.map((v) => (
-						<VideoCard key={v._id} video={v} layout="horizontal" />
-					))}
-				</div>
-			) : (
-				<p className="text-sm text-muted-foreground">
-					No recommendations available.
-				</p>
-			)}
+			<LoadingTransition
+				isLoading={isLoading}
+				size="md"
+				placement="section"
+				ariaLabel="Loading recommendations"
+			>
+				{recommendations.length > 0 ? (
+					<div className="space-y-3">
+						{recommendations.map((v) => (
+							<VideoCard key={v._id} video={v} layout="horizontal" />
+						))}
+					</div>
+				) : (
+					<p className="text-sm text-muted-foreground">
+						No recommendations available.
+					</p>
+				)}
+			</LoadingTransition>
 		</div>
 	);
 }

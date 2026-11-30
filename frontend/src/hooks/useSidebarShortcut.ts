@@ -2,10 +2,10 @@
 
 import { useEffect } from 'react';
 
-import { useToggleSidebar } from '@/store/sidebar.selector';
+import { useToggleAppSidebar } from './useToggleAppSidebar';
 
 export function useSidebarShortcut() {
-	const toggleSidebar = useToggleSidebar();
+	const toggleSidebar = useToggleAppSidebar();
 
 	useEffect(() => {
 		function handleKeyDown(e: KeyboardEvent) {
