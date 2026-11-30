@@ -19,4 +19,26 @@ export default defineConfig([
       globals: globals.browser,
     },
   },
+  {
+    files: ['src/components/icons/index.tsx'],
+    rules: {
+      'react-refresh/only-export-components': [
+        'error',
+        { extraHOCs: ['withIcon'] },
+      ],
+    },
+  },
+  {
+    files: [
+      'src/components/ui/button.tsx',
+      'src/components/ui/toggle.tsx',
+      'src/providers/QueryProvider.tsx',
+    ],
+    rules: {
+      'react-refresh/only-export-components': [
+        'error',
+        { allowExportNames: ['buttonVariants', 'toggleVariants', 'queryClient'] },
+      ],
+    },
+  },
 ])

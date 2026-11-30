@@ -201,9 +201,9 @@ const changeCurrentPassword = asyncHandler(async (req, res) => {
 
   if (!isPasswordCorrect) throw new ApiError(400, "Invalid old password");
 
-  user.passowrd = newPassword;
+  user.password = newPassword;
 
-  await user.save({ vallidateBeforeSave: false });
+  await user.save();
 
   return res
     .status(200)
