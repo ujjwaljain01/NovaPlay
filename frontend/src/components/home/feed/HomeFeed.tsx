@@ -1,9 +1,12 @@
+import { LoadingTransition } from '@/components/common/LoadingTransition';
 import { useHomeFeed } from '@/features/home';
 import { HOME_SECTIONS } from '@/constants/home-sections';
-import { VideoSection, VideoSectionSkeleton } from '@/features/videos';
-import { TweetSection, TweetSectionSkeleton } from '@/features/tweets';
+import { VideoSection } from '@/features/videos';
+import { TweetSection } from '@/features/tweets';
 import { Button } from '@/components/ui/button';
-import { ArrowClockwiseIcon, SparkleIcon, FireIcon, VideoCameraIcon } from '@phosphor-icons/react';
+import { ArrowClockwiseIcon, SparkleIcon, FireIcon, VideoCameraIcon } from '@/components/icons';
+import { VideoSectionSkeleton } from '@/features/videos/components/VideoSectionSkeleton';
+import { TweetSectionSkeleton } from '@/features/tweets/components/TweetSectionSkeleton';
 import type { ServerFeedFilterId } from '@/data/feed-filters';
 
 export function HomeFeed({ filter = 'all', onReset }: { filter?: ServerFeedFilterId; onReset?: () => void }) {
@@ -17,65 +20,61 @@ export function HomeFeed({ filter = 'all', onReset }: { filter?: ServerFeedFilte
 		isError,
 	} = useHomeFeed(filter);
 
-	if (isLoading) {
-		return (
-			<div className="space-y-12">
-				<VideoSectionSkeleton count={3} />
-				<TweetSectionSkeleton count={4} />
-				<VideoSectionSkeleton count={3} />
-			</div>
-		);
-	}
-
-	if (isError) {
-		return (
-			<div className="flex flex-col items-center justify-center py-24 text-center">
-				<div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-destructive/10 text-destructive mb-4">
-					<ArrowClockwiseIcon size={32} />
-				</div>
-				<h3 className="text-lg font-semibold text-foreground">Unable to fetch feed</h3>
-				<p className="mt-1 text-sm text-muted-foreground max-w-sm">
-					Please check your connection or server status and try again.
-				</p>
-				<Button
-					onClick={() => window.location.reload()}
-					variant="outline"
-					className="mt-4 rounded-xl gap-2"
-				>
-					<ArrowClockwiseIcon size={16} />
-					<span>Reload Page</span>
-				</Button>
-			</div>
-		);
-	}
-
 	const hasVideos = recommendedVideos.length > 0 || trendingVideos.length > 0 || latestVideos.length > 0;
 	const hasTweets = latestTweets.length > 0 || communityTweets.length > 0;
 
-	if (!hasVideos && !hasTweets) {
-		return (
-			<div className="flex flex-col items-center justify-center py-24 text-center">
-				<div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-[var(--primary)]/10 text-[var(--primary)]">
-					<SparkleIcon size={32} />
-				</div>
-				<h3 className="text-xl font-bold text-[var(--foreground)]">No results for this filter</h3>
-				<p className="mt-2 max-w-md text-sm text-[var(--muted-foreground)]">
-					Try another feed filter to find videos and community updates.
-				</p>
-				{filter !== 'all' && (
-					<Button
-						onClick={onReset}
-						className="mt-5 bg-[var(--primary)] text-[var(--primary-foreground)] hover:bg-[var(--primary)]/90"
-					>
-						Reset to All
-					</Button>
-				)}
-			</div>
-		);
-	}
-
 	return (
-		<div className="space-y-12 pb-16">
+		<LoadingTransition
+			isLoading={isLoading}
+			size="lg"
+			placement="page"
+			ariaLabel="Loading feed"
+			loader={
+				<div className="space-y-10" aria-label="Loading feed" aria-busy="true">
+					<VideoSectionSkeleton count={4} />
+					<TweetSectionSkeleton count={4} />
+					<VideoSectionSkeleton count={4} />
+				</div>
+			}
+		>
+			{isError ? (
+				<div className="flex flex-col items-center justify-center rounded-[4px] border border-border bg-card px-6 py-16 text-center">
+					<div className="mb-4 flex h-16 w-16 items-center justify-center rounded-[3px] bg-destructive/10 text-destructive">
+						<ArrowClockwiseIcon size={32} />
+					</div>
+					<h3 className="section-title text-foreground">Unable to fetch feed</h3>
+					<p className="mt-1 max-w-sm text-sm text-muted-foreground">
+						Please check your connection or server status and try again.
+					</p>
+					<Button
+						onClick={() => window.location.reload()}
+						variant="outline"
+						className="mt-4 gap-2 rounded-[3px]"
+					>
+						<ArrowClockwiseIcon size={16} />
+						<span>Reload Page</span>
+					</Button>
+				</div>
+			) : !hasVideos && !hasTweets ? (
+				<div className="flex flex-col items-center justify-center py-24 text-center">
+					<div className="mb-4 flex h-16 w-16 items-center justify-center rounded-[3px] bg-muted/40 text-foreground">
+						<SparkleIcon size={32} />
+					</div>
+					<h3 className="text-xl font-bold text-[var(--foreground)]">No results for this filter</h3>
+					<p className="mt-2 max-w-md text-sm text-[var(--muted-foreground)]">
+						Try another feed filter to find videos and community updates.
+					</p>
+					{filter !== 'all' && (
+						<Button
+							onClick={onReset}
+							className="mt-5 bg-foreground text-background hover:bg-foreground/90"
+						>
+							Reset to All
+						</Button>
+					)}
+				</div>
+			) : (
+				<div className="space-y-12 pb-16">
 			{/* Section 1: Recommended Videos */}
 			{recommendedVideos.length > 0 && (
 				<VideoSection
@@ -123,6 +122,8 @@ export function HomeFeed({ filter = 'all', onReset }: { filter?: ServerFeedFilte
 					icon={<VideoCameraIcon size={22} weight="fill" />}
 				/>
 			)}
-		</div>
+				</div>
+			)}
+		</LoadingTransition>
 	);
 }

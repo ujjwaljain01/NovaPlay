@@ -1,98 +1,166 @@
-// components/Navbar.tsx
-import React, { useState } from 'react';
-import { Menu, Search, Play } from 'lucide-react';
-import { MagnifyingGlassIcon } from '@phosphor-icons/react';
-import { CreateButton } from './CreateButton';
-import { UserMenu } from './UserMenu';
-
-import { useIsMobile } from '@/hooks/useIsMobile';
-import {
-	useToggleSidebar,
-	useToggleMobileSidebar,
-} from '@/store/sidebar.selector';
-import { useAuthStore } from '@/features/auth/auth.store';
-import { Link } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { useRef, useState, type FormEvent } from 'react';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { useIsFetching } from '@tanstack/react-query';
+import { ArrowLeftIcon, MagnifyingGlassIcon, MenuIcon } from '@/components/icons';
+import { LogoLoader } from '@/components/common/LogoLoader';
 import { ThemeToggle } from '@/components/theme';
+import { Button } from '@/components/ui/button';
+import { useAuthStore } from '@/features/auth/auth.store';
+import { useToggleAppSidebar } from '@/hooks/useToggleAppSidebar';
+import { ROUTES } from '@/routes/route-paths';
+import { CreateButton } from './CreateButton';
+import { NavbarSearchBar } from './NavbarSearchBar';
+import {
+	buildSearchRoute,
+	getSyncedSearchInputValue,
+} from './navbar-search.utils';
+import { UserMenu } from './UserMenu';
+import { CommandSearchDialog } from './CommandSearchDialog';
 
 export function Navbar() {
-	const [searchQuery, setSearchQuery] = useState('');
+	const navigate = useNavigate();
+	const location = useLocation();
+	const [searchParams] = useSearchParams();
+	const urlQ = searchParams.get('q');
 
-	const isMobile = useIsMobile();
-	const toggleSidebar = useToggleSidebar();
-	const toggleMobileSidebar = useToggleMobileSidebar();
+	const [searchQuery, setSearchQuery] = useState(
+		() =>
+			getSyncedSearchInputValue(location.pathname, urlQ, ROUTES.SEARCH) ??
+			'',
+	);
+	const [prevSyncKey, setPrevSyncKey] = useState(
+		`${location.pathname}:${urlQ ?? ''}`,
+	);
+	const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
 
-	const { isAuthenticated } = useAuthStore();
+	const desktopInputRef = useRef<HTMLInputElement | null>(null);
+	const mobileInputRef = useRef<HTMLInputElement | null>(null);
 
-	function handleSidebarToggle() {
-		if (isMobile) {
-			toggleMobileSidebar();
-			return;
+	const syncKey = `${location.pathname}:${urlQ ?? ''}`;
+	if (syncKey !== prevSyncKey) {
+		setPrevSyncKey(syncKey);
+		const synced = getSyncedSearchInputValue(
+			location.pathname,
+			urlQ,
+			ROUTES.SEARCH,
+		);
+		if (synced !== null) {
+			setSearchQuery(synced);
 		}
-		toggleSidebar();
 	}
 
-	const handleSearch = (e: React.FormEvent) => {
+	const handleSidebarToggle = useToggleAppSidebar();
+	const { isAuthenticated } = useAuthStore();
+	const isFetching = useIsFetching();
+
+	const handleSearch = (e: FormEvent<HTMLFormElement>) => {
 		e.preventDefault();
-		if (!searchQuery.trim()) return;
-		console.log('Searching for:', searchQuery);
-		// Routing logic here
+		const targetRoute = buildSearchRoute(searchQuery);
+		if (!targetRoute) return;
+		navigate(targetRoute);
+		setMobileSearchOpen(false);
+	};
+
+	const handleClear = (mode: 'desktop' | 'mobile') => {
+		setSearchQuery('');
+		if (mode === 'mobile') {
+			mobileInputRef.current?.focus();
+		} else {
+			desktopInputRef.current?.focus();
+		}
 	};
 
 	return (
-		<header className="sticky top-0 z-50 flex h-16 w-full items-center justify-between bg-[var(--navbar)] px-4 py-2 transition-colors">
+		<>
+		<header className="sticky top-0 z-60 flex h-16 w-full items-center justify-between bg-(--navbar) px-4 py-2 transition-colors">
+			{mobileSearchOpen ? (
+				<div className="flex w-full items-center gap-2 md:hidden">
+					<Button
+						type="button"
+						variant="ghost"
+						size="icon"
+						aria-label="Close search"
+						onClick={() => setMobileSearchOpen(false)}
+						className="h-10 w-10 shrink-0 rounded-[3px] text-foreground hover:bg-(--sidebar-hover)"
+					>
+						<ArrowLeftIcon size={20} />
+					</Button>
+					<NavbarSearchBar
+						value={searchQuery}
+						onChange={setSearchQuery}
+						onSubmit={handleSearch}
+						onClear={() => handleClear('mobile')}
+						inputRef={mobileInputRef}
+						autoFocus
+						className="max-w-none flex-1"
+					/>
+				</div>
+			) : null}
+
 			{/* Left: Sidebar Toggle & Brand */}
-			<div className="flex w-1/4 items-center">
+			<div
+				className={
+					mobileSearchOpen
+						? 'hidden items-center md:flex md:w-1/4'
+						: 'flex items-center md:w-1/4'
+				}
+			>
 				<button
+					type="button"
+					data-icon-draw-trigger="true"
 					onClick={handleSidebarToggle}
-					className="flex h-10 w-10 items-center justify-center rounded-xl text-[var(--foreground)] transition-all duration-200 hover:bg-[var(--sidebar-hover)] focus:outline-none"
+					className="flex h-10 w-10 items-center justify-center rounded-[3px] text-foreground transition-all duration-200 hover:bg-(--sidebar-hover) focus:outline-none"
 					aria-label="Toggle Sidebar"
 				>
-					<Menu className="h-5 w-5" />
+					<MenuIcon size={20} data-icon-draw="true" />
 				</button>
 
 				<Link to="/" className="group flex items-center">
 					{/* Logo Section */}
-					<div className="relative z-10 flex items-center">
-						<div className="flex items-center justify-center w-10 h-12 rounded-xl bg-primary text-primary-foreground transition-transform duration-500 group-hover:-translate-y-1">
-							<Play className="w-6 h-6" fill="currentColor" />
-						</div>
-						<span className="text-2xl font-bold tracking-tight">
+					<div className="relative z-10 flex items-center gap-2 pl-1">
+						<LogoLoader
+							size="sm"
+							inline
+							animate={isFetching > 0}
+							ariaLabel={
+								isFetching > 0 ? 'Loading content' : 'NovaPlay'
+							}
+							className="transition-transform duration-300 group-hover:-translate-y-0.5"
+						/>
+						<span className="text-2xl font-bold tracking-tight text-foreground">
 							NovaPlay
 						</span>
 					</div>
 				</Link>
 			</div>
 
-			{/* Center: Modern Unified Search Pill (Solid Background) */}
+			{/* Center: Desktop Search Bar */}
 			<div className="hidden flex-1 items-center justify-center px-4 md:flex">
-				<form
+				<NavbarSearchBar
+					value={searchQuery}
+					onChange={setSearchQuery}
 					onSubmit={handleSearch}
-					className="group relative flex w-full max-w-[560px] items-center rounded-full transition-all duration-300"
-				>
-					<div className="flex w-full transition-all duration-200 focus-visible:ring-2 focus-visible:ring-primary focus-visible:border-primary">
-						<Input
-							placeholder="Search"
-							value={searchQuery}
-							onChange={(e) => setSearchQuery(e.target.value)}
-							className="h-10 rounded-r-none rounded-l bg-background "
-						/>
-						<Button
-							variant="secondary"
-							className="rounded-l-none rounded-r h-10"
-						>
-							<MagnifyingGlassIcon size={20} />
-						</Button>
-					</div>
-				</form>
+					onClear={() => handleClear('desktop')}
+					inputRef={desktopInputRef}
+				/>
 			</div>
 
 			{/* Right: Actions & User Profile */}
-			<div className="flex w-1/4 items-center justify-end gap-2 sm:gap-3">
+			<div
+				className={
+					mobileSearchOpen
+						? 'hidden items-center justify-end gap-2 sm:gap-3 md:flex md:w-1/4'
+						: 'flex items-center justify-end gap-2 sm:gap-3 md:w-1/4'
+				}
+			>
 				{/* Mobile Search Trigger */}
-				<button className="flex h-10 w-10 items-center justify-center rounded-xl text-[var(--foreground)] hover:bg-[var(--sidebar-hover)] md:hidden">
-					<Search className="h-5 w-5" />
+				<button
+					type="button"
+					onClick={() => setMobileSearchOpen(true)}
+					aria-label="Open search"
+					className="flex h-10 w-10 items-center justify-center rounded-[3px] text-foreground transition-colors hover:bg-(--sidebar-hover) md:hidden"
+				>
+					<MagnifyingGlassIcon size={20} />
 				</button>
 
 				{isAuthenticated && (
@@ -103,10 +171,12 @@ export function Navbar() {
 
 				<ThemeToggle />
 
-				<div className="ml-1 border-l border-[var(--border)] pl-3">
+				<div className="ml-1 border-l border-border pl-3">
 					<UserMenu />
 				</div>
 			</div>
 		</header>
+		<CommandSearchDialog />
+		</>
 	);
 }

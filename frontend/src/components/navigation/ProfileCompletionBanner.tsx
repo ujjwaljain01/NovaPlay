@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { WarningCircleIcon, XIcon } from '@phosphor-icons/react';
+import { WarningCircleIcon, XIcon } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 
 interface ProfileCompletionBannerProps {
@@ -47,7 +47,7 @@ export function ProfileCompletionBanner({
 						type="button"
 						size="sm"
 						variant="outline"
-						className="h-7 rounded-full border-[var(--warning)]/50 bg-[var(--card)] px-3 text-xs font-semibold text-[var(--foreground)] hover:bg-[var(--warning)]/20"
+						className="h-7 rounded-[3px] border-[var(--warning)]/50 bg-[var(--card)] px-3 text-xs font-semibold text-[var(--foreground)] hover:bg-[var(--warning)]/20"
 					>
 						Upload now
 					</Button>
@@ -56,7 +56,7 @@ export function ProfileCompletionBanner({
 					type="button"
 					onClick={onDismiss}
 					aria-label="Dismiss profile completion banner"
-					className="inline-flex h-7 w-7 items-center justify-center rounded-full text-[var(--muted-foreground)] transition-colors hover:bg-[var(--warning)]/20 hover:text-[var(--foreground)]"
+					className="inline-flex h-7 w-7 items-center justify-center rounded-[3px] text-[var(--muted-foreground)] transition-colors hover:bg-[var(--warning)]/20 hover:text-[var(--foreground)]"
 				>
 					<XIcon size={15} weight="bold" />
 				</button>

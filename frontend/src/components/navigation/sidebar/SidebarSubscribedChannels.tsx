@@ -90,6 +90,7 @@ export function SidebarSubscribedChannels({
 						{canShowMore && (
 							<button
 								type="button"
+								data-icon-draw-trigger="true"
 								onClick={() => void showMore()}
 								disabled={isFetchingNextPage}
 								className="flex w-full items-center gap-2.5 rounded-[3px] px-2.5 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent/60 hover:text-foreground disabled:opacity-50"
@@ -98,7 +99,7 @@ export function SidebarSubscribedChannels({
 									<LogoLoader size="xs" inline />
 								) : (
 									<>
-										<CaretDownIcon size={15} className="shrink-0" />
+										<CaretDownIcon size={15} className="shrink-0" data-icon-draw="true" />
 										<span>Show more</span>
 									</>
 								)}
@@ -108,10 +109,11 @@ export function SidebarSubscribedChannels({
 						{canShowLess && (
 							<button
 								type="button"
+								data-icon-draw-trigger="true"
 								onClick={showLess}
 								className="flex w-full items-center gap-2.5 rounded-[3px] px-2.5 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent/60 hover:text-foreground"
 							>
-								<CaretUpIcon size={15} className="shrink-0" />
+								<CaretUpIcon size={15} className="shrink-0" data-icon-draw="true" />
 								<span>Show less</span>
 							</button>
 						)}

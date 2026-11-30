@@ -17,7 +17,11 @@ export function SidebarCreateButton({
 }: SidebarCreateButtonProps) {
 	return (
 		<div className="px-2.5">
-			<NavLink to={href} className="block w-full rounded-[3px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+			<NavLink
+				to={href}
+				className="block w-full rounded-[3px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+				data-icon-draw-trigger="true"
+			>
 				{({ isActive }) => (
 					<div
 						className={cn(
@@ -36,7 +40,7 @@ export function SidebarCreateButton({
 										: 'bg-accent text-foreground group-hover:bg-muted',
 								)}
 							>
-								<PlusIcon size={18} weight="bold" />
+								<PlusIcon size={18} weight="bold" data-icon-draw="true" />
 							</span>
 
 							<div className="min-w-0">
@@ -59,6 +63,7 @@ export function SidebarCreateButton({
 						<ArrowUpRightIcon
 							size={16}
 							weight="bold"
+							data-icon-draw="true"
 							className={cn(
 								'shrink-0 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5',
 								isActive

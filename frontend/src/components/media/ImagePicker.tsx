@@ -24,10 +24,7 @@ export function ImagePicker({
 
     // Handle object URL creation and cleanup
     useEffect(() => {
-        if (!value) {
-            setPreview(undefined);
-            return;
-        }
+        if (!value) return;
 
         const objectUrl = URL.createObjectURL(value);
         setPreview(objectUrl);
@@ -55,9 +52,9 @@ export function ImagePicker({
 
     return (
         <div className={cn("relative group w-full overflow-hidden transition-all", className)}>
-            {preview ? (
+            {value && preview ? (
                 /* Active Preview State */
-                <div className="relative aspect-video w-full rounded-[var(--radius)] overflow-hidden border border-border bg-muted/30">
+                <div className="relative aspect-video w-full rounded-[4px] overflow-hidden border border-border bg-muted/30">
                     <img 
                         src={preview} 
                         alt="Upload preview" 
@@ -71,7 +68,7 @@ export function ImagePicker({
                             variant="destructive" 
                             size="sm"
                             onClick={handleRemove}
-                            className="gap-2 shadow-lg transform translate-y-4 group-hover:translate-y-0 transition-transform text-white duration-200"
+                            className="gap-2 shadow-none transform translate-y-4 group-hover:translate-y-0 transition-transform text-white duration-200"
                         >
                             <Trash2 className="w-4 h-4" />
                             Remove Image
@@ -81,10 +78,10 @@ export function ImagePicker({
             ) : (
                 /* Empty Upload State */
                 <label 
-                    className="flex flex-col items-center justify-center w-full aspect-video border-2 border-dashed border-border rounded-[var(--radius)] cursor-pointer bg-card hover:bg-muted/50 hover:border-primary/50 transition-colors duration-200"
+                    className="flex flex-col items-center justify-center w-full aspect-video border border-dashed border-border rounded-[4px] cursor-pointer bg-card hover:bg-muted/50 border-border transition-colors duration-200"
                 >
                     <div className="flex flex-col items-center justify-center pt-5 pb-6 text-muted-foreground group-hover:text-foreground transition-colors">
-                        <div className="p-4 rounded-full bg-background mb-4 shadow-sm border border-border group-hover:border-primary/30 group-hover:text-primary transition-colors">
+                        <div className="p-4 rounded-[3px] bg-background mb-4 shadow-none border border-border group-hover:text-foreground transition-colors">
                             <ImagePlus className="w-6 h-6" />
                         </div>
                         

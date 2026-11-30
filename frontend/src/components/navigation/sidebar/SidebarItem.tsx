@@ -55,11 +55,12 @@ export const SidebarItem = memo(function SidebarItem({
 			>
 				<Icon
 					size={20}
-					weight={isActive ? 'fill' : 'duotone'}
+					data-icon-draw="true"
+					weight={isActive ? 'fill' : 'regular'}
 					className={cn(
 						'shrink-0 transition-colors',
 						isActive
-							? 'fill-current text-foreground'
+							? 'text-foreground'
 							: 'text-muted-foreground group-hover:text-foreground',
 					)}
 				/>
@@ -96,6 +97,7 @@ export const SidebarItem = memo(function SidebarItem({
 		return (
 			<button
 				type="button"
+				data-icon-draw-trigger="true"
 				disabled={item.disabled}
 				onClick={() => {
 					if (item.action) {
@@ -110,7 +112,12 @@ export const SidebarItem = memo(function SidebarItem({
 	}
 
 	return (
-		<NavLink to={item.href} end={item.end} className="block">
+		<NavLink
+			to={item.href}
+			end={item.end}
+			className="block"
+			data-icon-draw-trigger="true"
+		>
 			{({ isActive }) => renderContent(isActive)}
 		</NavLink>
 	);

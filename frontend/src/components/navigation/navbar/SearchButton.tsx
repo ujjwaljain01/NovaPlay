@@ -1,4 +1,4 @@
-import { MagnifyingGlassIcon } from '@phosphor-icons/react';
+import { MagnifyingGlassIcon } from '@/components/icons';
 
 import { Button } from '@/components/ui/button';
 

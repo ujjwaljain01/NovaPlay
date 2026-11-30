@@ -1,4 +1,4 @@
-import { BellIcon } from '@phosphor-icons/react';
+import { BellIcon } from '@/components/icons';
 
 import { Button } from '@/components/ui/button';
 

@@ -31,6 +31,7 @@ export function CollapsibleSidebarSection({
 			<div className="mb-1 px-2.5">
 				<button
 					type="button"
+					data-icon-draw-trigger="true"
 					aria-expanded={isOpen}
 					aria-controls={id}
 					onPointerEnter={handleHeaderPointerEnter}
@@ -42,6 +43,7 @@ export function CollapsibleSidebarSection({
 					</span>
 					<CaretDownIcon
 						size={14}
+						data-icon-draw="true"
 						className={cn(
 							'text-muted-foreground transition-transform duration-150',
 							!isOpen && '-rotate-90',

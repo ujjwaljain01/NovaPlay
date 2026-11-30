@@ -50,7 +50,7 @@ export function DesktopSidebar() {
 						}
 			}
 			className={cn(
-				'sticky top-16 hidden h-[calc(100vh-4rem)] shrink-0 overflow-x-hidden border-r border-[var(--sidebar-border)] bg-[var(--sidebar)] lg:flex lg:flex-col',
+				'sticky top-16 hidden h-[calc(100vh-4rem)] shrink-0 overflow-x-hidden lg:flex lg:flex-col',
 			)}
 		>
 			<div className="flex-1 overflow-y-auto overflow-x-hidden py-2 scrollbar">
