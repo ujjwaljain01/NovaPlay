@@ -49,6 +49,7 @@ test('uploadMediaToR2 happy path completes direct PUT without fallback', async (
 
 test('uploadMediaToR2 rejects pre-upload 400 validation errors without retry or fallback', async () => {
 	let fallbackCalls = 0;
+	const validationError = new Error('Unsupported fileType');
 
 	await assert.rejects(
 		() =>
