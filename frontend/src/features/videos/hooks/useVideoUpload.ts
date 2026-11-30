@@ -71,23 +71,16 @@ export function useVideoUpload() {
 	const [uploadedVideo, setUploadedVideo] = useState<Video | null>(null);
 
 	const [videoPreviewUrl, setVideoPreviewUrl] = useState<string | null>(null);
-	const [thumbnailPreviewUrl, setThumbnailPreviewUrl] = useState<string | null>(
-		null,
-	);
 	const [videoDuration, setVideoDuration] = useState<number | null>(null);
 
 	const abortControllerRef = useRef<AbortController | null>(null);
 	const videoPreviewRef = useRef<string | null>(null);
-	const thumbnailPreviewRef = useRef<string | null>(null);
 
 	useEffect(() => {
 		return () => {
 			abortControllerRef.current?.abort();
 			if (videoPreviewRef.current) {
 				URL.revokeObjectURL(videoPreviewRef.current);
-			}
-			if (thumbnailPreviewRef.current) {
-				URL.revokeObjectURL(thumbnailPreviewRef.current);
 			}
 		};
 	}, []);
@@ -119,22 +112,6 @@ export function useVideoUpload() {
 					setVideoDuration(null);
 				}
 			});
-	}, []);
-
-	const setThumbnailPreview = useCallback((file: File | null) => {
-		if (thumbnailPreviewRef.current) {
-			URL.revokeObjectURL(thumbnailPreviewRef.current);
-			thumbnailPreviewRef.current = null;
-		}
-
-		if (!file) {
-			setThumbnailPreviewUrl(null);
-			return;
-		}
-
-		const nextUrl = URL.createObjectURL(file);
-		thumbnailPreviewRef.current = nextUrl;
-		setThumbnailPreviewUrl(nextUrl);
 	}, []);
 
 	const uploadMutation = useMutation({
@@ -252,8 +229,7 @@ export function useVideoUpload() {
 		setErrorMessage(null);
 		setUploadedVideo(null);
 		setVideoPreview(null);
-		setThumbnailPreview(null);
-	}, [setThumbnailPreview, setVideoPreview]);
+	}, [setVideoPreview]);
 
 	return {
 		stage,
@@ -261,11 +237,9 @@ export function useVideoUpload() {
 		errorMessage,
 		uploadedVideo,
 		videoPreviewUrl,
-		thumbnailPreviewUrl,
 		videoDuration,
 		isBusy: stage === 'uploading' || stage === 'publishing',
 		setVideoPreview,
-		setThumbnailPreview,
 		startUpload,
 		cancelUpload,
 		resetUpload,

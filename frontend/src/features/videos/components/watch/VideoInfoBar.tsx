@@ -100,7 +100,7 @@ export function VideoInfoBar({
 				<div className="tabular-numerics flex items-center gap-2 text-[13px] text-muted-foreground">
 					<span>{formatViews(views)} views</span>
 					<span>•</span>
-					<span>{formatUploadTime(createdAt)}</span>
+					<span className="timestamp-text">{formatUploadTime(createdAt)}</span>
 				</div>
 
 				<div className="flex items-center gap-1.5">

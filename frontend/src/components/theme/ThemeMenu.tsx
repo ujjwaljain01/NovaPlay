@@ -1,5 +1,5 @@
 // src/components/theme/ThemeMenu.tsx
-import { DesktopIcon, MoonIcon, SunDimIcon, MoonStarsIcon } from '@phosphor-icons/react';
+import { DesktopIcon, MoonIcon, SunDimIcon, MoonStarsIcon } from '@/components/icons';
 import { Check } from 'lucide-react';
 import {
     DropdownMenuContent,
@@ -36,7 +36,7 @@ export function ThemeMenu() {
     return (
         <DropdownMenuContent 
             align="end" 
-            className="w-44 border-border bg-popover p-1 shadow-md rounded-md"
+            className="w-44 rounded-[3px] border border-[var(--border)] bg-[var(--popover)] p-1 text-[var(--popover-foreground)] shadow-none"
         >
             {items.map((item) => {
                 const Icon = item.icon;
@@ -46,7 +46,7 @@ export function ThemeMenu() {
                     <DropdownMenuItem
                         key={item.value}
                         onClick={() => setTheme(item.value)}
-                        className={`flex items-center gap-3 cursor-pointer rounded-sm px-2 py-1.5 text-sm transition-colors
+                        className={`flex items-center gap-3 cursor-pointer rounded-[3px] px-2 py-1.5 text-sm transition-colors
                             ${isActive 
                                 ? 'bg-accent text-accent-foreground font-medium' 
                                 : 'text-muted-foreground hover:bg-muted hover:text-foreground'
@@ -56,7 +56,7 @@ export function ThemeMenu() {
                         <Icon weight={isActive ? 'fill' : 'regular'} size={18} />
                         <span className="flex-1">{item.label}</span>
                         {isActive && (
-                            <Check className="h-4 w-4 text-primary" strokeWidth={3} />
+                            <Check className="h-4 w-4 text-foreground" strokeWidth={3} />
                         )}
                     </DropdownMenuItem>
                 );

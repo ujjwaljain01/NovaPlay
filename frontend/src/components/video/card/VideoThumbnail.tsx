@@ -18,16 +18,16 @@ export function VideoThumbnail({
 	return (
 		<Link
 			to={`/watch/${id}`}
-			className="group relative block overflow-hidden rounded-xl"
+			className="video-thumbnail group relative block aspect-video overflow-hidden rounded-[4px]"
 		>
 			<img
 				src={thumbnail}
 				alt={title}
 				loading="lazy"
-				className="aspect-video h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+				className="aspect-video h-full w-full object-cover"
 			/>
 
-			<div className="absolute bottom-2 right-2 rounded bg-black/80 px-1.5 py-0.5 text-xs font-medium text-white">
+			<div className="video-duration absolute right-2 bottom-2 z-[2] rounded-[2px] bg-black/80 px-1.5 py-0.5 text-xs font-medium text-white">
 				{formatDuration(duration)}
 			</div>
 		</Link>

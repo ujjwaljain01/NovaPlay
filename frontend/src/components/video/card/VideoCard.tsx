@@ -10,7 +10,7 @@ interface VideoCardProps {
 
 export function VideoCard({ video }: VideoCardProps) {
 	return (
-		<article className="group">
+		<article className="video-card group surface-hover rounded-[4px]">
 			<VideoThumbnail
 				id={video._id}
 				title={video.title}

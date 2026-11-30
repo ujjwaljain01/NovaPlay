@@ -1,5 +1,5 @@
 // src/components/theme/ThemeIcon.tsx
-import { MoonIcon, SunDimIcon, DesktopIcon, MoonStarsIcon } from '@phosphor-icons/react';
+import { MoonIcon, SunDimIcon, DesktopIcon, MoonStarsIcon } from '@/components/icons';
 import { motion, AnimatePresence } from 'motion/react';
 import { useTheme } from '@/hooks/use-theme';
 
