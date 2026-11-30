@@ -7,7 +7,7 @@ import {
 	UserPlusIcon,
 	EyeIcon,
 	CalendarBlankIcon,
-} from '@phosphor-icons/react';
+} from '@/components/icons';
 
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -53,24 +53,24 @@ export function CreatorDescriptionSection({
 		.toUpperCase();
 
 	return (
-		<div className="rounded-2xl border border-[var(--border)] bg-[var(--muted)]/40 p-4 transition-colors">
+		<div className="surface-hover rounded-[4px] border border-[var(--border)] bg-[var(--muted)]/40 p-4">
 			<div className="flex items-center justify-between gap-3">
 				<Link
 					to={`/channel/${username}`}
 					className="group flex min-w-0 items-center gap-3"
 				>
-					<Avatar className="h-11 w-11 ring-2 ring-[var(--border)] transition-transform duration-200 group-hover:scale-105">
+					<Avatar className="h-11 w-11 ring-1 ring-[var(--border)]">
 						<AvatarImage src={avatarUrl} alt={fullName} />
-						<AvatarFallback className="bg-[var(--primary)]/10 text-xs font-bold text-[var(--primary)]">
+						<AvatarFallback className="bg-muted/40 text-xs font-bold text-foreground">
 							{initials}
 						</AvatarFallback>
 					</Avatar>
 
 					<div className="min-w-0">
-						<h3 className="truncate text-sm font-bold text-[var(--foreground)] transition-colors group-hover:text-[var(--primary)]">
+						<h3 className="truncate text-[15px] leading-snug font-medium text-[var(--foreground)]">
 							{fullName}
 						</h3>
-						<p className="truncate text-xs text-[var(--muted-foreground)]">
+						<p className="metadata-text truncate">
 							@{username} • {subscribersCount}{' '}
 							{subscribersCount === 1 ? 'subscriber' : 'subscribers'}
 						</p>
@@ -82,10 +82,10 @@ export function CreatorDescriptionSection({
 						onClick={onSubscribe}
 						disabled={isSubscribing || !owner?._id}
 						aria-pressed={isSubscribed}
-						className={`gap-1.5 rounded-full px-5 text-xs font-bold transition-all ${
+						className={`gap-1.5 rounded-[3px] px-5 text-xs font-bold transition-all ${
 							isSubscribed
 								? 'border border-[var(--border)] bg-[var(--muted)] text-[var(--foreground)] hover:bg-[var(--accent)]'
-								: 'bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90'
+								: 'primary-action bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90'
 						}`}
 						size="sm"
 					>
@@ -105,13 +105,13 @@ export function CreatorDescriptionSection({
 			</div>
 
 			<div className="mt-4">
-				<div className="mb-2 flex items-center gap-3 text-xs font-semibold text-foreground">
+				<div className="tabular-numerics metadata-text mb-2 flex items-center gap-3 font-medium">
 					<span className="flex items-center gap-1">
-						<EyeIcon size={13} />
+						<EyeIcon size={14} />
 						{formatViews(views)} views
 					</span>
 					<span className="flex items-center gap-1">
-						<CalendarBlankIcon size={13} />
+						<CalendarBlankIcon size={14} />
 						{formatUploadTime(createdAt)}
 					</span>
 				</div>
@@ -133,7 +133,7 @@ export function CreatorDescriptionSection({
 					<button
 						type="button"
 						onClick={() => setExpanded((prev) => !prev)}
-						className="mt-2 flex items-center gap-1 text-xs font-bold text-foreground transition-colors hover:text-primary"
+						className="mt-2 flex items-center gap-1 text-xs font-bold text-foreground transition-colors hover:text-foreground"
 					>
 						{expanded ? (
 							<>

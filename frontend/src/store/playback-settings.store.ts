@@ -10,7 +10,7 @@ interface PlaybackSettingsState {
 export const usePlaybackSettingsStore = create<PlaybackSettingsState>()(
 	persist(
 		(set) => ({
-			autoplay: false,
+			autoplay: true,
 			setAutoplay: (autoplay) => set({ autoplay }),
 			toggleAutoplay: () => set((state) => ({ autoplay: !state.autoplay })),
 		}),

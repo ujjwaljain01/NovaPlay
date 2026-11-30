@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { XIcon } from '@phosphor-icons/react';
+import { XIcon } from '@/components/icons';
 
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -76,7 +76,7 @@ export function MediaDropzone({
 			/>
 
 			{file ? (
-				<div className="relative overflow-hidden rounded-xl border border-border bg-muted/30 p-3">
+				<div className="relative overflow-hidden rounded-[4px] border border-border bg-muted/30 p-3">
 					<Button
 						type="button"
 						variant="secondary"
@@ -84,7 +84,7 @@ export function MediaDropzone({
 						aria-label={`Remove ${label}`}
 						disabled={disabled}
 						onClick={handleClear}
-						className="absolute top-2 right-2 z-10 h-7 w-7 rounded-full shadow-sm"
+						className="absolute top-2 right-2 z-10 h-7 w-7 rounded-[3px] shadow-none"
 					>
 						<XIcon size={14} />
 					</Button>
@@ -112,10 +112,10 @@ export function MediaDropzone({
 					}}
 					onDrop={handleDrop}
 					className={cn(
-						'flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed p-5 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+						'upload-dropzone flex min-h-[220px] cursor-pointer flex-col items-center justify-center rounded-[4px] border border-dashed p-5 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
 						isDragging
-							? 'border-primary bg-primary/5'
-							: 'border-border hover:border-primary/60 hover:bg-muted/40',
+							? 'border-border bg-muted/40'
+							: 'border-border hover:bg-muted/40',
 						error && 'border-destructive bg-destructive/5',
 						disabled && 'pointer-events-none opacity-60',
 					)}

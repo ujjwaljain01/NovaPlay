@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { CheckCircleIcon } from '@phosphor-icons/react';
+import { CheckCircleIcon } from '@/components/icons';
 import { formatViews } from '@/lib/format-views';
 import { formatUploadTime } from '@/lib/format-upload-time';
 import { getAvatarSrc } from '@/lib/media-fallback';
@@ -39,9 +39,9 @@ export function VideoMetadata({
 				className="group shrink-0"
 				onClick={(e) => e.stopPropagation()}
 			>
-				<Avatar className="h-9 w-9 ring-1 ring-border/50 transition-transform duration-200 group-hover:scale-105">
+				<Avatar className="h-9 w-9 ring-1 ring-border/50">
 					<AvatarImage src={avatarUrl} alt={fullName} />
-					<AvatarFallback className="bg-primary/10 text-[11px] font-semibold text-primary">
+					<AvatarFallback className="bg-muted/40 text-[11px] font-semibold text-foreground">
 						{initials}
 					</AvatarFallback>
 				</Avatar>
@@ -50,13 +50,13 @@ export function VideoMetadata({
 			<div className="min-w-0 flex-1">
 				<Link
 					to={`/watch/${id}`}
-					className="line-clamp-2 text-sm font-semibold leading-snug tracking-tight text-foreground transition-colors hover:text-primary"
+					className="card-title text-foreground transition-colors"
 					title={title}
 				>
 					{title}
 				</Link>
 
-				<div className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
+				<div className="metadata-text mt-1 flex items-center gap-1.5">
 					<Link
 						to={`/channel/${username}`}
 						className="truncate transition-colors hover:text-foreground"
@@ -66,11 +66,11 @@ export function VideoMetadata({
 					</Link>
 
 					{ownerObj?.isVerified && (
-						<CheckCircleIcon weight="fill" size={13} className="text-primary shrink-0" />
+						<CheckCircleIcon weight="fill" size={14} className="text-foreground shrink-0" />
 					)}
 				</div>
 
-				<p className="mt-0.5 text-xs text-muted-foreground/90">
+				<p className="tabular-numerics mt-0.5 text-[13px] text-muted-foreground">
 					{formatViews(views)} • {formatUploadTime(createdAt)}
 				</p>
 			</div>

@@ -1,6 +1,9 @@
+import { LoadingTransition } from '@/components/common/LoadingTransition';
+import { Skeleton } from '@/components/ui/skeleton';
+import { EmptyState } from '@/components/common/EmptyState';
+import { VideoCameraIcon } from '@/components/icons';
 import type { VideoCardData } from '@/types/video.types';
 import { VideoCard } from './VideoCard';
-import { VideoCardSkeleton } from './VideoCardSkeleton';
 
 interface VideoGridProps {
 	videos: VideoCardData[];
@@ -12,32 +15,49 @@ interface VideoGridProps {
 export function VideoGrid({
 	videos,
 	isLoading = false,
-	skeletonCount = 6,
 	emptyMessage = 'No videos found.',
 }: VideoGridProps) {
-	if (isLoading) {
-		return (
-			<div className="grid grid-cols-1 gap-x-4 gap-y-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-				{Array.from({ length: skeletonCount }).map((_, i) => (
-					<VideoCardSkeleton key={i} />
-				))}
-			</div>
-		);
-	}
-
-	if (!videos || videos.length === 0) {
-		return (
-			<div className="flex min-h-[300px] flex-col items-center justify-center rounded-2xl border border-dashed border-border p-8 text-center">
-				<p className="text-base font-medium text-muted-foreground">{emptyMessage}</p>
-			</div>
-		);
-	}
-
 	return (
-		<div className="grid grid-cols-1 gap-x-4 gap-y-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-			{videos.map((video) => (
-				<VideoCard key={video._id} video={video} />
-			))}
-		</div>
+		<LoadingTransition
+			isLoading={isLoading}
+			size="lg"
+			placement="page"
+			ariaLabel="Loading videos"
+			loader={
+				<div
+					className="grid grid-cols-1 gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+					aria-label="Loading videos"
+					aria-busy="true"
+				>
+					{Array.from({ length: 8 }).map((_, index) => (
+						<div key={index} className="space-y-3">
+							<Skeleton className="aspect-video w-full rounded-[4px]" />
+							<div className="flex gap-3">
+								<Skeleton className="h-9 w-9 shrink-0 rounded-full" />
+								<div className="flex-1 space-y-2">
+									<Skeleton className="h-4 w-full" />
+									<Skeleton className="h-3 w-2/3" />
+								</div>
+							</div>
+						</div>
+					))}
+				</div>
+			}
+		>
+			{!videos || videos.length === 0 ? (
+				<EmptyState
+					icon={<VideoCameraIcon size={40} />}
+					title={emptyMessage}
+					description="New videos will appear here as creators publish them."
+					className="min-h-[300px]"
+				/>
+			) : (
+				<div className="grid grid-cols-1 gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+					{videos.map((video) => (
+						<VideoCard key={video._id} video={video} />
+					))}
+				</div>
+			)}
+		</LoadingTransition>
 	);
 }

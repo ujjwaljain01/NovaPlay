@@ -3,6 +3,7 @@ import { VideoThumbnail } from './VideoThumbnail';
 import { VideoMetadata } from './VideoMetadata';
 import { VideoMenu } from './VideoMenu';
 import { Link } from 'react-router-dom';
+import { cn } from '@/lib/utils';
 import { formatDuration } from '@/lib/format-duration';
 import { formatViews } from '@/lib/format-views';
 import { formatUploadTime } from '@/lib/format-upload-time';
@@ -10,39 +11,47 @@ import { formatUploadTime } from '@/lib/format-upload-time';
 interface VideoCardProps {
 	video: VideoCardData;
 	layout?: 'vertical' | 'horizontal';
+	variant?: 'default' | 'home';
 }
 
-export function VideoCard({ video, layout = 'vertical' }: VideoCardProps) {
+export function VideoCard({
+	video,
+	layout = 'vertical',
+	variant = 'default',
+}: VideoCardProps) {
 	if (layout === 'horizontal') {
 		const ownerObj = typeof video.owner === 'object' && video.owner !== null ? video.owner : null;
 		const fullName = ownerObj?.fullName || 'Nova Creator';
 
 		return (
-			<div className="group flex gap-3 rounded-xl p-1.5 transition-colors hover:bg-accent/40">
+			<div className="group surface-hover grid grid-cols-[minmax(0,65fr)_minmax(0,35fr)] items-start gap-3 overflow-hidden rounded-sm p-1.5">
 				<Link
 					to={`/watch/${video._id}`}
-					className="relative aspect-video w-40 shrink-0 overflow-hidden rounded-xl bg-muted ring-1 ring-border/40"
+					className="video-thumbnail relative aspect-video w-full overflow-hidden rounded-sm bg-muted"
 				>
 					<img
 						src={video.thumbnail || 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=800&auto=format&fit=crop&q=60'}
 						alt={video.title}
-						className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+						className="h-full w-full object-cover"
 						loading="lazy"
 					/>
-					<div className="absolute bottom-1.5 right-1.5 rounded bg-black/85 px-1.5 py-0.5 text-[10px] font-semibold text-white">
+					<div className="video-duration absolute right-1.5 bottom-1.5 z-2 rounded-xs bg-black/85 px-1.5 py-0.5 text-[11px] font-semibold text-white">
 						{formatDuration(video.duration)}
 					</div>
 				</Link>
 
-				<div className="min-w-0 flex-1">
+				<div className="flex min-w-0 flex-col justify-start pt-0.5">
 					<Link
 						to={`/watch/${video._id}`}
-						className="line-clamp-2 text-xs font-semibold leading-tight text-foreground transition-colors hover:text-primary"
+						title={video.title}
+						className="card-title wrap-break-word text-foreground transition-colors hover:text-foreground"
 					>
 						{video.title}
 					</Link>
-					<p className="mt-1 truncate text-[11px] text-muted-foreground">{fullName}</p>
-					<p className="text-[11px] text-muted-foreground/80">
+					<p className="metadata-text mt-1.5 truncate">
+						{fullName}
+					</p>
+					<p className="tabular-numerics mt-0.5 truncate text-[13px] leading-snug text-muted-foreground">
 						{formatViews(video.views)} • {formatUploadTime(video.createdAt)}
 					</p>
 				</div>
@@ -51,7 +60,12 @@ export function VideoCard({ video, layout = 'vertical' }: VideoCardProps) {
 	}
 
 	return (
-		<article className="group flex flex-col">
+		<article
+			className={cn(
+				'video-card group surface-hover flex flex-col rounded-sm',
+				variant === 'home' && 'video-card-home-outline',
+			)}
+		>
 			<VideoThumbnail
 				id={video._id}
 				title={video.title}

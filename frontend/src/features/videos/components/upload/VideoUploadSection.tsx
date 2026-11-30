@@ -1,8 +1,9 @@
 import { useEffect } from 'react';
-import { useForm } from 'react-hook-form';
+import { motion, useReducedMotion } from 'motion/react';
+import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { SpinnerGapIcon } from '@phosphor-icons/react';
 
+import { LogoLoader } from '@/components/common/LogoLoader';
 import { Button } from '@/components/ui/button';
 import { useVideoUpload } from '../../hooks/useVideoUpload';
 import {
@@ -17,6 +18,7 @@ interface VideoUploadSectionProps {
 }
 
 export function VideoUploadSection({ onBusyChange }: VideoUploadSectionProps) {
+	const shouldReduceMotion = useReducedMotion();
 	const form = useForm<VideoUploadFormValues>({
 		resolver: zodResolver(videoUploadSchema),
 		defaultValues: {
@@ -41,6 +43,11 @@ export function VideoUploadSection({ onBusyChange }: VideoUploadSectionProps) {
 		cancelUpload,
 		resetUpload,
 	} = useVideoUpload();
+	const selectedVideoFile = useWatch({
+		control: form.control,
+		name: 'videoFile',
+	});
+	const fileSizeBytes = selectedVideoFile?.size ?? 0;
 
 	useEffect(() => {
 		onBusyChange?.(isBusy);
@@ -56,9 +63,20 @@ export function VideoUploadSection({ onBusyChange }: VideoUploadSectionProps) {
 	};
 
 	return (
-		<section className="rounded-2xl border border-border bg-card p-6 text-card-foreground shadow-sm">
+		<motion.section
+			whileHover={
+				shouldReduceMotion
+					? undefined
+					: {
+							backgroundColor: 'var(--video-card-hover)',
+							borderColor: 'color-mix(in srgb, var(--border), var(--foreground) 18%)',
+						}
+			}
+			transition={{ duration: shouldReduceMotion ? 0 : 0.2, ease: [0.22, 1, 0.36, 1] }}
+			className="surface-hover rounded-[4px] border border-border bg-card p-6 text-card-foreground shadow-none"
+		>
 			<div className="mb-5 space-y-1">
-				<h2 className="text-lg font-semibold text-foreground">Upload Video</h2>
+				<h2 className="section-title text-foreground">Upload Video</h2>
 				<p className="text-sm text-muted-foreground">
 					Upload a video file, pick a thumbnail, and configure visibility for
 					the NovaPlay community.
@@ -70,6 +88,7 @@ export function VideoUploadSection({ onBusyChange }: VideoUploadSectionProps) {
 					<UploadStatusPanel
 						stage={stage}
 						progress={progress}
+						fileSizeBytes={fileSizeBytes}
 						errorMessage={errorMessage}
 						uploadedVideo={uploadedVideo}
 						onCancel={cancelUpload}
@@ -93,6 +112,7 @@ export function VideoUploadSection({ onBusyChange }: VideoUploadSectionProps) {
 						<UploadStatusPanel
 							stage={stage}
 							progress={progress}
+							fileSizeBytes={fileSizeBytes}
 							errorMessage={errorMessage}
 							uploadedVideo={uploadedVideo}
 							onCancel={cancelUpload}
@@ -106,7 +126,7 @@ export function VideoUploadSection({ onBusyChange }: VideoUploadSectionProps) {
 								type="button"
 								variant="outline"
 								onClick={() => (isBusy ? cancelUpload() : handleResetForm())}
-								className="rounded-xl"
+								className="rounded-[3px]"
 							>
 								{isBusy ? 'Cancel Upload' : 'Reset'}
 							</Button>
@@ -114,11 +134,9 @@ export function VideoUploadSection({ onBusyChange }: VideoUploadSectionProps) {
 								type="submit"
 								form="video-upload-form"
 								disabled={isBusy}
-								className="gap-2 rounded-xl"
+								className="primary-action gap-2 rounded-[3px] bg-primary text-primary-foreground hover:bg-primary/90"
 							>
-								{isBusy && (
-									<SpinnerGapIcon size={18} className="animate-spin" />
-								)}
+								{isBusy && <LogoLoader size="xs" inline />}
 								<span>
 									{stage === 'publishing'
 										? 'Publishing...'
@@ -131,6 +149,6 @@ export function VideoUploadSection({ onBusyChange }: VideoUploadSectionProps) {
 					</>
 				)}
 			</div>
-		</section>
+		</motion.section>
 	);
 }

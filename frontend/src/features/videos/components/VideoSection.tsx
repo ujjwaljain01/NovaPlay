@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { CaretRightIcon } from '@phosphor-icons/react';
+import { CaretRightIcon } from '@/components/icons';
 import type { VideoCardData } from '@/types/video.types';
 import { VideoCard } from './VideoCard';
 
@@ -22,8 +22,8 @@ export function VideoSection({
 		<section className="space-y-4">
 			<div className="flex items-center justify-between">
 				<div className="flex items-center gap-2.5">
-					{icon && <span className="text-primary">{icon}</span>}
-					<h2 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+					{icon && <span className="text-foreground">{icon}</span>}
+					<h2 className="section-title text-foreground">
 						{title}
 					</h2>
 				</div>
@@ -31,7 +31,7 @@ export function VideoSection({
 				{viewAllHref && (
 					<Link
 						to={viewAllHref}
-						className="group flex items-center gap-1 text-xs font-semibold text-primary transition-colors hover:text-primary/80"
+						className="group flex items-center gap-1 text-xs font-semibold text-foreground transition-colors hover:text-foreground/80"
 					>
 						<span>View all</span>
 						<CaretRightIcon size={14} className="transition-transform group-hover:translate-x-0.5" />
@@ -39,9 +39,9 @@ export function VideoSection({
 				)}
 			</div>
 
-			<div className="grid grid-cols-1 gap-x-4 gap-y-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3">
+			<div className="grid grid-cols-1 gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3">
 				{videos.map((video) => (
-					<VideoCard key={video._id} video={video} />
+					<VideoCard key={video._id} video={video} variant="home" />
 				))}
 			</div>
 		</section>

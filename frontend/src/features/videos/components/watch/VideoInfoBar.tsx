@@ -3,13 +3,18 @@ import {
 	ThumbsUpIcon,
 	ThumbsDownIcon,
 	ShareNetworkIcon,
-	PlaylistIcon,
+	BookmarkSimpleIcon,
 	DotsThreeIcon,
 	CheckIcon,
-} from '@phosphor-icons/react';
+} from '@/components/icons';
 import { toast } from 'sonner';
 
 import { Button } from '@/components/ui/button';
+import {
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+} from '@/components/ui/tooltip';
 import { formatViews } from '@/lib/format-views';
 import { formatUploadTime } from '@/lib/format-upload-time';
 
@@ -22,6 +27,7 @@ export interface VideoInfoBarProps {
 	isAuthenticated: boolean;
 	isLikePending?: boolean;
 	onToggleLike: () => void;
+	onOpenSaveModal?: () => void;
 }
 
 export function VideoInfoBar({
@@ -33,6 +39,7 @@ export function VideoInfoBar({
 	isAuthenticated,
 	isLikePending = false,
 	onToggleLike,
+	onOpenSaveModal,
 }: VideoInfoBarProps) {
 	const [disliked, setDisliked] = useState(false);
 	const [copied, setCopied] = useState(false);
@@ -70,43 +77,53 @@ export function VideoInfoBar({
 			toast.info('Sign in to save to playlist');
 			return;
 		}
-		toast.info('Playlist feature coming soon!');
+		onOpenSaveModal?.();
 	};
 
 	return (
 		<div className="space-y-2">
-			<h1 className="text-lg font-bold leading-snug tracking-tight text-foreground sm:text-xl lg:text-2xl">
+			<h1 className="page-title text-foreground sm:text-[22px]">
 				{title}
 			</h1>
+			<div
+				className="hidden flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground lg:flex"
+				aria-label="Video keyboard shortcuts"
+			>
+				<span>Shortcuts</span>
+				<span className="inline-flex items-center gap-1"><kbd className="shortcut-keycap rounded-[2px] border border-border px-1 py-0.5 font-mono">K</kbd> Play / pause</span>
+				<span className="inline-flex items-center gap-1"><kbd className="shortcut-keycap rounded-[2px] border border-border px-1 py-0.5 font-mono">M</kbd> Mute</span>
+				<span className="inline-flex items-center gap-1"><kbd className="shortcut-keycap rounded-[2px] border border-border px-1 py-0.5 font-mono">F</kbd> Fullscreen</span>
+				<span className="inline-flex items-center gap-1"><kbd className="shortcut-keycap rounded-[2px] border border-border px-1 py-0.5 font-mono">J / L</kbd> Skip 10s</span>
+			</div>
 
 			<div className="flex flex-wrap items-center justify-between gap-3">
-				<div className="flex items-center gap-2 text-sm text-muted-foreground">
+				<div className="tabular-numerics flex items-center gap-2 text-[13px] text-muted-foreground">
 					<span>{formatViews(views)} views</span>
 					<span>•</span>
 					<span>{formatUploadTime(createdAt)}</span>
 				</div>
 
 				<div className="flex items-center gap-1.5">
-					<div className="flex items-center overflow-hidden rounded-full border border-border/60 bg-muted/50">
+					<div className="flex items-center overflow-hidden rounded-[3px] border border-border/60 bg-muted/50">
 						<Button
 							variant="ghost"
 							size="sm"
 							onClick={handleLike}
 							disabled={isLikePending}
 							aria-pressed={isLiked}
-							className={`gap-1.5 rounded-none rounded-l-full border-r border-border/40 px-3.5 py-2 text-xs font-semibold transition-colors ${
-								isLiked ? 'bg-primary/10 text-primary' : 'text-foreground'
+							className={`action-cluster gap-1.5 rounded-[3px] border-r border-border/40 px-3.5 py-2 text-xs font-semibold transition-colors ${
+								isLiked ? 'bg-muted/40 text-foreground' : 'text-foreground'
 							}`}
 						>
 							<ThumbsUpIcon size={18} weight={isLiked ? 'fill' : 'regular'} />
-							<span>{likeCount > 0 ? likeCount : 'Like'}</span>
+							<span className="tabular-numerics">{likeCount > 0 ? likeCount : 'Like'}</span>
 						</Button>
 						<Button
 							variant="ghost"
 							size="sm"
 							onClick={handleDislike}
 							aria-pressed={disliked}
-							className={`rounded-none rounded-r-full px-3 py-2 text-xs transition-colors ${
+							className={`action-cluster rounded-[3px] px-3 py-2 text-xs transition-colors ${
 								disliked ? 'bg-muted text-foreground' : 'text-foreground'
 							}`}
 						>
@@ -118,30 +135,38 @@ export function VideoInfoBar({
 						variant="secondary"
 						size="sm"
 						onClick={handleShare}
-						className="gap-1.5 rounded-full px-4 text-xs font-semibold"
+						className="gap-1.5 rounded-[3px] px-4 text-xs font-semibold"
 					>
 						{copied ? (
-							<CheckIcon size={16} className="text-[var(--success)]" />
+							<CheckIcon size={14} className="text-[var(--success)]" />
 						) : (
-							<ShareNetworkIcon size={16} />
+							<ShareNetworkIcon size={18} />
 						)}
 						<span>{copied ? 'Copied' : 'Share'}</span>
 					</Button>
 
-					<Button
-						variant="secondary"
-						size="sm"
-						onClick={handleSave}
-						className="gap-1.5 rounded-full px-4 text-xs font-semibold"
-					>
-						<PlaylistIcon size={16} />
-						<span>Save</span>
-					</Button>
+					<Tooltip>
+						<TooltipTrigger
+							render={
+								<Button
+									variant="secondary"
+									size="sm"
+									onClick={handleSave}
+									aria-label="Save to playlist"
+									className="gap-1.5 rounded-[3px] px-4 text-xs font-semibold"
+								/>
+							}
+						>
+							<BookmarkSimpleIcon size={18} />
+							<span>Save</span>
+						</TooltipTrigger>
+						<TooltipContent>Save to</TooltipContent>
+					</Tooltip>
 
 					<Button
 						variant="secondary"
 						size="icon"
-						className="h-8 w-8 rounded-full sm:hidden"
+						className="h-8 w-8 rounded-[3px] sm:hidden"
 					>
 						<DotsThreeIcon size={18} />
 					</Button>

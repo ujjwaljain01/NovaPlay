@@ -6,7 +6,7 @@ import {
 	CopyIcon,
 	DotsThreeVerticalIcon,
 	ShareNetworkIcon,
-} from '@phosphor-icons/react';
+} from '@/components/icons';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import {
@@ -80,25 +80,25 @@ export function VideoMenu({ videoId }: VideoMenuProps) {
 						size="icon"
 						variant="ghost"
 						aria-label="Video options"
-						className="h-8 w-8 shrink-0 rounded-full text-muted-foreground transition-colors hover:bg-muted/80 hover:text-foreground"
+						className="h-8 w-8 shrink-0 rounded-[3px] text-muted-foreground transition-colors hover:bg-muted/80 hover:text-foreground"
 						onClick={(e) => e.stopPropagation()}
 					/>
 				}
 			>
 				<DotsThreeVerticalIcon size={18} weight="bold" />
 			</DropdownMenuTrigger>
-			<DropdownMenuContent align="end" className="w-52 rounded-xl p-1 shadow-lg">
+			<DropdownMenuContent align="end" className="w-52 rounded-[3px] border border-[var(--border)] bg-[var(--popover)] p-1 text-[var(--popover-foreground)] shadow-none">
 				<DropdownMenuItem
 					onClick={handleSaveToWatchLater}
 					disabled={saveToWatchLaterMutation.isPending}
-					className="cursor-pointer gap-2.5 rounded-lg py-2"
+					className="cursor-pointer gap-2.5 rounded-[3px] py-2"
 				>
 					<ClockIcon size={16} />
 					<span>Save to Watch Later</span>
 				</DropdownMenuItem>
 				<DropdownMenuItem
 					onClick={handleCopy}
-					className="cursor-pointer gap-2.5 rounded-lg py-2"
+					className="cursor-pointer gap-2.5 rounded-[3px] py-2"
 				>
 					{copied ? (
 						<CheckIcon size={16} className="text-[var(--success)]" />
@@ -109,7 +109,7 @@ export function VideoMenu({ videoId }: VideoMenuProps) {
 				</DropdownMenuItem>
 				<DropdownMenuItem
 					onClick={handleShare}
-					className="cursor-pointer gap-2.5 rounded-lg py-2"
+					className="cursor-pointer gap-2.5 rounded-[3px] py-2"
 				>
 					<ShareNetworkIcon size={16} />
 					<span>Share</span>

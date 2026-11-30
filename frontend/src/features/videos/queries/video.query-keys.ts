@@ -5,7 +5,7 @@ export const videoQueryKeys = {
 
 	lists: () => [...videoQueryKeys.all, 'list'] as const,
 
-	list: <T extends Record<string, any>>(params?: T) =>
+	list: <T extends object>(params?: T) =>
 		[...videoQueryKeys.lists(), params] as const,
 
 	details: () => [...videoQueryKeys.all, 'detail'] as const,

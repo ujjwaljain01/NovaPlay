@@ -2,10 +2,10 @@ import { Link } from 'react-router-dom';
 import {
 	ArrowSquareOutIcon,
 	CheckCircleIcon,
-	SpinnerGapIcon,
 	WarningCircleIcon,
-} from '@phosphor-icons/react';
+} from '@/components/icons';
 
+import { LogoLoader } from '@/components/common/LogoLoader';
 import { Button } from '@/components/ui/button';
 import type { Video } from '@/types/video.types';
 import type { UploadStage } from '../../hooks/useVideoUpload';
@@ -13,6 +13,7 @@ import type { UploadStage } from '../../hooks/useVideoUpload';
 interface UploadStatusPanelProps {
 	stage: UploadStage;
 	progress: number;
+	fileSizeBytes: number;
 	errorMessage: string | null;
 	uploadedVideo: Video | null;
 	onCancel: () => void;
@@ -24,6 +25,7 @@ interface UploadStatusPanelProps {
 export function UploadStatusPanel({
 	stage,
 	progress,
+	fileSizeBytes,
 	errorMessage,
 	uploadedVideo,
 	onCancel,
@@ -33,20 +35,25 @@ export function UploadStatusPanel({
 }: UploadStatusPanelProps) {
 	if (stage === 'uploading' || stage === 'publishing') {
 		const isPublishing = stage === 'publishing';
+		const fileSizeLabel = `${(fileSizeBytes / (1024 * 1024)).toFixed(2)} MB`;
 		return (
-			<div className="space-y-3 rounded-xl border border-border bg-muted/40 p-4">
+			<div className="space-y-3 rounded-[4px] border border-border bg-muted/40 p-4">
 				<div className="flex items-center justify-between gap-2 text-sm">
 					<div className="flex items-center gap-2 font-medium text-foreground">
-						<SpinnerGapIcon size={18} className="animate-spin text-primary" />
+						{isPublishing ? <CheckCircleIcon size={16} className="text-success" /> : <LogoLoader size="xs" inline />}
 						<span>
 							{isPublishing
-								? 'Publishing video metadata...'
-								: 'Uploading media to storage...'}
+								? 'Processing video details...'
+								: 'Uploading media...'}
 						</span>
 					</div>
-					<span className="font-mono text-xs font-semibold text-primary">
+					<span className="tabular-numerics text-xs font-semibold text-foreground">
 						{progress}%
 					</span>
+				</div>
+				<div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
+					<span>File size</span>
+					<span className="tabular-numerics">{fileSizeLabel}</span>
 				</div>
 
 				<div
@@ -54,12 +61,17 @@ export function UploadStatusPanel({
 					aria-valuenow={progress}
 					aria-valuemin={0}
 					aria-valuemax={100}
-					className="h-2 w-full overflow-hidden rounded-full bg-muted"
+					className="h-2 w-full overflow-hidden rounded-[3px] bg-muted"
 				>
 					<div
-						className="h-full rounded-full bg-primary transition-all duration-200"
+						className="h-full rounded-[3px] bg-foreground transition-all duration-200"
 						style={{ width: `${progress}%` }}
 					/>
+				</div>
+				<div className="grid grid-cols-3 gap-2 text-[11px] font-medium">
+					<span className={stage === 'uploading' ? 'text-foreground' : 'text-success'}>Uploading</span>
+					<span className={isPublishing ? 'text-foreground' : 'text-muted-foreground'}>Processing</span>
+					<span className="text-muted-foreground">Ready</span>
 				</div>
 
 				{!isPublishing && (
@@ -83,7 +95,7 @@ export function UploadStatusPanel({
 		return (
 			<div
 				role="alert"
-				className="flex flex-col gap-3 rounded-xl border border-destructive/40 bg-destructive/10 p-4 text-sm sm:flex-row sm:items-center sm:justify-between"
+				className="flex flex-col gap-3 rounded-[4px] border border-destructive/40 bg-destructive/10 p-4 text-sm sm:flex-row sm:items-center sm:justify-between"
 			>
 				<div className="flex items-start gap-2.5 text-destructive">
 					<WarningCircleIcon size={18} className="mt-0.5 shrink-0" />
@@ -94,7 +106,7 @@ export function UploadStatusPanel({
 					variant="outline"
 					size="sm"
 					onClick={onRetry}
-					className="shrink-0 rounded-lg border-destructive/40 text-destructive hover:bg-destructive/10"
+					className="shrink-0 rounded-[3px] border-destructive/40 text-destructive hover:bg-destructive/10"
 				>
 					Retry
 				</Button>
@@ -104,7 +116,7 @@ export function UploadStatusPanel({
 
 	if (stage === 'success' && uploadedVideo) {
 		return (
-			<div className="space-y-4 rounded-xl border border-success/40 bg-success/10 p-5 text-center">
+			<div className="space-y-4 rounded-[4px] border border-success/40 bg-success/10 p-5 text-center">
 				<CheckCircleIcon size={36} className="mx-auto text-success" />
 				<div className="space-y-1">
 					<h3 className="text-base font-semibold text-foreground">
@@ -114,11 +126,22 @@ export function UploadStatusPanel({
 						&ldquo;{uploadedVideo.title}&rdquo; is ready.
 					</p>
 				</div>
+				<div className="space-y-2 rounded-[3px] border border-success/30 bg-[var(--card)]/50 p-3 text-left">
+					<div className="grid grid-cols-3 gap-2 text-[11px] font-semibold">
+						<span className="text-success">Uploading</span>
+						<span className="text-success">Processing</span>
+						<span className="text-foreground">Ready</span>
+					</div>
+					<div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
+						<span className="tabular-numerics">{(fileSizeBytes / (1024 * 1024)).toFixed(2)} MB · 100%</span>
+						<span>Media upload complete</span>
+					</div>
+				</div>
 				<div className="flex flex-wrap items-center justify-center gap-2.5">
 					<Link
 						to={`/watch/${uploadedVideo._id}`}
 						onClick={onResetAndClose}
-						className="inline-flex h-9 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+						className="primary-action inline-flex h-9 items-center justify-center gap-2 rounded-[3px] bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
 					>
 						<span>Watch Video</span>
 						<ArrowSquareOutIcon size={16} />
@@ -127,7 +150,7 @@ export function UploadStatusPanel({
 						type="button"
 						variant="outline"
 						onClick={onUploadAnother}
-						className="rounded-xl"
+						className="rounded-[3px]"
 					>
 						Upload Another
 					</Button>
