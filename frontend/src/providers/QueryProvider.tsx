@@ -24,9 +24,7 @@ const queryClient = new QueryClient({
 	},
 });
 
-interface QueryProviderProps extends PropsWithChildren {}
-
-export function QueryProvider({ children }: QueryProviderProps) {
+export function QueryProvider({ children }: PropsWithChildren) {
 	return (
 		<QueryClientProvider client={queryClient}>
 			{children}

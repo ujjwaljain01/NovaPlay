@@ -41,11 +41,13 @@ export const ROUTES = {
 
 	SETTINGS: '/settings',
 
+	MANAGE_ACCOUNT: '/manage-account',
+
 	HELP: '/help',
 
 	STUDIO: '/studio',
 
-	STUDIO_VIDEOS: '/studio/videos',
+	STUDIO_VIDEO_EDIT: '/studio/:videoId/edit',
 
 	SEARCH: '/search',
 

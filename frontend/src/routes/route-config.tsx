@@ -189,9 +189,16 @@ export const routes: RouteObject[] = [
                         },
                     },
                     {
-                        path: ROUTES.STUDIO_VIDEOS,
+                        path: ROUTES.STUDIO_VIDEO_EDIT,
                         lazy: async () => {
-                            const module = await import('@/pages/StudioPage');
+                            const module = await import('@/pages/StudioVideoEditPage');
+                            return { Component: module.default };
+                        },
+                    },
+                    {
+                        path: ROUTES.MANAGE_ACCOUNT,
+                        lazy: async () => {
+                            const module = await import('@/pages/ManageAccountPage');
                             return { Component: module.default };
                         },
                     },

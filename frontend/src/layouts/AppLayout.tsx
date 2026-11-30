@@ -1,5 +1,7 @@
-import { useState } from 'react';
-import { Outlet } from 'react-router-dom';
+import { Suspense, useEffect, useState } from 'react';
+import { Outlet, useLocation } from 'react-router-dom';
+import { Toaster } from 'sonner';
+import { LogoLoader } from '@/components/common/LogoLoader';
 import { Navbar } from '@/components/navigation/navbar';
 import { ProfileCompletionBanner } from '@/components/navigation/ProfileCompletionBanner';
 import { Sidebar } from '@/components/navigation/sidebar';
@@ -7,16 +9,34 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import { useAuthStore } from '@/features/auth/auth.store';
 import { FeedbackModal } from '@/features/feedback';
 import { useIsMobile } from '@/hooks/useIsMobile';
+import { useIsWatchPage } from '@/hooks/useIsWatchPage';
 import { useSidebarShortcut } from '@/hooks/useSidebarShortcut';
 import { shouldShowProfileCompletionBanner } from '@/lib/media-fallback';
-import { useSidebarCollapsed } from '@/store/sidebar.selector';
+import {
+	useCloseSidebar,
+	useCloseWatchOverlay,
+	useSidebarCollapsed,
+	useWatchOverlayOpen,
+} from '@/store/sidebar.selector';
 
 export default function AppLayout() {
 	useSidebarShortcut();
+	const { pathname } = useLocation();
 	const isMobile = useIsMobile();
+	const isWatchPage = useIsWatchPage();
 	const collapsed = useSidebarCollapsed();
+	const watchOverlayOpen = useWatchOverlayOpen();
+	const closeMobileSidebar = useCloseSidebar();
+	const closeWatchOverlay = useCloseWatchOverlay();
 	const { user, isAuthenticated } = useAuthStore();
 	const [bannerDismissed, setBannerDismissed] = useState(false);
+
+	useEffect(() => {
+		if (isWatchPage) {
+			closeWatchOverlay();
+			closeMobileSidebar();
+		}
+	}, [isWatchPage, pathname, closeWatchOverlay, closeMobileSidebar]);
 
 	const showCompletionBanner = shouldShowProfileCompletionBanner({
 		isAuthenticated,
@@ -33,11 +53,15 @@ export default function AppLayout() {
 
 					<main
 						data-sidebar-state={
-							isMobile
-								? 'drawer'
-								: collapsed
-									? 'collapsed'
-									: 'expanded'
+							isWatchPage
+								? watchOverlayOpen
+									? 'overlay'
+									: 'hidden'
+								: isMobile
+									? 'drawer'
+									: collapsed
+										? 'collapsed'
+										: 'expanded'
 						}
 						className="min-w-0 flex-1 overflow-x-clip"
 					>
@@ -49,10 +73,19 @@ export default function AppLayout() {
 								onDismiss={() => setBannerDismissed(true)}
 							/>
 						)}
-						<Outlet />
+						<Suspense
+							fallback={<LogoLoader size="lg" placement="page" />}
+						>
+							<Outlet />
+						</Suspense>
 					</main>
 				</div>
 				<FeedbackModal />
+				<Toaster
+					position="bottom-right"
+					closeButton
+					toastOptions={{ className: 'toast-surface' }}
+				/>
 			</TooltipProvider>
 		</div>
 	);
