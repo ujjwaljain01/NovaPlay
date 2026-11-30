@@ -3,6 +3,7 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { isAxiosError } from 'axios';
 import { toast } from 'sonner';
 import { GoogleLogoIcon } from '@/components/icons';
 import { Play, Sparkles } from 'lucide-react';
@@ -40,14 +41,16 @@ export function LoginForm() {
 
 			toast.success('Welcome back!');
 
-			navigate(ROUTES.HOME, {
+			navigate(ROUTES.STUDIO, {
 				replace: true,
 			});
-		} catch (error: any) {
-			toast.error(
-				error?.response?.data?.message ??
-					'Login failed. Please try again.',
-			);
+		} catch (error: unknown) {
+			const message = isAxiosError<{ message?: string }>(error)
+				? error.response?.data?.message
+				: error instanceof Error
+					? error.message
+					: undefined;
+			toast.error(message ?? 'Login failed. Please try again.');
 		}
 	};
 

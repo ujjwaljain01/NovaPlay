@@ -21,8 +21,8 @@ export function WarningDotBadge({
 			title={title ?? label}
 			className={cn('relative inline-flex h-3 w-3 shrink-0', className)}
 		>
-			<span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--warning)] opacity-75" />
-			<span className="relative inline-flex h-3 w-3 rounded-full bg-[var(--warning)]" />
+			<span className="absolute inline-flex h-full w-full animate-ping rounded-[3px] bg-[var(--warning)] opacity-75" />
+			<span className="relative inline-flex h-3 w-3 rounded-[3px] bg-[var(--warning)]" />
 		</span>
 	);
 }

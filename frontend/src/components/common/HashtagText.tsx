@@ -29,7 +29,7 @@ export function HashtagText({ text }: HashtagTextProps) {
 				key={`${tokenStart}-${normalizedTag}`}
 				to={`/search?tag=${encodeURIComponent(normalizedTag)}`}
 				onClick={(e) => e.stopPropagation()}
-				className="font-medium text-primary transition-colors hover:underline"
+				className="font-medium text-foreground transition-colors hover:underline"
 			>
 				{fullToken}
 			</Link>,

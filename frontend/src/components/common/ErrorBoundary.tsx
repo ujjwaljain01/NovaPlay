@@ -1,5 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
-import { ArrowClockwiseIcon, WarningCircleIcon } from '@phosphor-icons/react';
+import { ArrowClockwiseIcon, WarningCircleIcon } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 
 interface ErrorBoundaryProps {
@@ -42,12 +42,12 @@ export class ErrorBoundary extends Component<
 	render() {
 		if (this.state.hasError) {
 			return (
-				<div className="flex flex-col items-center justify-center rounded-2xl border border-[var(--border)] bg-[var(--card)] px-6 py-16 text-center">
+				<div className="surface-hover flex flex-col items-center justify-center rounded-[4px] border border-[var(--border)] bg-[var(--card)] px-6 py-16 text-center">
 					<WarningCircleIcon
 						size={40}
 						className="mb-3 text-[var(--destructive)]"
 					/>
-					<h2 className="text-lg font-semibold text-[var(--foreground)]">
+					<h2 className="section-title text-[var(--foreground)]">
 						{this.props.fallbackTitle ?? 'Something went wrong'}
 					</h2>
 					<p className="mt-1 max-w-md text-sm text-[var(--muted-foreground)]">
@@ -59,7 +59,7 @@ export class ErrorBoundary extends Component<
 						variant="outline"
 						size="sm"
 						onClick={this.handleRetry}
-						className="mt-5 gap-2 rounded-full border-[var(--border)]"
+						className="mt-5 gap-2 rounded-[3px] border-[var(--border)]"
 					>
 						<ArrowClockwiseIcon size={16} />
 						<span>Try again</span>

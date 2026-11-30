@@ -19,12 +19,13 @@ export function EmptyState({
 	return (
 		<div
 			className={cn(
-				'flex flex-col items-center justify-center rounded-2xl border border-dashed border-[var(--border)] bg-[var(--card)]/50 px-6 py-14 text-center',
+				'flex flex-col items-center justify-center rounded-[4px] border border-dashed border-[var(--border)] bg-[var(--card)]/50 px-6 py-14 text-center',
+				action && 'surface-hover',
 				className,
 			)}
 		>
 			<div className="mb-3 text-[var(--muted-foreground)]">{icon}</div>
-			<h3 className="text-base font-semibold text-[var(--foreground)]">
+				<h3 className="section-title text-[var(--foreground)]">
 				{title}
 			</h3>
 			{description ? (
