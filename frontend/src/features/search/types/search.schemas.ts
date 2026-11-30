@@ -28,10 +28,17 @@ export const SearchTweetResultSchema = z.object({
 	contentType: z.literal('tweet'),
 	_id: z.string(),
 	content: z.string(),
+	hashtags: z.array(z.string()).optional().default([]),
+	likesCount: z.number().optional().default(0),
+	commentsCount: z.number().optional().default(0),
+	isLiked: z.boolean().optional().default(false),
 	createdAt: z.string(),
 	updatedAt: z.string().optional(),
 	owner: SearchOwnerSchema,
 });
+
+export type SearchVideoResult = z.infer<typeof SearchVideoResultSchema>;
+export type SearchTweetResult = z.infer<typeof SearchTweetResultSchema>;
 
 export const SearchChannelResultSchema = z.object({
 	contentType: z.literal('channel'),

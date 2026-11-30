@@ -1,39 +1,44 @@
 import { useSearchParams } from 'react-router-dom';
+import { CalendarBlankIcon, CaretDownIcon } from '@/components/icons';
+import { Button } from '@/components/ui/button';
+import {
+	DropdownMenu,
+	DropdownMenuContent,
+	DropdownMenuGroup,
+	DropdownMenuLabel,
+	DropdownMenuRadioGroup,
+	DropdownMenuRadioItem,
+	DropdownMenuSeparator,
+	DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
-import type { SearchDate, SearchType } from '../types/search.schemas';
-
-const TYPE_OPTIONS: Array<{ value: SearchType; label: string }> = [
-	{ value: 'all', label: 'All' },
-	{ value: 'video', label: 'Videos' },
-	{ value: 'channel', label: 'Channels' },
-	{ value: 'playlist', label: 'Playlists' },
-	{ value: 'tweets', label: 'Tweets' },
-];
-
-const DATE_OPTIONS: Array<{ value: SearchDate; label: string }> = [
-	{ value: 'anytime', label: 'Anytime' },
-	{ value: 'today', label: 'Today' },
-	{ value: 'week', label: 'This week' },
-	{ value: 'month', label: 'This month' },
-	{ value: 'year', label: 'This year' },
-];
+import type { SearchType } from '../types/search.schemas';
+import {
+	buildUpdatedSearchParams,
+	getSearchDateLabel,
+	normalizeSearchDate,
+	SEARCH_DATE_OPTIONS,
+	SEARCH_TYPE_OPTIONS,
+} from '../utils/search-filters.utils';
 
 export function SearchFilters() {
 	const [searchParams, setSearchParams] = useSearchParams();
 	const activeType = (searchParams.get('type') as SearchType) || 'all';
-	const activeDate = (searchParams.get('date') as SearchDate) || 'anytime';
+	const activeDate = normalizeSearchDate(searchParams.get('date'));
+	const activeDateLabel = getSearchDateLabel(activeDate);
 
 	const updateParam = (key: 'type' | 'date', value: string) => {
-		const next = new URLSearchParams(searchParams);
-		next.set(key, value);
-		next.delete('page');
-		setSearchParams(next);
+		setSearchParams(buildUpdatedSearchParams(searchParams, key, value));
 	};
 
 	return (
 		<div className="flex flex-col gap-3 border-b border-[var(--border)] pb-4 sm:flex-row sm:items-center sm:justify-between">
-			<div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter by content type">
-				{TYPE_OPTIONS.map((option) => {
+			<div
+				className="flex flex-wrap items-center gap-1.5"
+				role="group"
+				aria-label="Filter by content type"
+			>
+				{SEARCH_TYPE_OPTIONS.map((option) => {
 					const isActive = activeType === option.value;
 					return (
 						<button
@@ -41,7 +46,7 @@ export function SearchFilters() {
 							type="button"
 							onClick={() => updateParam('type', option.value)}
 							className={cn(
-								'rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors',
+								'rounded-[3px] px-3.5 py-1.5 text-xs font-medium transition-colors',
 								isActive
 									? 'bg-[var(--accent)] text-[var(--accent-foreground)]'
 									: 'bg-[var(--muted)]/60 text-[var(--muted-foreground)] hover:bg-[var(--muted)] hover:text-[var(--foreground)]',
@@ -53,26 +58,52 @@ export function SearchFilters() {
 				})}
 			</div>
 
-			<div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter by upload date">
-				{DATE_OPTIONS.map((option) => {
-					const isActive = activeDate === option.value;
-					return (
-						<button
-							key={option.value}
+			<DropdownMenu>
+				<DropdownMenuTrigger
+					render={
+						<Button
 							type="button"
-							onClick={() => updateParam('date', option.value)}
-							className={cn(
-								'rounded-full px-3 py-1.5 text-xs font-medium transition-colors',
-								isActive
-									? 'bg-[var(--accent)] text-[var(--accent-foreground)]'
-									: 'text-[var(--muted-foreground)] hover:bg-[var(--muted)] hover:text-[var(--foreground)]',
-							)}
-						>
-							{option.label}
-						</button>
-					);
-				})}
-			</div>
+							variant="outline"
+							size="sm"
+							aria-label={`Upload date: ${activeDateLabel}`}
+							className="w-fit gap-2 rounded-[3px] border-[var(--border)] bg-[var(--card)] px-3.5 text-xs font-medium text-[var(--foreground)] hover:bg-[var(--muted)]"
+						/>
+					}
+				>
+					<CalendarBlankIcon
+						size={15}
+						className="text-[var(--muted-foreground)]"
+					/>
+					<span>{activeDateLabel}</span>
+					<CaretDownIcon
+						size={13}
+						className="text-[var(--muted-foreground)]"
+					/>
+				</DropdownMenuTrigger>
+				<DropdownMenuContent
+					align="end"
+					className="w-44 rounded-[3px] border border-[var(--border)] bg-[var(--popover)] p-1 text-[var(--popover-foreground)] shadow-none"
+				>
+					<DropdownMenuGroup>
+						<DropdownMenuLabel>Upload date</DropdownMenuLabel>
+					</DropdownMenuGroup>
+					<DropdownMenuSeparator />
+					<DropdownMenuRadioGroup
+						value={activeDate}
+						onValueChange={(value) => updateParam('date', value)}
+					>
+						{SEARCH_DATE_OPTIONS.map((option) => (
+							<DropdownMenuRadioItem
+								key={option.value}
+								value={option.value}
+								className="cursor-pointer rounded-[3px] text-xs"
+							>
+								{option.label}
+							</DropdownMenuRadioItem>
+						))}
+					</DropdownMenuRadioGroup>
+				</DropdownMenuContent>
+			</DropdownMenu>
 		</div>
 	);
 }

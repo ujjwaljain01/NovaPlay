@@ -1,11 +1,12 @@
 import { Link } from 'react-router-dom';
-import { PlaylistIcon } from '@phosphor-icons/react';
-import { HashtagText } from '@/components/common/HashtagText';
+import { PlaylistIcon } from '@/components/icons';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { TweetCard } from '@/features/tweets/components/TweetCard';
 import { formatDuration } from '@/lib/format-duration';
 import { formatUploadTime } from '@/lib/format-upload-time';
 import { formatViews } from '@/lib/format-views';
 import { getAvatarSrc } from '@/lib/media-fallback';
+import { transformSearchTweetToTweet } from '../transformers/search-tweet.transformer';
 import type { SearchResult } from '../types/search.schemas';
 
 interface SearchResultCardProps {
@@ -15,43 +16,52 @@ interface SearchResultCardProps {
 export function SearchResultCard({ result }: SearchResultCardProps) {
 	if (result.contentType === 'video') {
 		return (
-			<article className="group flex flex-col gap-3 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-3 transition-colors hover:bg-[var(--video-card-hover)] sm:flex-row">
+			<article className="search-result-card surface-hover group flex flex-col gap-4 bg-card p-3 sm:flex-row">
 				<Link
 					to={`/watch/${result._id}`}
-					className="relative aspect-video w-full shrink-0 overflow-hidden rounded-xl bg-[var(--muted)] sm:w-64"
+					className="video-thumbnail relative aspect-video w-full shrink-0 overflow-hidden rounded-sm bg-muted sm:w-72 md:w-80"
 				>
 					<img
 						src={result.thumbnail}
 						alt={result.title}
-						className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+						className="h-full w-full object-cover"
 						loading="lazy"
 					/>
-					<span className="absolute bottom-1.5 right-1.5 rounded bg-[var(--background)]/85 px-1.5 py-0.5 text-[11px] font-semibold text-[var(--foreground)]">
+					<span className="video-duration absolute right-2 bottom-2 z-2 rounded-xs bg-black/85 px-1.5 py-0.5 text-[11px] font-semibold text-white">
 						{formatDuration(result.duration)}
 					</span>
 				</Link>
 
-				<div className="min-w-0 flex-1 space-y-1.5">
+				<div className="flex min-w-0 flex-1 flex-col justify-start space-y-2 py-0.5">
 					<Link
 						to={`/watch/${result._id}`}
-						className="line-clamp-2 text-base font-semibold text-[var(--foreground)] transition-colors group-hover:text-[var(--primary)]"
+						className="card-title text-foreground"
 					>
 						{result.title}
 					</Link>
-					<p className="text-xs text-[var(--muted-foreground)]">
-						{formatViews(result.views)} views • {formatUploadTime(result.createdAt)}
+
+					<p className="metadata-text tabular-numerics">
+						{formatViews(result.views)} views •{' '}
+						{formatUploadTime(result.createdAt)}
 					</p>
+
 					<Link
 						to={`/channel/${result.owner.username}`}
-						className="inline-flex items-center gap-2 pt-1 text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
+						className="metadata-text inline-flex w-fit items-center gap-2 py-0.5 font-medium transition-colors hover:text-foreground"
 					>
 						<Avatar className="h-6 w-6">
-							<AvatarImage src={getAvatarSrc(result.owner.avatar)} alt={result.owner.fullName} />
-							<AvatarFallback>{result.owner.fullName.slice(0, 2).toUpperCase()}</AvatarFallback>
+							<AvatarImage
+								src={getAvatarSrc(result.owner.avatar)}
+								alt={result.owner.fullName}
+							/>
+							<AvatarFallback>
+								{result.owner.fullName.slice(0, 2).toUpperCase()}
+							</AvatarFallback>
 						</Avatar>
-						<span>{result.owner.fullName}</span>
+						<span className="truncate">{result.owner.fullName}</span>
 					</Link>
-					<p className="line-clamp-2 text-xs text-[var(--muted-foreground)]">
+
+					<p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground sm:text-sm">
 						{result.description}
 					</p>
 				</div>
@@ -63,21 +73,26 @@ export function SearchResultCard({ result }: SearchResultCardProps) {
 		return (
 			<Link
 				to={`/channel/${result.username}`}
-				className="flex items-center gap-4 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 transition-colors hover:bg-[var(--video-card-hover)]"
+				className="search-result-card surface-hover flex items-center gap-4 bg-card p-4"
 			>
-				<Avatar className="h-14 w-14 shrink-0 ring-1 ring-[var(--border)]">
-					<AvatarImage src={getAvatarSrc(result.avatar)} alt={result.fullName} />
-					<AvatarFallback>{result.fullName.slice(0, 2).toUpperCase()}</AvatarFallback>
+				<Avatar className="h-14 w-14 shrink-0 ring-1 ring-border">
+					<AvatarImage
+						src={getAvatarSrc(result.avatar)}
+						alt={result.fullName}
+					/>
+					<AvatarFallback>
+						{result.fullName.slice(0, 2).toUpperCase()}
+					</AvatarFallback>
 				</Avatar>
 				<div className="min-w-0 flex-1">
-					<h3 className="truncate text-base font-semibold text-[var(--foreground)]">
+					<h3 className="card-title text-foreground">
 						{result.fullName}
 					</h3>
-					<p className="truncate text-sm text-[var(--muted-foreground)]">
+					<p className="metadata-text truncate">
 						@{result.username}
 					</p>
 				</div>
-				<span className="rounded-full bg-[var(--muted)] px-3 py-1 text-xs font-medium text-[var(--muted-foreground)]">
+				<span className="rounded-[3px] bg-muted px-3 py-1 text-xs font-medium text-muted-foreground">
 					Channel
 				</span>
 			</Link>
@@ -88,19 +103,19 @@ export function SearchResultCard({ result }: SearchResultCardProps) {
 		return (
 			<Link
 				to={`/playlists/${result._id}`}
-				className="flex items-center gap-4 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 transition-colors hover:bg-[var(--video-card-hover)]"
+				className="search-result-card surface-hover flex items-center gap-4 bg-card p-4"
 			>
-				<div className="flex h-16 w-24 shrink-0 items-center justify-center rounded-xl bg-[var(--muted)] text-[var(--muted-foreground)]">
+				<div className="flex h-16 w-24 shrink-0 items-center justify-center rounded-[3px] bg-muted text-muted-foreground">
 					<PlaylistIcon size={28} />
 				</div>
 				<div className="min-w-0 flex-1 space-y-1">
-					<h3 className="truncate text-base font-semibold text-[var(--foreground)]">
+					<h3 className="card-title text-foreground">
 						{result.name}
 					</h3>
-					<p className="line-clamp-1 text-xs text-[var(--muted-foreground)]">
+					<p className="metadata-text line-clamp-1">
 						{result.description}
 					</p>
-					<p className="text-xs text-[var(--muted-foreground)]">
+					<p className="metadata-text">
 						By {result.owner.fullName}
 					</p>
 				</div>
@@ -108,33 +123,5 @@ export function SearchResultCard({ result }: SearchResultCardProps) {
 		);
 	}
 
-	return (
-		<article className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4">
-			<div className="flex items-center gap-2.5">
-				<Link to={`/channel/${result.owner.username}`}>
-					<Avatar className="h-8 w-8">
-						<AvatarImage src={getAvatarSrc(result.owner.avatar)} alt={result.owner.fullName} />
-						<AvatarFallback>{result.owner.fullName.slice(0, 2).toUpperCase()}</AvatarFallback>
-					</Avatar>
-				</Link>
-				<div className="min-w-0">
-					<Link
-						to={`/channel/${result.owner.username}`}
-						className="text-sm font-semibold text-[var(--foreground)] hover:text-[var(--primary)]"
-					>
-						{result.owner.fullName}
-					</Link>
-					<p className="text-xs text-[var(--muted-foreground)]">
-						@{result.owner.username} • {formatUploadTime(result.createdAt)}
-					</p>
-				</div>
-			</div>
-			<Link
-				to={`/tweets/${result._id}`}
-				className="mt-2.5 block whitespace-pre-line text-sm text-[var(--foreground)] hover:text-[var(--foreground)]"
-			>
-				<HashtagText text={result.content} />
-			</Link>
-		</article>
-	);
+	return <TweetCard tweet={transformSearchTweetToTweet(result)} />;
 }
