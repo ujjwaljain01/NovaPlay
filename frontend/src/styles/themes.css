@@ -9,46 +9,46 @@
 /* ==========================================================================
    THEME 1: LIGHT (Caramellatte)
 ========================================================================== */
-:root, [data-theme="light"] {
+[data-theme="light"] {
     color-scheme: light;
 
     /* Core */
-    --background: oklch(98.5% 0.008 75);
-    --foreground: oklch(27% 0.02 35);
+    --background: #FAFAFB;
+    --foreground: #17191D;
 
     /* Surfaces */
-    --card: oklch(100% 0 0);
+    --card: #FFFFFF;
     --card-foreground: var(--foreground);
-    --popover: oklch(100% 0 0);
+    --popover: #FFFFFF;
     --popover-foreground: var(--foreground);
 
     /* Brand */
     --primary: oklch(43% 0.12 42);
     --primary-foreground: oklch(99% 0 0);
-    --secondary: oklch(93% 0.02 75);
+    --secondary: #F1F2F4;
     --secondary-foreground: var(--foreground);
-    --accent: oklch(91% 0.03 78);
+    --accent: #F1F2F4;
     --accent-foreground: var(--foreground);
 
     /* Muted */
-    --muted: oklch(95% 0.015 75);
-    --muted-foreground: oklch(52% 0.02 45);
+    --muted: #F1F2F4;
+    --muted-foreground: #626872;
 
     /* Borders */
-    --border: oklch(88% 0.015 75);
-    --input: oklch(88% 0.015 75);
-    --ring: var(--primary);
+    --border: rgba(0, 0, 0, 0.09);
+    --input: rgba(0, 0, 0, 0.09);
+    --ring: #626872;
 
     /* Radius */
-    --radius: 0.85rem;
+    --radius: 3px;
 
     /* Sidebar */
-    --sidebar: oklch(97.5% 0.008 75);
+    --sidebar: #FFFFFF;
     --sidebar-foreground: var(--foreground);
     --sidebar-border: var(--border);
-    --sidebar-hover: oklch(93% 0.02 75);
-    --sidebar-active: oklch(89% 0.03 75);
-    --sidebar-accent: oklch(91% 0.03 78);
+    --sidebar-hover: #F1F2F4;
+    --sidebar-active: #F1F2F4;
+    --sidebar-accent: #F1F2F4;
     --sidebar-accent-foreground: var(--foreground);
 
     /* Navbar */
@@ -56,11 +56,13 @@
     --navbar-border: var(--border);
 
     /* Video Cards */
-    --video-card: oklch(100% 0 0);
-    --video-card-hover: oklch(97% 0.01 75);
+    --video-card: transparent;
+    --video-card-hover: #F1F2F4;
+    --surface-hover: #F1F2F4;
+    --thumbnail-scrim: linear-gradient(to top, rgba(0, 0, 0, 0.82), transparent);
 
     /* Skeleton */
-    --skeleton: oklch(91% 0.02 75);
+    --skeleton: #E9EAED;
 
     /* Scrollbar */
     --scrollbar: oklch(96% 0.01 75);
@@ -90,59 +92,62 @@
 /* ==========================================================================
    THEME 2: DARK (DaisyUI Black / YouTube)
 ========================================================================== */
-.dark, [data-theme="dark"] {
+[data-theme="dark"] {
     color-scheme: dark;
 
     /* Core */
-    --background: #0f0f0f;
-    --foreground: #f1f1f1;
+    --background: #0B0D10;
+    --foreground: #F4F5F7;
 
     /* Surfaces */
-    --card: #181818;
-    --card-foreground: #f1f1f1;
-    --popover: #202020;
-    --popover-foreground: #f1f1f1;
+    --card: #13161C;
+    --card-foreground: #F4F5F7;
+    --popover: #1B1F27;
+    --popover-foreground: #F4F5F7;
 
     /* Brand */
-    --primary: #ffffff;
-    --primary-foreground: #0f0f0f;
-    --secondary: #272727;	
-    --secondary-foreground: #f1f1f1;
-    --accent: #272727;
-    --accent-foreground: #ffffff;
+    --primary: oklch(43% 0.12 42);
+    --primary-foreground: #FFFFFF;
+    --secondary: #1B1F27;
+    --secondary-foreground: #F4F5F7;
+    --accent: #1B1F27;
+    --accent-foreground: #F4F5F7;
 
     /* Muted */
-    --muted: #272727;
-    --muted-foreground: #aaaaaa;
+    --muted: #13161C;
+    --muted-foreground: #AEB4BE;
 
     /* Borders */
-    --border: #303030;
-    --input: #303030;
-    --ring: #ffffff;
+    --border: rgba(255, 255, 255, 0.09);
+    --input: rgba(255, 255, 255, 0.09);
+    --ring: #AEB4BE;
+    --radius: 3px;
 
     /* Sidebar */
-    --sidebar: #111111;
-    --sidebar-foreground: #f1f1f1;
-    --sidebar-border: #303030;
-    --sidebar-hover: #272727;
-    --sidebar-active: #3b3b3b;
-    --sidebar-accent: #272727;
-    --sidebar-accent-foreground: #ffffff;
+    --sidebar: #13161C;
+    --sidebar-foreground: #F4F5F7;
+    --sidebar-border: rgba(255, 255, 255, 0.09);
+    --sidebar-hover: #1B1F27;
+    --sidebar-active: #1B1F27;
+    --sidebar-accent: #1B1F27;
+    --sidebar-accent-foreground: #F4F5F7;
 
     /* Navbar */
-    --navbar: #0f0f0f;
-    --navbar-border: #303030;
+    --navbar: #0B0D10;
+    --navbar-border: rgba(255, 255, 255, 0.09);
 
     /* Video Cards */
-    --video-card: #181818;
-    --video-card-hover: #232323;
+    --video-card: transparent;
+    --video-card-hover: #1B1F27;
+    --surface-hover: #1B1F27;
+    --thumbnail-scrim: linear-gradient(to top, rgba(0, 0, 0, 0.82), transparent);
 
     /* Skeleton */
-    --skeleton: #2b2b2b;
+    --skeleton: #1B1F27;
 
     /* Scrollbar */
-    --scrollbar: #202020;
-    --scrollbar-thumb: #555555;
+    --scrollbar: #13161C;
+    --scrollbar-thumb: #404650;
 
     /* Semantic Colors */
     --success: #22c55e;
@@ -168,59 +173,62 @@
 /* ==========================================================================
    THEME 3: NIGHT (DaisyUI Night)
 ========================================================================== */
-.night, [data-theme="night"] {
+[data-theme="night"] {
     color-scheme: dark;
 
     /* Core (base-100 & slate-50) */
-    --background: #0f172a;
-    --foreground: #f8fafc;
+    --background: #0B0D10;
+    --foreground: #F4F5F7;
 
     /* Surfaces (neutral / base-200) */
-    --card: #1e293b;
-    --card-foreground: #f8fafc;
-    --popover: #1e293b;
-    --popover-foreground: #f8fafc;
+    --card: #13161C;
+    --card-foreground: #F4F5F7;
+    --popover: #1B1F27;
+    --popover-foreground: #F4F5F7;
 
     /* Brand */
-    --primary: #38bdf8;
-    --primary-foreground: #0f172a;
-    --secondary: #818cf8;
-    --secondary-foreground: #0f172a;
-    --accent: #f471b5;
-    --accent-foreground: #0f172a;
+    --primary: oklch(43% 0.12 42);
+    --primary-foreground: #FFFFFF;
+    --secondary: #1B1F27;
+    --secondary-foreground: #F4F5F7;
+    --accent: #1B1F27;
+    --accent-foreground: #F4F5F7;
 
     /* Muted */
-    --muted: #334155;
-    --muted-foreground: #94a3b8;
+    --muted: #13161C;
+    --muted-foreground: #AEB4BE;
 
     /* Borders */
-    --border: #334155;
-    --input: #334155;
-    --ring: #38bdf8;
+    --border: rgba(255, 255, 255, 0.09);
+    --input: rgba(255, 255, 255, 0.09);
+    --ring: #AEB4BE;
+    --radius: 3px;
 
     /* Sidebar */
-    --sidebar: #0f172a;
-    --sidebar-foreground: #f8fafc;
-    --sidebar-border: #334155;
-    --sidebar-hover: #1e293b;
-    --sidebar-active: #334155;
-    --sidebar-accent: #818cf8;
-    --sidebar-accent-foreground: #0f172a;
+    --sidebar: #13161C;
+    --sidebar-foreground: #F4F5F7;
+    --sidebar-border: rgba(255, 255, 255, 0.09);
+    --sidebar-hover: #1B1F27;
+    --sidebar-active: #1B1F27;
+    --sidebar-accent: #1B1F27;
+    --sidebar-accent-foreground: #F4F5F7;
 
     /* Navbar */
-    --navbar: #0f172a;
-    --navbar-border: #334155;
+    --navbar: #0B0D10;
+    --navbar-border: rgba(255, 255, 255, 0.09);
 
     /* Video Cards */
-    --video-card: #1e293b;
-    --video-card-hover: #334155;
+    --video-card: transparent;
+    --video-card-hover: #1B1F27;
+    --surface-hover: #1B1F27;
+    --thumbnail-scrim: linear-gradient(to top, rgba(0, 0, 0, 0.82), transparent);
 
     /* Skeleton */
-    --skeleton: #334155;
+    --skeleton: #1B1F27;
 
     /* Scrollbar */
-    --scrollbar: #1e293b;
-    --scrollbar-thumb: #475569;
+    --scrollbar: #13161C;
+    --scrollbar-thumb: #404650;
 
     /* Semantic Colors */
     --success: #2dd4bf;

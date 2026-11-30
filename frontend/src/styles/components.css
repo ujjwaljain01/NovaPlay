@@ -4,7 +4,7 @@
   ========================================================== */
 
 	.icon-button {
-		@apply inline-flex items-center justify-center rounded-full transition-all duration-200;
+		@apply inline-flex items-center justify-center rounded-[3px] transition-colors duration-200;
 	}
 
 	.icon-button:hover {
@@ -12,7 +12,7 @@
 	}
 
 	.icon-button:active {
-		transform: scale(0.96);
+		transform: scale(0.98);
 	}
 
 	.icon-button-sm {
@@ -42,7 +42,7 @@
   ========================================================== */
 
 	.sidebar-item {
-		@apply flex h-10 items-center gap-6 rounded-xl px-3 text-sm font-medium transition-all duration-200;
+		@apply flex h-10 items-center gap-6 rounded-[3px] px-3 text-sm font-medium transition-all duration-200;
 		color: var(--sidebar-foreground);
 	}
 
@@ -65,20 +65,44 @@
   ========================================================== */
 
 	.video-card {
-		@apply rounded-xl transition-all duration-200;
-		background: var(--video-card);
+		@apply transition-colors duration-200;
+		background: transparent;
+		border: 0;
 	}
 
 	.video-card:hover {
 		background: var(--video-card-hover);
 	}
 
+	.video-card-home-outline {
+		outline: 1px solid transparent;
+		outline-offset: 4px;
+		transition:
+			background-color 200ms cubic-bezier(0.22, 1, 0.36, 1),
+			outline-color 200ms cubic-bezier(0.22, 1, 0.36, 1);
+	}
+
+	.video-card-home-outline:hover {
+		outline-color: color-mix(in srgb, var(--border), var(--foreground) 18%);
+	}
+
 	.video-thumbnail {
-		@apply relative overflow-hidden rounded-xl;
+		@apply relative isolate aspect-video overflow-hidden rounded-sm;
+		background: var(--muted);
+	}
+
+	.video-thumbnail::after {
+		position: absolute;
+		z-index: 1;
+		inset: auto 0 0;
+		height: 42%;
+		background: var(--thumbnail-scrim);
+		content: '';
+		pointer-events: none;
 	}
 
 	.video-duration {
-		@apply absolute bottom-2 right-2 rounded px-1.5 py-0.5 text-xs font-medium;
+		@apply absolute right-2 bottom-2 z-2 rounded-xs px-1.5 py-0.5 text-xs font-medium;
 		background: rgb(0 0 0 / 0.8);
 		color: white;
 	}
@@ -89,8 +113,8 @@
 
 	.avatar-ring {
 		@apply ring-2 ring-offset-2;
-		ring-color: var(--primary);
-		ring-offset-color: var(--background);
+		--tw-ring-color: var(--border);
+		--tw-ring-offset-color: var(--background);
 	}
 
 	/* ==========================================================
@@ -98,7 +122,7 @@
   ========================================================== */
 
 	.chip {
-		@apply inline-flex items-center rounded-lg px-3 py-1 text-sm font-medium transition-colors duration-200;
+		@apply inline-flex items-center rounded-[3px] px-3 py-1 text-sm font-medium transition-colors duration-200;
 		background: var(--secondary);
 		color: var(--secondary-foreground);
 	}
@@ -117,11 +141,23 @@
   ========================================================== */
 
 	.page-title {
-		@apply text-2xl font-bold tracking-tight;
+		@apply text-[21px] leading-snug font-semibold tracking-[-0.02em];
 	}
 
 	.section-title {
-		@apply text-lg font-semibold;
+		@apply text-[17px] font-semibold tracking-[-0.01em];
+	}
+
+	.card-title {
+		@apply line-clamp-2 text-[15px] leading-snug font-medium;
+	}
+
+	.metadata-text {
+		@apply text-[13px] leading-snug text-muted-foreground;
+	}
+
+	.timestamp-text {
+		@apply text-[11px] leading-tight tracking-[-0.01em] text-muted-foreground;
 	}
 
 	.section-subtitle {
@@ -133,17 +169,19 @@
   ========================================================== */
 
 	.surface {
-		@apply rounded-xl border;
+		@apply rounded-sm border;
 		background: var(--card);
 		border-color: var(--border);
 	}
 
 	.surface-hover {
 		@apply transition-colors duration-200;
+		transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 	}
 
 	.surface-hover:hover {
-		background: var(--accent);
+		background: var(--video-card-hover);
+		border-color: color-mix(in srgb, var(--border), var(--foreground) 18%);
 	}
 
 	/* ==========================================================
@@ -151,7 +189,7 @@
   ========================================================== */
 
 	.search-input {
-		@apply h-10 rounded-full border px-4 outline-none transition-all;
+		@apply h-10 rounded-[3px] border px-4 outline-none transition-all;
 		background: var(--background);
 		border-color: var(--border);
 	}
@@ -174,13 +212,13 @@
   ========================================================== */
 
 	.badge-live {
-		@apply rounded-md px-2 py-0.5 text-xs font-semibold;
+		@apply rounded-xs px-2 py-0.5 text-xs font-semibold;
 		background: var(--live-red);
 		color: white;
 	}
 
 	.badge-premium {
-		@apply rounded-md px-2 py-0.5 text-xs font-semibold;
+		@apply rounded-xs px-2 py-0.5 text-xs font-semibold;
 		background: var(--premium-gold);
 		color: black;
 	}
@@ -210,8 +248,121 @@
   ========================================================== */
 
 	.dialog-surface {
-		@apply rounded-2xl border shadow-xl;
+		@apply rounded-sm border shadow-none;
 		background: var(--card);
 		border-color: var(--border);
 	}
+
+	/* ==========================================================
+     VIDEO PLAYER CONTROLS (Keep awake while paused)
+  ========================================================== */
+
+	[data-media-player][data-paused] .vds-video-layout .vds-controls,
+	[data-media-player]:not([data-started]) .vds-video-layout .vds-controls {
+		opacity: 1 !important;
+		pointer-events: auto !important;
+	}
+
+	.primary-action:active {
+		transform: scale(0.98);
+	}
+
+	@keyframes icon-stroke-draw {
+		from {
+			stroke-dasharray: 100;
+			stroke-dashoffset: 100;
+		}
+		to {
+			stroke-dasharray: 100;
+			stroke-dashoffset: 0;
+		}
+	}
+
+	[data-icon-draw-trigger]:is(:hover, :focus-visible, :active)
+		svg[data-icon-draw]
+		:is(path, circle, rect, line, polyline, polygon) {
+		animation: icon-stroke-draw 2s cubic-bezier(0.22, 1, 0.36, 1) 1;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.surface-hover,
+		.video-card-home-outline,
+		.primary-action {
+			transition-duration: 0.01ms !important;
+		}
+
+		.primary-action:active {
+			transform: none;
+		}
+
+		svg[data-icon-draw]
+			:is(path, circle, rect, line, polyline, polygon) {
+			animation: none !important;
+			stroke-dasharray: none !important;
+			stroke-dashoffset: 0 !important;
+		}
+	}
+
+	.microblog-card,
+	.creator-kpi-card,
+	.upload-dropzone,
+	.modal-surface,
+	.toast-surface,
+	.playlist-card,
+	.search-result-card {
+		border-radius: 4px;
+		border: 1px solid var(--border);
+	}
+
+	.duration-badge,
+	.live-badge,
+	.stat-delta,
+	.shortcut-keycap,
+	.table-row-highlight {
+		border-radius: 2px;
+	}
+
+	.table-row-highlight:hover td:first-child {
+		border-top-left-radius: 2px;
+		border-bottom-left-radius: 2px;
+	}
+
+	.table-row-highlight:hover td:last-child {
+		border-top-right-radius: 2px;
+		border-bottom-right-radius: 2px;
+	}
+
+	.control-surface,
+	.search-bar,
+	.hashtag-chip,
+	.action-cluster,
+	.sidebar-item,
+	.dropdown-surface {
+		border-radius: 3px;
+	}
+
+	.avatar,
+	[data-slot='avatar'],
+	[data-slot='avatar-image'],
+	[data-slot='avatar-fallback'] {
+		border-radius: 9999px;
+	}
+
+	[data-media-player],
+	.vds-player {
+		--video-border-radius: 0px;
+		--media-border-radius: 0px;
+		--media-button-border-radius: 3px;
+		--media-menu-border-radius: 4px;
+		--media-slider-track-border-radius: 1px;
+		--video-brand: var(--primary);
+		--media-brand: var(--primary);
+		border-radius: 0px !important;
+	}
+}
+
+[data-slot='avatar'],
+[data-slot='avatar-image'],
+[data-slot='avatar-fallback'] {
+	border-radius: 9999px !important;
 }
