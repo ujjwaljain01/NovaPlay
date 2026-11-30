@@ -8,7 +8,7 @@ export const useCurrentUser = () =>
 	useQuery({
 		queryKey: authQueryKeys.currentUser(),
 		
-		queryFn: getCurrentUser,
+		queryFn: ({ signal }) => getCurrentUser(signal),
 
 		retry: false,
 

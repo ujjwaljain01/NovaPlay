@@ -8,10 +8,12 @@ export const API = {
 	},
 
 	users: {
+		changePassword: '/users/change-password',
 		getUploadUrl: '/users/get-upload-url',
 		uploadFallback: '/users/upload-fallback',
 		updateAvatar: '/users/avatar',
 		updateCoverImage: '/users/coverImage',
+		preferences: '/users/preferences',
 	},
 
 	videos: {

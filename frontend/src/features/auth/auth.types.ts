@@ -9,6 +9,10 @@ export interface ApiResponse<T> {
 	data: T;
 }
 
+export interface AuthUserPreferences {
+	autoplay?: boolean;
+}
+
 export interface AuthUser {
 	_id: string;
 	fullName: string;
@@ -16,6 +20,7 @@ export interface AuthUser {
 	email: string;
 	avatar: string;
 	coverImage?: string;
+	preferences?: AuthUserPreferences;
 }
 
 export interface LoginCredentials {

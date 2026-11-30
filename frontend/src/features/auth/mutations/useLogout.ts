@@ -3,7 +3,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { logoutUser } from '../auth.api';
-import { authQueryKeys } from '../auth.query-keys';
+import { performSignOutCleanup } from '../auth-session-cleanup';
 import { useAuthStore } from '../auth.store';
 
 export function useLogout() {
@@ -12,11 +12,11 @@ export function useLogout() {
 	return useMutation({
 		mutationFn: logoutUser,
 
-		onSuccess: () => {
-			useAuthStore.getState().logout();
-			queryClient.removeQueries({ queryKey: authQueryKeys.all });
-			queryClient.invalidateQueries({ queryKey: ['videos'] });
-			queryClient.invalidateQueries({ queryKey: ['tweets'] });
+		onSettled: async () => {
+			await performSignOutCleanup({
+				clearAuthStore: () => useAuthStore.getState().logout(),
+				queryClient,
+			});
 		},
 	});
 }

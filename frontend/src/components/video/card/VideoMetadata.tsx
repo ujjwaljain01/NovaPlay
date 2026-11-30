@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { CheckCircleIcon } from '@phosphor-icons/react';
+import { CheckCircleIcon } from '@/components/icons';
 
 import { formatViews } from '@/lib/format-views';
 import { formatUploadTime } from '@/lib/format-upload-time';
@@ -46,7 +46,7 @@ export function VideoMetadata({
 					)}
 				</div>
 
-				<p className="mt-0.5 text-xs text-muted-foreground">
+				<p className="tabular-numerics mt-0.5 text-[13px] text-muted-foreground">
 					{formatViews(views)} • {formatUploadTime(createdAt)}
 				</p>
 			</div>

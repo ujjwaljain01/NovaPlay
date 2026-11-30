@@ -42,16 +42,26 @@ export async function registerUser(payload: RegisterCredentials) {
 }
 
 export async function logoutUser() {
-	await apiClient.post('/users/logout');
+	await apiClient.post(API.auth.logout);
 }
 
 export async function refreshAccessToken() {
-	await apiClient.post('/users/refresh-token');
+	await apiClient.post(API.auth.refresh);
 }
 
-export async function getCurrentUser() {
+export async function getCurrentUser(signal?: AbortSignal) {
 	const { data } = await apiClient.get<ApiResponse<AuthUser>>(
-		'/users/current-user',
+		API.auth.currentUser,
+		{ signal },
+	);
+
+	return data.data;
+}
+
+export async function updateUserPreferences(payload: { autoplay: boolean }) {
+	const { data } = await apiClient.patch<ApiResponse<{ autoplay: boolean }>>(
+		API.users.preferences,
+		payload,
 	);
 
 	return data.data;
@@ -62,9 +72,23 @@ export interface UpdateAccountPayload {
 	email: string;
 }
 
+export interface ChangePasswordPayload {
+	oldPassword: string;
+	newPassword: string;
+}
+
 export async function updateAccount(payload: UpdateAccountPayload) {
 	const { data } = await apiClient.patch<ApiResponse<AuthUser>>(
 		'/users/update-account',
+		payload,
+	);
+
+	return data.data;
+}
+
+export async function changeCurrentPassword(payload: ChangePasswordPayload) {
+	const { data } = await apiClient.post<ApiResponse<unknown>>(
+		API.users.changePassword,
 		payload,
 	);
 

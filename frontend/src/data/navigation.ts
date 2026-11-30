@@ -18,7 +18,7 @@ import {
 	PlayIcon,
 	ClockIcon,
 	PlusCircleIcon,
-} from '@phosphor-icons/react';
+} from '@/components/icons';
 
 import { ROUTES } from '@/routes/route-paths';
 import type { NavigationItem, NavigationSection } from '@/types/navigation.types';
@@ -118,7 +118,7 @@ export function buildNavigationSections({
 				{
 					id: 'yourVideos',
 					label: 'Your Videos',
-					href: '/studio/videos',
+					href: ROUTES.STUDIO,
 					icon: VideoIcon,
 				},
 				{

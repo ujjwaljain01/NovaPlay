@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { usePlaybackSettingsStore } from '@/store/playback-settings.store';
 import { useCurrentUser } from './useCurrentUser';
 import { useAuthStore } from './auth.store';
 
@@ -16,6 +17,11 @@ export function useInitializeAuth() {
 
 		if (status === 'success' && user) {
 			login(user);
+			if (typeof user.preferences?.autoplay === 'boolean') {
+				usePlaybackSettingsStore
+					.getState()
+					.setAutoplay(user.preferences.autoplay);
+			}
 		} else {
 			logout();
 		}

@@ -46,7 +46,7 @@ export const HELP_FAQS: HelpFaqItem[] = [
 		categoryLabel: 'Uploads',
 		question: 'How do I publish, unpublish, or edit my uploaded videos?',
 		answer:
-			'During upload you can choose whether a video is published immediately or kept private. You can toggle visibility or manage your uploads anytime from Creator Studio (/studio/videos).',
+			'During upload you can choose whether a video is published immediately or kept private. You can toggle visibility or manage your uploads anytime from Creator Studio (/studio).',
 		keywords: ['publish', 'private', 'draft', 'studio', 'manage', 'edit', 'upload'],
 	},
 	{
