@@ -24,7 +24,7 @@ export const PlaylistSchema = z.object({
 	systemType: z.enum(['watch_later']).nullable().optional(),
 	totalVideos: z.number().optional().default(0),
 	firstVideoThumbnail: z.string().nullable().optional(),
-	videos: z.array(z.string()).optional(),
+	videos: z.array(z.string()).optional().default([]),
 	createdAt: z.string().optional(),
 	updatedAt: z.string().optional(),
 });

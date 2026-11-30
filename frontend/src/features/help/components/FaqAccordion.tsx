@@ -1,4 +1,4 @@
-import { CaretDownIcon } from '@phosphor-icons/react';
+import { CaretDownIcon } from '@/components/icons';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import type { HelpFaqItem } from '@/data/help-faqs';
 import { cn } from '@/lib/utils';
@@ -21,7 +21,7 @@ export function FaqAccordion({ items, openIds, onToggle }: FaqAccordionProps) {
 				return (
 					<article
 						key={item.id}
-						className="overflow-hidden rounded-2xl border border-border bg-card transition-colors"
+						className="overflow-hidden rounded-[3px] border border-border bg-card transition-colors"
 					>
 						<button
 							type="button"
@@ -31,7 +31,7 @@ export function FaqAccordion({ items, openIds, onToggle }: FaqAccordionProps) {
 							className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left transition-colors hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
 						>
 							<div className="min-w-0 space-y-1">
-								<span className="inline-block rounded-full bg-muted px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground">
+								<span className="inline-block rounded-[3px] bg-muted px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground">
 									{item.categoryLabel}
 								</span>
 								<h2 className="text-base font-semibold text-foreground">
@@ -75,7 +75,7 @@ export function FaqAccordion({ items, openIds, onToggle }: FaqAccordionProps) {
 												{item.shortcuts.map((shortcut) => (
 													<li
 														key={shortcut.action}
-														className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/70 bg-background px-3 py-2"
+														className="flex flex-wrap items-center justify-between gap-2 rounded-[3px] border border-border/70 bg-background px-3 py-2"
 													>
 														<span className="text-xs font-medium text-foreground">
 															{shortcut.action}
@@ -84,7 +84,7 @@ export function FaqAccordion({ items, openIds, onToggle }: FaqAccordionProps) {
 															{shortcut.keys.map((key) => (
 																<kbd
 																	key={key}
-																	className="rounded-md border border-border bg-muted px-2 py-0.5 font-mono text-[11px] font-semibold text-foreground"
+																	className="rounded-[3px] border border-border bg-muted px-2 py-0.5 font-mono text-[11px] font-semibold text-foreground"
 																>
 																	{key}
 																</kbd>

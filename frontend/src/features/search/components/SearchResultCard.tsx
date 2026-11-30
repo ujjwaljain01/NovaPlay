@@ -42,7 +42,9 @@ export function SearchResultCard({ result }: SearchResultCardProps) {
 
 					<p className="metadata-text tabular-numerics">
 						{formatViews(result.views)} views •{' '}
-						{formatUploadTime(result.createdAt)}
+						<span className="timestamp-text">
+							{formatUploadTime(result.createdAt)}
+						</span>
 					</p>
 
 					<Link

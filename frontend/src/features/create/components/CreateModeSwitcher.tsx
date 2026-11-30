@@ -1,4 +1,4 @@
-import { FeatherIcon, VideoCameraIcon } from '@phosphor-icons/react';
+import { FeatherIcon, VideoCameraIcon } from '@/components/icons';
 
 import { cn } from '@/lib/utils';
 
@@ -56,22 +56,22 @@ export function CreateModeSwitcher({
 						disabled={disabled}
 						onClick={() => onSelectMode(option.id)}
 						className={cn(
-							'flex items-center gap-3.5 rounded-2xl border p-4 text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+							'flex items-center gap-3.5 rounded-[3px] border p-4 text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
 							isActive
-								? 'border-primary bg-primary/10 text-foreground shadow-sm'
-								: 'border-border bg-card text-muted-foreground hover:border-primary/50 hover:bg-muted/40 hover:text-foreground',
+								? 'border-border bg-muted/40 text-foreground shadow-none'
+								: 'border-border bg-card text-muted-foreground border-border hover:bg-muted/40 hover:text-foreground',
 							disabled && 'cursor-not-allowed opacity-60',
 						)}
 					>
 						<div
 							className={cn(
-								'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-colors',
+								'flex h-10 w-10 shrink-0 items-center justify-center rounded-[3px] transition-colors',
 								isActive
-									? 'bg-primary text-primary-foreground'
+								? 'bg-accent text-foreground'
 									: 'bg-muted text-muted-foreground',
 							)}
 						>
-							<Icon size={20} weight={isActive ? 'fill' : 'duotone'} />
+							<Icon size={20} weight={isActive ? 'fill' : 'regular'} />
 						</div>
 						<div className="min-w-0">
 							<p

@@ -6,8 +6,9 @@ import {
 	HeartIcon,
 	PencilSimpleIcon,
 	TrashIcon,
-} from '@phosphor-icons/react';
+} from '@/components/icons';
 import { EmptyState } from '@/components/common/EmptyState';
+import { LoadingTransition } from '@/components/common/LoadingTransition';
 import { Button } from '@/components/ui/button';
 import {
 	Dialog,
@@ -17,7 +18,6 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from '@/components/ui/dialog';
-import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
 import { TWEET_MAX_LENGTH } from '@/constants/tweet';
 import { TweetComposer } from '@/features/tweets/components/TweetComposer';
@@ -68,16 +68,13 @@ export function StudioTweetsManager({ userId }: StudioTweetsManagerProps) {
 		<div className="space-y-6">
 			<TweetComposer placeholder="Share an update with your subscribers..." />
 
-			{isLoading ? (
-				<div className="space-y-3">
-					{Array.from({ length: 4 }).map((_, i) => (
-						<Skeleton
-							key={i}
-							className="h-24 w-full rounded-2xl bg-[var(--skeleton)]"
-						/>
-					))}
-				</div>
-			) : isError ? (
+			<LoadingTransition
+				isLoading={isLoading}
+				size="md"
+				placement="section"
+				ariaLabel="Loading your tweets"
+			>
+				{isError ? (
 				<EmptyState
 					icon={<FeatherIcon size={40} />}
 					title="Unable to load your tweets"
@@ -97,7 +94,7 @@ export function StudioTweetsManager({ userId }: StudioTweetsManagerProps) {
 						return (
 							<article
 								key={tweet._id}
-								className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4"
+								className="rounded-[3px] border border-[var(--border)] bg-[var(--card)] p-4"
 							>
 								{isEditing ? (
 									<div className="space-y-3">
@@ -139,15 +136,15 @@ export function StudioTweetsManager({ userId }: StudioTweetsManagerProps) {
 										<div className="min-w-0 flex-1 space-y-2">
 											<Link
 												to={`/tweets/${tweet._id}`}
-												className="block whitespace-pre-wrap text-sm text-[var(--foreground)] hover:text-[var(--primary)]"
+												className="block whitespace-pre-wrap text-[15px] leading-relaxed text-[var(--foreground)]"
 											>
 												{tweet.content}
 											</Link>
 											<div className="flex flex-wrap items-center gap-4 text-xs text-[var(--muted-foreground)]">
-												<span>{formatUploadTime(tweet.createdAt)}</span>
+									<span className="metadata-text tabular-numerics">{formatUploadTime(tweet.createdAt)}</span>
 												<span className="inline-flex items-center gap-1">
 													<HeartIcon size={13} />
-													{tweet.likesCount ?? 0}
+									<span className="tabular-numerics">{tweet.likesCount ?? 0}</span>
 												</span>
 												<span className="inline-flex items-center gap-1">
 													<ChatCircleIcon size={13} />
@@ -185,6 +182,7 @@ export function StudioTweetsManager({ userId }: StudioTweetsManagerProps) {
 					})}
 				</div>
 			)}
+			</LoadingTransition>
 
 			<Dialog
 				open={!!deletingTweet}

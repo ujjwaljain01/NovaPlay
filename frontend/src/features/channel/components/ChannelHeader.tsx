@@ -38,7 +38,6 @@ interface ChannelHeaderProps {
 	onToggleSubscribe: () => void;
 	onUploadAvatar?: (file: File) => void;
 	onUploadCoverImage?: (file: File) => void;
-	onOpenEditAccount?: () => void;
 }
 
 export function ChannelHeader({
@@ -56,7 +55,6 @@ export function ChannelHeader({
 	onToggleSubscribe,
 	onUploadAvatar,
 	onUploadCoverImage,
-	onOpenEditAccount,
 }: ChannelHeaderProps) {
 	const avatarInputRef = useRef<HTMLInputElement>(null);
 	const coverInputRef = useRef<HTMLInputElement>(null);
@@ -238,19 +236,19 @@ export function ChannelHeader({
 					</Button>
 				) : (
 					<div className="flex flex-wrap items-center gap-2">
-						{onOpenEditAccount && (
+						<Link to={ROUTES.MANAGE_ACCOUNT}>
 							<Button
 								type="button"
 								size="sm"
 								variant="outline"
-								onClick={onOpenEditAccount}
+								aria-label="Manage Account"
 								className="gap-1.5 rounded-[3px] border-[var(--border)] px-4 text-xs font-semibold"
 							>
 								<PencilSimpleIcon size={15} />
-								<span>Edit Profile</span>
+								<span>Manage Account</span>
 							</Button>
-						)}
-						<Link to={ROUTES.STUDIO_VIDEOS}>
+						</Link>
+						<Link to={ROUTES.STUDIO}>
 							<Button
 								size="sm"
 								variant="outline"

@@ -1,6 +1,6 @@
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { FlagIcon } from '@phosphor-icons/react';
+import { FlagIcon } from '@/components/icons';
 import { useLocation } from 'react-router-dom';
 import { FormMessage } from '@/components/form/FormMessage';
 import { Button } from '@/components/ui/button';
@@ -73,10 +73,10 @@ export function FeedbackModal() {
 
 	return (
 		<Dialog open={isOpen} onOpenChange={setOpen}>
-			<DialogContent className="sm:max-w-md border border-border bg-popover text-popover-foreground">
+			<DialogContent className="sm:max-w-md border border-border bg-[var(--card)] text-[var(--card-foreground)]">
 				<DialogHeader>
 					<div className="flex items-center gap-2.5">
-						<div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary">
+						<div className="flex h-9 w-9 items-center justify-center rounded-[3px] bg-muted/40 text-foreground">
 							<FlagIcon size={18} weight="duotone" />
 						</div>
 						<div>
@@ -95,7 +95,7 @@ export function FeedbackModal() {
 							id="feedback-category"
 							{...register('category')}
 							className={cn(
-								'h-9 w-full rounded-lg border border-input bg-background px-2.5 text-sm text-foreground outline-none transition-colors',
+								'h-9 w-full rounded-[3px] border border-input bg-background px-2.5 text-sm text-foreground outline-none transition-colors',
 								'focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50',
 							)}
 						>
@@ -126,7 +126,7 @@ export function FeedbackModal() {
 						<FormMessage message={errors.message?.message} />
 					</div>
 
-					<div className="flex items-center justify-between rounded-lg border border-border/70 bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+					<div className="flex items-center justify-between rounded-[3px] border border-border bg-[var(--muted)] px-3 py-2 text-xs text-muted-foreground">
 						<span>Captured page</span>
 						<code className="truncate font-mono text-foreground">
 							{pathname}

@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { TrashIcon } from '@phosphor-icons/react';
+import { TrashIcon } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { formatDuration } from '@/lib/format-duration';
 import type { PlaylistVideoStub } from '../types/playlist.schemas';
@@ -24,10 +24,10 @@ export function PlaylistVideoRow({
 	onRemove,
 }: PlaylistVideoRowProps) {
 	return (
-		<div className="group flex items-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--card)] p-2.5 transition-colors hover:bg-[var(--video-card-hover)]">
+		<div className="group surface-hover flex items-center gap-3 rounded-[3px] border border-[var(--border)] bg-[var(--card)] p-2.5">
 			<Link
 				to={`/watch/${_id}`}
-				className="relative aspect-video w-36 shrink-0 overflow-hidden rounded-lg bg-[var(--muted)]"
+				className="video-thumbnail relative aspect-video w-36 shrink-0 overflow-hidden rounded-[4px] bg-[var(--muted)]"
 			>
 				<img
 					src={thumbnail}
@@ -35,7 +35,7 @@ export function PlaylistVideoRow({
 					className="h-full w-full object-cover"
 					loading="lazy"
 				/>
-				<span className="absolute bottom-1 right-1 rounded bg-[var(--background)]/85 px-1.5 py-0.5 text-[10px] font-semibold text-[var(--foreground)]">
+				<span className="video-duration absolute right-1 bottom-1 z-[2] rounded-[2px] bg-[var(--background)]/85 px-1.5 py-0.5 text-[10px] font-semibold text-[var(--foreground)]">
 					{formatDuration(duration)}
 				</span>
 			</Link>
@@ -43,7 +43,7 @@ export function PlaylistVideoRow({
 			<div className="min-w-0 flex-1">
 				<Link
 					to={`/watch/${_id}`}
-					className="line-clamp-2 text-sm font-semibold text-[var(--foreground)] transition-colors hover:text-[var(--primary)]"
+					className="card-title text-[var(--foreground)] transition-colors hover:text-[var(--foreground)]"
 				>
 					{title}
 				</Link>

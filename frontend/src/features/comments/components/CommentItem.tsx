@@ -201,7 +201,7 @@ export function CommentItem({
 					>
 						@{owner?.username}
 					</Link>
-					<span className="metadata-text tabular-numerics">
+					<span className="timestamp-text tabular-numerics">
 						{formatUploadTime(comment.createdAt)}
 					</span>
 					{edited ? (
