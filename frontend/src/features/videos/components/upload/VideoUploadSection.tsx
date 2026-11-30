@@ -34,11 +34,9 @@ export function VideoUploadSection({ onBusyChange }: VideoUploadSectionProps) {
 		errorMessage,
 		uploadedVideo,
 		videoPreviewUrl,
-		thumbnailPreviewUrl,
 		videoDuration,
 		isBusy,
 		setVideoPreview,
-		setThumbnailPreview,
 		startUpload,
 		cancelUpload,
 		resetUpload,
@@ -102,10 +100,8 @@ export function VideoUploadSection({ onBusyChange }: VideoUploadSectionProps) {
 							form={form}
 							disabled={isBusy}
 							videoPreviewUrl={videoPreviewUrl}
-							thumbnailPreviewUrl={thumbnailPreviewUrl}
 							videoDuration={videoDuration}
 							onVideoFileChange={setVideoPreview}
-							onThumbnailFileChange={setThumbnailPreview}
 							onSubmit={startUpload}
 						/>
 

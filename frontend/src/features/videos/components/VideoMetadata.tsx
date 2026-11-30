@@ -71,7 +71,10 @@ export function VideoMetadata({
 				</div>
 
 				<p className="tabular-numerics mt-0.5 text-[13px] text-muted-foreground">
-					{formatViews(views)} • {formatUploadTime(createdAt)}
+					{formatViews(views)} •{' '}
+					<span className="timestamp-text">
+						{formatUploadTime(createdAt)}
+					</span>
 				</p>
 			</div>
 		</div>

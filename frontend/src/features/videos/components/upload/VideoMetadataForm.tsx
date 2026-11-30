@@ -2,7 +2,6 @@ import { Controller, type UseFormReturn } from 'react-hook-form';
 import {
 	FilmStripIcon,
 	GlobeIcon,
-	ImageIcon,
 	LockIcon,
 	UploadSimpleIcon,
 } from '@/components/icons';
@@ -13,20 +12,18 @@ import { Textarea } from '@/components/ui/textarea';
 import { formatDuration } from '@/lib/format-duration';
 import { cn } from '@/lib/utils';
 import {
-	ACCEPTED_THUMBNAIL_MIME_TYPES,
 	ACCEPTED_VIDEO_MIME_TYPES,
 	type VideoUploadFormValues,
 } from '../../validation/video-upload.schema';
+import { VideoThumbnailPicker } from '../VideoThumbnailPicker';
 import { MediaDropzone } from './MediaDropzone';
 
 interface VideoMetadataFormProps {
 	form: UseFormReturn<VideoUploadFormValues>;
 	disabled?: boolean;
 	videoPreviewUrl: string | null;
-	thumbnailPreviewUrl: string | null;
 	videoDuration: number | null;
 	onVideoFileChange: (file: File | null) => void;
-	onThumbnailFileChange: (file: File | null) => void;
 	onSubmit: (values: VideoUploadFormValues) => void;
 }
 
@@ -37,10 +34,8 @@ export function VideoMetadataForm({
 	form,
 	disabled = false,
 	videoPreviewUrl,
-	thumbnailPreviewUrl,
 	videoDuration,
 	onVideoFileChange,
-	onThumbnailFileChange,
 	onSubmit,
 }: VideoMetadataFormProps) {
 	const {
@@ -48,6 +43,7 @@ export function VideoMetadataForm({
 		register,
 		handleSubmit,
 		watch,
+		trigger,
 		formState: { errors },
 	} = form;
 	const selectedVideoFile = watch('videoFile');
@@ -162,43 +158,17 @@ export function VideoMetadataForm({
 						control={control}
 						name="thumbnail"
 						render={({ field }) => (
-							<MediaDropzone
+							<VideoThumbnailPicker
 								id="thumbnail-file-input"
 								label="Custom Thumbnail"
-								accept={ACCEPTED_THUMBNAIL_MIME_TYPES.join(',')}
-								emptyTitle="Drop thumbnail or click to browse"
-								emptySubtitle="JPG, PNG, WebP (16:9, max 5 MB)"
 								file={field.value ?? null}
 								error={errors.thumbnail?.message}
 								disabled={disabled}
-								icon={<ImageIcon size={28} />}
-								onFileSelect={(file) => {
-									field.onChange(file as File);
-									onThumbnailFileChange(file);
+								required
+								onFileChange={(file) => {
+									field.onChange(file ?? undefined);
+									void trigger('thumbnail');
 								}}
-								renderPreview={(file) => (
-									<div className="space-y-2">
-										{thumbnailPreviewUrl ? (
-											<img
-												src={thumbnailPreviewUrl}
-												alt="Thumbnail preview"
-												className="aspect-video w-full rounded-[4px] object-cover"
-											/>
-										) : (
-											<div className="flex aspect-video items-center justify-center rounded-[4px] bg-muted">
-												<ImageIcon size={28} className="text-muted-foreground" />
-											</div>
-										)}
-										<div className="tabular-numerics flex items-center justify-between gap-2 text-[13px] text-muted-foreground">
-											<span className="truncate font-medium text-foreground">
-												{file.name}
-											</span>
-											<span className="shrink-0">
-												{formatFileSizeMB(file.size)}
-											</span>
-										</div>
-									</div>
-								)}
 							/>
 						)}
 					/>

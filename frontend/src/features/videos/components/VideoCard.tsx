@@ -52,7 +52,10 @@ export function VideoCard({
 						{fullName}
 					</p>
 					<p className="tabular-numerics mt-0.5 truncate text-[13px] leading-snug text-muted-foreground">
-						{formatViews(video.views)} • {formatUploadTime(video.createdAt)}
+						{formatViews(video.views)} •{' '}
+						<span className="timestamp-text">
+							{formatUploadTime(video.createdAt)}
+						</span>
 					</p>
 				</div>
 			</div>
