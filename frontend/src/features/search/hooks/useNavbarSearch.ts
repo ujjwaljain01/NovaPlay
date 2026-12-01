@@ -3,9 +3,7 @@ import {
 	searchContent,
 } from '../api/search.api';
 import type {
-	SearchDate,
 	SearchResponse,
-	SearchType,
 } from '../types/search.schemas';
 import {
 	buildNavbarSearchGroups,
@@ -26,8 +24,6 @@ interface NavbarSearchState {
 
 export interface UseNavbarSearchParams {
 	query: string;
-	type: SearchType;
-	date: SearchDate;
 	enabled?: boolean;
 }
 
@@ -40,15 +36,13 @@ const idleState = (): NavbarSearchState => ({
 
 export function useNavbarSearch({
 	query,
-	type,
-	date,
 	enabled = true,
 }: UseNavbarSearchParams) {
 	const normalizedQuery = query.trim();
 	const canSearch = enabled && normalizedQuery.length > 0;
 	const params = useMemo(
-		() => buildNavbarSearchRequestParams(normalizedQuery, type, date),
-		[date, normalizedQuery, type],
+		() => buildNavbarSearchRequestParams(normalizedQuery),
+		[normalizedQuery],
 	);
 	const requestKey = JSON.stringify(params);
 	const [state, setState] = useState<NavbarSearchState>(idleState);
@@ -123,12 +117,10 @@ export function useNavbarSearch({
 		};
 	}, [
 		canSearch,
-		date,
 		normalizedQuery,
 		params,
 		requestKey,
 		retryVersion,
-		type,
 		updateState,
 	]);
 

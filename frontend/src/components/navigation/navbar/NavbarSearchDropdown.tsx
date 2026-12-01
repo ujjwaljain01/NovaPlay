@@ -3,8 +3,6 @@ import type { Icon } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { NavbarSearchGroup, NavbarSearchSuggestion } from '@/features/search/utils/navbar-search.utils';
-import type { SearchDate, SearchType } from '@/features/search/types/search.schemas';
-import { SEARCH_DATE_OPTIONS, SEARCH_TYPE_OPTIONS } from '@/features/search/utils/search-filters.utils';
 import { cn } from '@/lib/utils';
 
 export type NavbarSearchDropdownStatus = 'idle' | 'loading' | 'success' | 'error';
@@ -12,14 +10,10 @@ export type NavbarSearchDropdownStatus = 'idle' | 'loading' | 'success' | 'error
 export interface NavbarSearchDropdownProps {
 	listId: string;
 	query: string;
-	type: SearchType;
-	date: SearchDate;
 	groups: NavbarSearchGroup[];
 	status: NavbarSearchDropdownStatus;
 	activeIndex: number;
 	error?: unknown;
-	onTypeChange: (type: SearchType) => void;
-	onDateChange: (date: SearchDate) => void;
 	onActiveIndexChange: (index: number) => void;
 	onSelect: (suggestion: NavbarSearchSuggestion) => void;
 	onRetry: () => void;
@@ -44,14 +38,10 @@ function getErrorMessage(error: unknown): string {
 export function NavbarSearchDropdown({
 	listId,
 	query,
-	type,
-	date,
 	groups,
 	status,
 	activeIndex,
 	error,
-	onTypeChange,
-	onDateChange,
 	onActiveIndexChange,
 	onSelect,
 	onRetry,
@@ -77,46 +67,6 @@ export function NavbarSearchDropdown({
 			)}
 			data-navbar-search-dropdown="true"
 		>
-			<div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-3 py-2.5">
-				<div
-					className="flex min-w-0 flex-1 gap-1 overflow-x-auto"
-					role="group"
-					aria-label="Filter by content type"
-				>
-					{SEARCH_TYPE_OPTIONS.map((option) => (
-						<button
-							key={option.value}
-							type="button"
-							aria-pressed={type === option.value}
-							onClick={() => onTypeChange(option.value)}
-							className={cn(
-								'shrink-0 rounded-[3px] px-2.5 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-								type === option.value
-									? 'bg-accent text-accent-foreground'
-									: 'text-muted-foreground hover:bg-muted hover:text-foreground',
-							)}
-						>
-							{option.label}
-						</button>
-					))}
-				</div>
-
-				<label className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground">
-					<span>Upload date</span>
-					<select
-						aria-label="Filter by upload date"
-						value={date}
-						onChange={(event) => onDateChange(event.target.value as SearchDate)}
-						className="h-8 max-w-32 rounded-[3px] border border-border bg-background px-2 text-xs text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
-					>
-						{SEARCH_DATE_OPTIONS.map((option) => (
-							<option key={option.value} value={option.value}>
-								{option.label}
-							</option>
-						))}
-					</select>
-				</label>
-			</div>
 
 			<div
 				id={listId}

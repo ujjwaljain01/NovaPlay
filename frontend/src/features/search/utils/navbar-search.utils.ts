@@ -1,6 +1,5 @@
 import type { SearchContentParams } from '../api/search.api';
 import type {
-	SearchDate,
 	SearchResponse,
 	SearchResult,
 	SearchType,
@@ -30,33 +29,27 @@ export interface NavbarSearchGroup {
 	items: NavbarSearchSuggestion[];
 }
 
-export function getNavbarSearchScopes(type: SearchType): SearchType[] {
-	return type === 'all' ? ['all', 'channel', 'playlist'] : [type];
+export function getNavbarSearchScopes(): SearchType[] {
+	return ['all', 'channel', 'playlist'];
 }
 
 export function buildNavbarSearchRequestParams(
 	query: string,
-	type: SearchType,
-	date: SearchDate,
 ): SearchContentParams[] {
 	const trimmedQuery = query.trim();
-	return getNavbarSearchScopes(type).map((scope) => ({
+	return getNavbarSearchScopes().map((scope) => ({
 		q: trimmedQuery,
 		type: scope,
-		date,
+		date: 'anytime',
 		page: 1,
 		limit: PREVIEW_LIMIT,
 	}));
 }
 
-export function buildNavbarSearchRoute(
-	query: string,
-	type: SearchType,
-	date: SearchDate,
-): string | null {
+export function buildNavbarSearchRoute(query: string): string | null {
 	const trimmedQuery = query.trim();
 	if (!trimmedQuery) return null;
-	return `/search?q=${encodeURIComponent(trimmedQuery)}&type=${type}&date=${date}`;
+	return `/search?q=${encodeURIComponent(trimmedQuery)}`;
 }
 
 function extractHashtags(value: string): string[] {

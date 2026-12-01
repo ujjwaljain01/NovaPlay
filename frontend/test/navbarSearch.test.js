@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
 	getNextNavbarSearchActiveIndex,
 	getSyncedSearchInputValue,
+	isTargetInsideNavbarSearch,
 } from '../src/components/navigation/navbar/navbar-search.utils.ts';
 import {
 	buildNavbarSearchGroups,
@@ -20,25 +21,34 @@ const owner = {
 
 const emptyResponse = { results: [], page: 1, hasNextPage: false, totalResults: 0 };
 
-test('navbar search scopes all results across content types and narrows selected types', () => {
-	assert.deepEqual(getNavbarSearchScopes('all'), ['all', 'channel', 'playlist']);
-	assert.deepEqual(getNavbarSearchScopes('tweets'), ['tweets']);
+test('navbar search scopes all preview content types without dropdown filters', () => {
+	assert.deepEqual(getNavbarSearchScopes(), ['all', 'channel', 'playlist']);
 	assert.deepEqual(
-		buildNavbarSearchRequestParams('  react  ', 'all', 'week'),
+		buildNavbarSearchRequestParams('  react  '),
 		[
-			{ q: 'react', type: 'all', date: 'week', page: 1, limit: 4 },
-			{ q: 'react', type: 'channel', date: 'week', page: 1, limit: 4 },
-			{ q: 'react', type: 'playlist', date: 'week', page: 1, limit: 4 },
+			{ q: 'react', type: 'all', date: 'anytime', page: 1, limit: 4 },
+			{ q: 'react', type: 'channel', date: 'anytime', page: 1, limit: 4 },
+			{ q: 'react', type: 'playlist', date: 'anytime', page: 1, limit: 4 },
 		],
 	);
 });
 
-test('full-results route preserves the normalized query and active filters', () => {
+test('full-results route preserves the normalized query', () => {
 	assert.equal(
-		buildNavbarSearchRoute('  react hooks  ', 'channel', 'week'),
-		'/search?q=react%20hooks&type=channel&date=week',
+		buildNavbarSearchRoute('  react hooks  '),
+		'/search?q=react%20hooks',
 	);
-	assert.equal(buildNavbarSearchRoute('   ', 'all', 'anytime'), null);
+	assert.equal(buildNavbarSearchRoute('   '), null);
+});
+
+test('outside interaction helper distinguishes inside vs outside targets', () => {
+	const insideNode = { id: 'dropdown-option' };
+	const outsideNode = { id: 'page-body' };
+	const desktopContainer = { contains: (node) => node === insideNode };
+
+	assert.equal(isTargetInsideNavbarSearch(insideNode, [desktopContainer, null]), true);
+	assert.equal(isTargetInsideNavbarSearch(outsideNode, [desktopContainer, null]), false);
+	assert.equal(isTargetInsideNavbarSearch(null, [desktopContainer]), false);
 });
 
 test('navbar search input synchronizes from query and hashtag search URLs', () => {

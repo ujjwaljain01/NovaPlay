@@ -15,26 +15,21 @@ import { SearchButton } from './SearchButton';
 import {
 	getNextNavbarSearchActiveIndex,
 	getSyncedSearchInputValue,
+	isTargetInsideNavbarSearch,
 } from './navbar-search.utils';
 import { useNavbarSearch } from '@/features/search/hooks/useNavbarSearch';
-import type { SearchDate, SearchType } from '@/features/search/types/search.schemas';
-import { SearchTypeSchema } from '@/features/search/types/search.schemas';
 import {
 	buildNavbarSearchRoute,
 	type NavbarSearchSuggestion,
 } from '@/features/search/utils/navbar-search.utils';
-import { normalizeSearchDate } from '@/features/search/utils/search-filters.utils';
 import { UserMenu } from './UserMenu';
 
 export function Navbar() {
 	const navigate = useNavigate();
 	const location = useLocation();
-	const [searchParams, setSearchParams] = useSearchParams();
+	const [searchParams] = useSearchParams();
 	const urlQ = searchParams.get('q');
 	const urlTag = searchParams.get('tag');
-	const parsedUrlType = SearchTypeSchema.safeParse(searchParams.get('type'));
-	const urlType: SearchType = parsedUrlType.success ? parsedUrlType.data : 'all';
-	const urlDate = normalizeSearchDate(searchParams.get('date'));
 
 	const [searchQuery, setSearchQuery] = useState(
 		() =>
@@ -42,20 +37,14 @@ export function Navbar() {
 			'',
 	);
 	const [prevSyncKey, setPrevSyncKey] = useState(
-		`${location.pathname}:${urlQ ?? ''}:${urlTag ?? ''}:${searchParams.get('type') ?? ''}:${searchParams.get('date') ?? ''}`,
+		`${location.pathname}:${urlQ ?? ''}:${urlTag ?? ''}`,
 	);
 	const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
 	const [dropdownOpen, setDropdownOpen] = useState(false);
 	const [activeIndex, setActiveIndex] = useState(-1);
-	const [localFilters, setLocalFilters] = useState<{
-		type: SearchType;
-		date: SearchDate;
-	}>(() =>
-		location.pathname === ROUTES.SEARCH
-			? { type: urlType, date: urlDate }
-			: { type: 'all', date: 'anytime' },
-	);
 
+	const desktopSearchRef = useRef<HTMLDivElement | null>(null);
+	const mobileSearchRef = useRef<HTMLDivElement | null>(null);
 	const desktopInputRef = useRef<HTMLInputElement | null>(null);
 	const mobileInputRef = useRef<HTMLInputElement | null>(null);
 	const mobileSearchButtonRef = useRef<HTMLButtonElement | null>(null);
@@ -65,6 +54,31 @@ export function Navbar() {
 		const frameId = window.requestAnimationFrame(() => mobileInputRef.current?.focus());
 		return () => window.cancelAnimationFrame(frameId);
 	}, [mobileSearchOpen]);
+
+	useEffect(() => {
+		if (!dropdownOpen && !mobileSearchOpen) return;
+
+		const handleOutsideInteraction = (event: Event) => {
+			if (
+				isTargetInsideNavbarSearch(event.target, [
+					desktopSearchRef.current,
+					mobileSearchRef.current,
+				])
+			) {
+				return;
+			}
+			setDropdownOpen(false);
+			setActiveIndex(-1);
+			setMobileSearchOpen(false);
+		};
+
+		document.addEventListener('pointerdown', handleOutsideInteraction);
+		document.addEventListener('focusin', handleOutsideInteraction);
+		return () => {
+			document.removeEventListener('pointerdown', handleOutsideInteraction);
+			document.removeEventListener('focusin', handleOutsideInteraction);
+		};
+	}, [dropdownOpen, mobileSearchOpen]);
 
 	useEffect(() => {
 		const onShortcut = (event: globalThis.KeyboardEvent) => {
@@ -87,7 +101,7 @@ export function Navbar() {
 		return () => window.removeEventListener('keydown', onShortcut);
 	}, []);
 
-	const syncKey = `${location.pathname}:${urlQ ?? ''}:${urlTag ?? ''}:${searchParams.get('type') ?? ''}:${searchParams.get('date') ?? ''}`;
+	const syncKey = `${location.pathname}:${urlQ ?? ''}:${urlTag ?? ''}`;
 	if (syncKey !== prevSyncKey) {
 		setPrevSyncKey(syncKey);
 		const synced = getSyncedSearchInputValue(
@@ -99,17 +113,10 @@ export function Navbar() {
 		if (synced !== null) {
 			setSearchQuery(synced);
 		}
-		if (location.pathname === ROUTES.SEARCH) {
-			setLocalFilters({ type: urlType, date: urlDate });
-		}
 	}
 
-	const activeType = location.pathname === ROUTES.SEARCH ? urlType : localFilters.type;
-	const activeDate = location.pathname === ROUTES.SEARCH ? urlDate : localFilters.date;
 	const { groups, status, error, retry } = useNavbarSearch({
 		query: searchQuery,
-		type: activeType,
-		date: activeDate,
 		enabled: dropdownOpen,
 	});
 	const suggestions = groups.flatMap((group) => group.items);
@@ -121,26 +128,6 @@ export function Navbar() {
 	const { isAuthenticated } = useAuthStore();
 	const isFetching = useIsFetching();
 
-	const updateFilter = (key: 'type' | 'date', value: SearchType | SearchDate) => {
-		setActiveIndex(-1);
-		setDropdownOpen(true);
-		if (location.pathname === ROUTES.SEARCH) {
-			const next = new URLSearchParams(searchParams);
-			const trimmedQuery = searchQuery.trim();
-			if (trimmedQuery) {
-				next.set('q', trimmedQuery);
-				next.delete('tag');
-			} else {
-				next.delete('q');
-			}
-			next.set(key, value);
-			next.delete('page');
-			setSearchParams(next);
-		} else {
-			setLocalFilters((current) => ({ ...current, [key]: value }));
-		}
-	};
-
 	const handleSearchChange = (value: string) => {
 		setSearchQuery(value);
 		setActiveIndex(-1);
@@ -148,7 +135,7 @@ export function Navbar() {
 	};
 
 	const submitSearch = () => {
-		const targetRoute = buildNavbarSearchRoute(searchQuery, activeType, activeDate);
+		const targetRoute = buildNavbarSearchRoute(searchQuery);
 		if (!targetRoute) return;
 		navigate(targetRoute);
 		setDropdownOpen(false);
@@ -213,14 +200,10 @@ export function Navbar() {
 			<NavbarSearchDropdown
 				listId={listId}
 				query={searchQuery}
-				type={activeType}
-				date={activeDate}
 				groups={groups}
 				status={status}
 				error={error}
 				activeIndex={selectedIndex}
-				onTypeChange={(value) => updateFilter('type', value)}
-				onDateChange={(value) => updateFilter('date', value)}
 				onActiveIndexChange={setActiveIndex}
 				onSelect={handleSelectSuggestion}
 				onRetry={retry}
@@ -243,7 +226,7 @@ export function Navbar() {
 	return (
 		<header className="sticky top-0 z-60 flex h-16 w-full items-center justify-between bg-(--navbar) px-4 py-2 transition-colors">
 			{mobileSearchOpen ? (
-				<div className="flex w-full items-center gap-2 md:hidden">
+				<div ref={mobileSearchRef} className="flex w-full items-center gap-2 md:hidden">
 					<Button
 						type="button"
 						variant="ghost"
@@ -314,6 +297,7 @@ export function Navbar() {
 			{/* Center: Desktop Search Bar */}
 			<div className="hidden flex-1 items-center justify-center px-4 md:flex">
 				<NavbarSearchBar
+					containerRef={desktopSearchRef}
 					value={searchQuery}
 					onChange={handleSearchChange}
 					onSubmit={handleSearch}

@@ -9,6 +9,7 @@ export interface NavbarSearchBarProps {
 	onChange: (value: string) => void;
 	onSubmit: (event: FormEvent<HTMLFormElement>) => void;
 	onClear: () => void;
+	containerRef?: RefObject<HTMLDivElement | null>;
 	inputRef?: RefObject<HTMLInputElement | null>;
 	inputId?: string;
 	listId?: string;
@@ -26,6 +27,7 @@ export function NavbarSearchBar({
 	onChange,
 	onSubmit,
 	onClear,
+	containerRef,
 	inputRef,
 	inputId,
 	listId,
@@ -38,7 +40,7 @@ export function NavbarSearchBar({
 	className,
 }: NavbarSearchBarProps) {
 	return (
-		<div className={cn('relative w-full max-w-[560px]', className)}>
+		<div ref={containerRef} className={cn('relative w-full max-w-[560px]', className)}>
 			<form
 				role="search"
 				onSubmit={onSubmit}

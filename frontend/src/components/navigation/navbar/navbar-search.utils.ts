@@ -26,3 +26,20 @@ export function getSyncedSearchInputValue(
 	}
 	return null;
 }
+
+export interface ContainsNodeTarget {
+	contains: (other: Node | null) => boolean;
+}
+
+export function isTargetInsideNavbarSearch(
+	target: unknown,
+	containers: Array<ContainsNodeTarget | null | undefined>,
+): boolean {
+	if (!target) return false;
+	if (typeof Node !== 'undefined' && !(target instanceof Node)) {
+		return false;
+	}
+	return containers.some(
+		(container) => container?.contains(target as Node) ?? false,
+	);
+}
