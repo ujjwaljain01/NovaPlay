@@ -17,10 +17,11 @@ export interface SearchContentParams {
 
 export const searchContent = async (
 	params: SearchContentParams,
+	signal?: AbortSignal,
 ): Promise<SearchResponse> => {
 	const { data } = await apiClient.get<{ success: boolean; data: unknown }>(
 		API.search.query,
-		{ params },
+		{ params, signal },
 	);
 	return SearchResponseSchema.parse(data.data);
 };

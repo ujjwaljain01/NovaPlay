@@ -28,7 +28,7 @@ export function SidebarSignInPrompt({
 				)}
 			>
 				<div className="mb-4 flex h-14 w-14 items-center justify-center rounded-[3px] bg-muted/40 text-foreground">
-					<UserCircleIcon size={32} weight="duotone" />
+					<UserCircleIcon size={40} weight="regular" />
 				</div>
 				<h2 className="text-lg font-semibold text-foreground">{title}</h2>
 				<p className="mt-1.5 text-sm text-muted-foreground">{description}</p>

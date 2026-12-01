@@ -212,13 +212,13 @@
   ========================================================== */
 
 	.badge-live {
-		@apply rounded-xs px-2 py-0.5 text-xs font-semibold;
+		@apply rounded-full px-2 py-0.5 text-xs font-semibold;
 		background: var(--live-red);
 		color: white;
 	}
 
 	.badge-premium {
-		@apply rounded-xs px-2 py-0.5 text-xs font-semibold;
+		@apply rounded-full px-2 py-0.5 text-xs font-semibold;
 		background: var(--premium-gold);
 		color: black;
 	}
@@ -267,22 +267,29 @@
 		transform: scale(0.98);
 	}
 
-	@keyframes icon-stroke-draw {
+	/* @keyframes icon-stroke-draw {
 		from {
-			stroke-dasharray: 100;
 			stroke-dashoffset: 100;
 		}
 		to {
-			stroke-dasharray: 100;
 			stroke-dashoffset: 0;
 		}
 	}
 
-	[data-icon-draw-trigger]:is(:hover, :focus-visible, :active)
-		svg[data-icon-draw]
-		:is(path, circle, rect, line, polyline, polygon) {
-		animation: icon-stroke-draw 2s cubic-bezier(0.22, 1, 0.36, 1) 1;
-	}
+	@media (prefers-reduced-motion: no-preference) {
+		[data-icon-draw-trigger]:is(:hover, :focus-visible, :active)
+			svg[data-icon-draw][data-icon-weight='regular']
+			:is(path, circle, rect, line, polyline, polygon) {
+			fill: none;
+			stroke: currentColor;
+			stroke-width: 12;
+			stroke-linecap: round;
+			stroke-linejoin: round;
+			stroke-dasharray: 100;
+			stroke-dashoffset: 100;
+			animation: icon-stroke-draw 2s cubic-bezier(0.22, 1, 0.36, 1) 150ms 1 both;
+		}
+	} */
 
 	@media (prefers-reduced-motion: reduce) {
 		.surface-hover,
@@ -293,13 +300,6 @@
 
 		.primary-action:active {
 			transform: none;
-		}
-
-		svg[data-icon-draw]
-			:is(path, circle, rect, line, polyline, polygon) {
-			animation: none !important;
-			stroke-dasharray: none !important;
-			stroke-dashoffset: 0 !important;
 		}
 	}
 

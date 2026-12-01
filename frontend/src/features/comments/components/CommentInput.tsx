@@ -160,7 +160,7 @@ export function CommentInput({
 							{isPending ? (
 								<LogoLoader size="xs" inline />
 							) : (
-								<PaperPlaneRightIcon size={14} weight="bold" />
+								<PaperPlaneRightIcon size={14} weight="regular" />
 							)}
 							<span>{submitLabel}</span>
 						</Button>

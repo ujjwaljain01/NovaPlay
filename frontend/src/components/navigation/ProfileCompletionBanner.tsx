@@ -58,7 +58,7 @@ export function ProfileCompletionBanner({
 					aria-label="Dismiss profile completion banner"
 					className="inline-flex h-7 w-7 items-center justify-center rounded-[3px] text-[var(--muted-foreground)] transition-colors hover:bg-[var(--warning)]/20 hover:text-[var(--foreground)]"
 				>
-					<XIcon size={15} weight="bold" />
+					<XIcon size={14} weight="regular" />
 				</button>
 			</div>
 		</div>

@@ -58,7 +58,7 @@ export function PlaylistCard({
 					</div>
 				)}
 				<div className="duration-badge absolute right-2 bottom-2 flex items-center gap-1 rounded-[2px] bg-[var(--background)]/85 px-2 py-0.5 text-xs font-semibold text-[var(--foreground)]">
-					<PlaylistIcon size={13} />
+					<PlaylistIcon size={14} />
 					<span>
 						{totalVideos} {totalVideos === 1 ? 'video' : 'videos'}
 					</span>
@@ -86,7 +86,7 @@ export function PlaylistCard({
 								aria-label={`Edit ${name}`}
 								className="text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
 							>
-								<PencilSimpleIcon size={15} />
+								<PencilSimpleIcon size={14} />
 							</Button>
 						) : null}
 						{onDelete ? (
@@ -98,7 +98,7 @@ export function PlaylistCard({
 								aria-label={`Delete ${name}`}
 								className="text-[var(--muted-foreground)] hover:text-[var(--destructive)]"
 							>
-								<TrashIcon size={15} />
+								<TrashIcon size={14} />
 							</Button>
 						) : null}
 					</div>

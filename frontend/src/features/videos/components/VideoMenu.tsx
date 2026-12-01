@@ -85,7 +85,7 @@ export function VideoMenu({ videoId }: VideoMenuProps) {
 					/>
 				}
 			>
-				<DotsThreeVerticalIcon size={18} weight="bold" />
+				<DotsThreeVerticalIcon size={18} weight="regular" />
 			</DropdownMenuTrigger>
 			<DropdownMenuContent align="end" className="w-52 rounded-[3px] border border-[var(--border)] bg-[var(--popover)] p-1 text-[var(--popover-foreground)] shadow-none">
 				<DropdownMenuItem

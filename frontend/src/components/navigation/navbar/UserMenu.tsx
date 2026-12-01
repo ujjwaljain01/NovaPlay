@@ -104,7 +104,7 @@ export function UserMenu() {
                         className="flex cursor-pointer items-center justify-between gap-3 rounded-[3px] px-3 py-2.5 transition-colors hover:bg-sidebar-hover focus:bg-sidebar-hover"
                     >
                         <span className="flex items-center gap-3">
-                            <UserCircleIcon size={20} weight="duotone" className="text-foreground" />
+                            <UserCircleIcon size={20} weight="regular" className="text-foreground" />
                             <span className="font-medium">My Channel</span>
                         </span>
                         {hasIncompleteProfileMedia && (
@@ -122,7 +122,7 @@ export function UserMenu() {
                         onClick={() => navigate('/studio')}
                         className="flex cursor-pointer items-center gap-3 rounded-[3px] px-3 py-2.5 transition-colors hover:bg-sidebar-hover focus:bg-sidebar-hover"
                     >
-                        <MonitorPlayIcon size={20} weight="duotone" className="text-info" />
+                        <MonitorPlayIcon size={20} weight="regular" className="text-info" />
                         <span className="font-medium">Creator Studio</span>
                     </DropdownMenuItem>
 
@@ -130,7 +130,7 @@ export function UserMenu() {
                         onClick={() => navigate('/settings')}
                         className="flex cursor-pointer items-center gap-3 rounded-[3px] px-3 py-2.5 transition-colors hover:bg-sidebar-hover focus:bg-sidebar-hover"
                     >
-                        <GearIcon size={20} weight="duotone" className="text-muted-foreground" />
+                        <GearIcon size={20} weight="regular" className="text-muted-foreground" />
                         <span className="font-medium">Settings</span>
                     </DropdownMenuItem>
                 </DropdownMenuGroup>
@@ -150,7 +150,7 @@ export function UserMenu() {
                         }}
                         className="flex cursor-pointer items-center gap-3 rounded-[3px] px-3 py-2.5 text-destructive transition-colors hover:bg-destructive/10 focus:bg-destructive/10 focus:text-destructive"
                     >
-                        <SignOutIcon size={20} weight="duotone" />
+                        <SignOutIcon size={20} weight="regular" />
                         <span className="font-medium">
                             {logoutMutation.isPending ? 'Signing out...' : 'Sign out'}
                         </span>

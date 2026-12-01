@@ -100,9 +100,9 @@ export function StudioVideoEditForm({
 						<div className="flex items-center justify-between gap-4 rounded-[4px] border border-border bg-muted/20 px-3 py-2.5">
 							<div className="flex min-w-0 items-center gap-2.5">
 								{field.value ? (
-									<EyeIcon size={17} className="shrink-0 text-muted-foreground" aria-hidden="true" />
+									<EyeIcon size={16} className="shrink-0 text-muted-foreground" aria-hidden="true" />
 								) : (
-									<EyeSlashIcon size={17} className="shrink-0 text-muted-foreground" aria-hidden="true" />
+									<EyeSlashIcon size={16} className="shrink-0 text-muted-foreground" aria-hidden="true" />
 								)}
 								<div className="min-w-0">
 									<p className="text-sm font-medium text-foreground">

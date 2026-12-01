@@ -1,35 +1,140 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-	buildSearchRoute,
+	getNextNavbarSearchActiveIndex,
 	getSyncedSearchInputValue,
-	normalizeSearchQuery,
 } from '../src/components/navigation/navbar/navbar-search.utils.ts';
+import {
+	buildNavbarSearchGroups,
+	buildNavbarSearchRoute,
+	buildNavbarSearchRequestParams,
+	getNavbarSearchScopes,
+} from '../src/features/search/utils/navbar-search.utils.ts';
 
-test('normalizeSearchQuery trims surrounding whitespace', () => {
-	assert.equal(normalizeSearchQuery('  react hooks  '), 'react hooks');
-	assert.equal(normalizeSearchQuery('   \t\n  '), '');
+const owner = {
+	_id: 'user-1',
+	username: 'nova',
+	fullName: 'Nova Creator',
+	avatar: 'https://cdn.example.com/avatar.png',
+};
+
+const emptyResponse = { results: [], page: 1, hasNextPage: false, totalResults: 0 };
+
+test('navbar search scopes all results across content types and narrows selected types', () => {
+	assert.deepEqual(getNavbarSearchScopes('all'), ['all', 'channel', 'playlist']);
+	assert.deepEqual(getNavbarSearchScopes('tweets'), ['tweets']);
+	assert.deepEqual(
+		buildNavbarSearchRequestParams('  react  ', 'all', 'week'),
+		[
+			{ q: 'react', type: 'all', date: 'week', page: 1, limit: 4 },
+			{ q: 'react', type: 'channel', date: 'week', page: 1, limit: 4 },
+			{ q: 'react', type: 'playlist', date: 'week', page: 1, limit: 4 },
+		],
+	);
 });
 
-test('buildSearchRoute encodes non-empty trimmed queries and blocks empty/whitespace submissions', () => {
-	assert.equal(buildSearchRoute(''), null);
-	assert.equal(buildSearchRoute('    '), null);
-	assert.equal(buildSearchRoute(' \n\t '), null);
-	assert.equal(buildSearchRoute('  novaplay  '), '/search?q=novaplay');
+test('full-results route preserves the normalized query and active filters', () => {
 	assert.equal(
-		buildSearchRoute('react hooks & ts'),
-		'/search?q=react%20hooks%20%26%20ts',
+		buildNavbarSearchRoute('  react hooks  ', 'channel', 'week'),
+		'/search?q=react%20hooks&type=channel&date=week',
 	);
-	assert.equal(buildSearchRoute('#indie'), '/search?q=%23indie');
+	assert.equal(buildNavbarSearchRoute('   ', 'all', 'anytime'), null);
 });
 
-test('getSyncedSearchInputValue pre-fills and updates from URL ?q= on /search', () => {
-	assert.equal(
-		getSyncedSearchInputValue('/search', 'typescript'),
-		'typescript',
-	);
-	assert.equal(getSyncedSearchInputValue('/search', ''), '');
+test('navbar search input synchronizes from query and hashtag search URLs', () => {
+	assert.equal(getSyncedSearchInputValue('/search', 'typescripts'), 'typescripts');
+	assert.equal(getSyncedSearchInputValue('/search', null, '/search', 'Gaming'), '#Gaming');
 	assert.equal(getSyncedSearchInputValue('/search', null), '');
-	assert.equal(getSyncedSearchInputValue('/', 'ignored'), null);
-	assert.equal(getSyncedSearchInputValue('/watch/123', 'ignored'), null);
+	assert.equal(getSyncedSearchInputValue('/', 'typescripts'), null);
+});
+
+test('navbar search keyboard navigation wraps and starts at the nearest edge', () => {
+	assert.equal(getNextNavbarSearchActiveIndex(-1, 'down', 3), 0);
+	assert.equal(getNextNavbarSearchActiveIndex(-1, 'up', 3), 2);
+	assert.equal(getNextNavbarSearchActiveIndex(2, 'down', 3), 0);
+	assert.equal(getNextNavbarSearchActiveIndex(0, 'up', 3), 2);
+	assert.equal(getNextNavbarSearchActiveIndex(0, 'down', 0), -1);
+});
+
+test('navbar search groups results and maps each content type to its destination', () => {
+	const groups = buildNavbarSearchGroups(
+		[
+			{
+				...emptyResponse,
+				results: [
+					{
+						contentType: 'video',
+						_id: 'video-1',
+						title: 'React guide #ReactJS',
+						description: 'Learn #NovaPlay',
+						videoFile: 'video.mp4',
+						thumbnail: 'thumbnail.jpg',
+						duration: 30,
+						createdAt: '2026-01-01T00:00:00.000Z',
+						owner,
+					},
+					{
+						contentType: 'tweet',
+						_id: 'tweet-1',
+						content: 'React is fun',
+						hashtags: ['react'],
+						createdAt: '2026-01-01T00:00:00.000Z',
+						owner,
+					},
+				],
+			},
+			{
+				...emptyResponse,
+				results: [
+					{
+						contentType: 'channel',
+						_id: 'channel-1',
+						username: 'nova',
+						fullName: 'Nova Creator',
+						avatar: owner.avatar,
+						createdAt: '2026-01-01T00:00:00.000Z',
+					},
+				],
+			},
+			{
+				...emptyResponse,
+				results: [
+					{
+						contentType: 'playlist',
+						_id: 'playlist-1',
+						name: 'React Basics',
+						description: 'A playlist',
+						owner,
+					},
+				],
+			},
+		],
+		'react',
+	);
+
+	assert.deepEqual(groups.map((group) => group.key), [
+		'video',
+		'tweet',
+		'channel',
+		'playlist',
+		'hashtag',
+	]);
+	assert.equal(groups[0].items[0].route, '/watch/video-1');
+	assert.equal(groups[1].items[0].route, '/tweets/tweet-1');
+	assert.equal(groups[2].items[0].route, '/channel/nova');
+	assert.equal(groups[3].items[0].route, '/playlists/playlist-1');
+	assert.deepEqual(groups[4].items.map((item) => item.label), ['#reactjs', '#react']);
+});
+
+test('typed hashtag remains a direct suggestion without matching result data', () => {
+	const groups = buildNavbarSearchGroups([emptyResponse], '  ##Music  ');
+	assert.deepEqual(groups[4].items, [
+		{
+			id: 'hashtag:#music',
+			kind: 'hashtag',
+			label: '#music',
+			description: 'Explore videos and posts',
+			route: '/search?tag=music',
+		},
+	]);
 });

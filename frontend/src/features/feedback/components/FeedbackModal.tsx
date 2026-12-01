@@ -77,7 +77,7 @@ export function FeedbackModal() {
 				<DialogHeader>
 					<div className="flex items-center gap-2.5">
 						<div className="flex h-9 w-9 items-center justify-center rounded-[3px] bg-muted/40 text-foreground">
-							<FlagIcon size={18} weight="duotone" />
+							<FlagIcon size={18} weight="regular" />
 						</div>
 						<div>
 							<DialogTitle>Send Feedback</DialogTitle>

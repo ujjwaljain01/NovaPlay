@@ -90,7 +90,7 @@ export function TweetCreateSection() {
 		return (
 			<section className="surface-hover rounded-[4px] border border-border bg-card p-6 text-card-foreground shadow-none">
 				<div className="space-y-4 rounded-[4px] border border-success/40 bg-success/10 p-6 text-center">
-					<CheckCircleIcon size={36} className="mx-auto text-success" />
+					<CheckCircleIcon size={40} className="mx-auto text-success" />
 					<div className="space-y-1">
 						<h2 className="section-title text-foreground">
 							Tweet Published
@@ -238,7 +238,7 @@ export function TweetCreateSection() {
 						{createTweetMutation.isPending ? (
 							<LogoLoader size="xs" inline />
 						) : (
-							<PaperPlaneRightIcon size={18} weight="bold" />
+							<PaperPlaneRightIcon size={18} weight="regular" />
 						)}
 						<span>
 							{createTweetMutation.isPending ? 'Posting...' : 'Post Tweet'}

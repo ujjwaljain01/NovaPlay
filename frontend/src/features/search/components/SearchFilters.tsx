@@ -71,12 +71,12 @@ export function SearchFilters() {
 					}
 				>
 					<CalendarBlankIcon
-						size={15}
+						size={14}
 						className="text-[var(--muted-foreground)]"
 					/>
 					<span>{activeDateLabel}</span>
 					<CaretDownIcon
-						size={13}
+						size={14}
 						className="text-[var(--muted-foreground)]"
 					/>
 				</DropdownMenuTrigger>

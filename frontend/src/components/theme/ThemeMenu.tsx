@@ -1,6 +1,11 @@
 // src/components/theme/ThemeMenu.tsx
-import { DesktopIcon, MoonIcon, SunDimIcon, MoonStarsIcon } from '@/components/icons';
-import { Check } from 'lucide-react';
+import {
+	CheckIcon,
+	DesktopIcon,
+	MoonIcon,
+	SunDimIcon,
+	MoonStarsIcon,
+} from '@/components/icons';
 import {
     DropdownMenuContent,
     DropdownMenuItem,
@@ -56,7 +61,11 @@ export function ThemeMenu() {
                         <Icon weight={isActive ? 'fill' : 'regular'} size={18} />
                         <span className="flex-1">{item.label}</span>
                         {isActive && (
-                            <Check className="h-4 w-4 text-foreground" strokeWidth={3} />
+							<CheckIcon
+								size={16}
+								weight="fill"
+								className="text-foreground"
+							/>
                         )}
                     </DropdownMenuItem>
                 );

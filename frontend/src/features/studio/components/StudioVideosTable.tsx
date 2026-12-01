@@ -151,9 +151,9 @@ export function StudioVideosTable({
 									)}
 								>
 									{video.isPublished ? (
-										<EyeIcon size={12} />
+										<EyeIcon size={14} />
 									) : (
-										<EyeSlashIcon size={12} />
+										<EyeSlashIcon size={14} />
 									)}
 									<span>{video.isPublished ? 'Public' : 'Private'}</span>
 								</span>

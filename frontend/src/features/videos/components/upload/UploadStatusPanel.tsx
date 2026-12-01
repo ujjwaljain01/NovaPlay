@@ -117,7 +117,7 @@ export function UploadStatusPanel({
 	if (stage === 'success' && uploadedVideo) {
 		return (
 			<div className="space-y-4 rounded-[4px] border border-success/40 bg-success/10 p-5 text-center">
-				<CheckCircleIcon size={36} className="mx-auto text-success" />
+				<CheckCircleIcon size={40} className="mx-auto text-success" />
 				<div className="space-y-1">
 					<h3 className="text-base font-semibold text-foreground">
 						Video Published

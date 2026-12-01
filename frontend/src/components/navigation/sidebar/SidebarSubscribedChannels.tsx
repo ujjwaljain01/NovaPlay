@@ -99,7 +99,7 @@ export function SidebarSubscribedChannels({
 									<LogoLoader size="xs" inline />
 								) : (
 									<>
-										<CaretDownIcon size={15} className="shrink-0" data-icon-draw="true" />
+										<CaretDownIcon size={14} className="shrink-0" data-icon-draw="true" />
 										<span>Show more</span>
 									</>
 								)}
@@ -113,7 +113,7 @@ export function SidebarSubscribedChannels({
 								onClick={showLess}
 								className="flex w-full items-center gap-2.5 rounded-[3px] px-2.5 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent/60 hover:text-foreground"
 							>
-								<CaretUpIcon size={15} className="shrink-0" data-icon-draw="true" />
+								<CaretUpIcon size={14} className="shrink-0" data-icon-draw="true" />
 								<span>Show less</span>
 							</button>
 						)}

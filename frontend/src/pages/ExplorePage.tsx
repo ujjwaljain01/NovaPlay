@@ -178,7 +178,7 @@ export default function ExplorePage() {
 			<ErrorBoundary>
 				<div className="mx-auto max-w-360 px-6 py-10 xl:px-8">
 					<EmptyState
-						icon={<CompassIcon size={44} />}
+						icon={<CompassIcon size={40} />}
 						title="Unsupported explore category"
 						description="Choose Trending, Gaming, Sports, Music, or News to browse curated feeds."
 						action={
@@ -213,7 +213,7 @@ export default function ExplorePage() {
 				<header className="flex flex-col gap-4 border-b border-border pb-5 sm:flex-row sm:items-end sm:justify-between">
 					<div className="flex items-start gap-3.5">
 						<span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[3px] bg-muted/40 text-foreground">
-							<CategoryIcon size={24} weight="duotone" />
+							<CategoryIcon size={24} weight="regular" />
 						</span>
 						<div className="space-y-1">
 							<h1 className="text-[21px] font-semibold tracking-[-0.02em] leading-snug text-foreground">

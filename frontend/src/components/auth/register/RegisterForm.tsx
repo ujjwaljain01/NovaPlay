@@ -205,7 +205,7 @@ export function RegisterForm() {
 									}
 									className="gap-2"
 								>
-									<CaretLeftIcon weight="bold" /> Back
+									<CaretLeftIcon weight="regular" /> Back
 								</Button>
 
 								{stepper.isLastStep ? (
@@ -224,7 +224,7 @@ export function RegisterForm() {
 										onClick={handleNext}
 										className="gap-2 shadow-none  min-w-[120px]"
 									>
-										Next <CaretRightIcon weight="bold" />
+										Next <CaretRightIcon weight="regular" />
 									</Button>
 								)}
 							</div>

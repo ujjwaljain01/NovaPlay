@@ -41,7 +41,7 @@ export function SidebarToggle() {
 					ease: [0.22, 1, 0.36, 1],
 				}}
 			>
-				<ListIcon size={22} weight="duotone" />
+				<ListIcon size={20} weight="regular" />
 			</motion.div>
 		</Button>
 	);

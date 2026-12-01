@@ -80,7 +80,7 @@ export default function ManageAccountPage() {
 					<div className="flex items-center gap-2.5">
 						<UserCircleIcon
 							size={20}
-							weight="duotone"
+							weight="regular"
 							className="text-foreground"
 						/>
 						<div>
@@ -136,7 +136,7 @@ export default function ManageAccountPage() {
 					<div className="flex items-center gap-2.5">
 						<LockKeyIcon
 							size={20}
-							weight="duotone"
+							weight="regular"
 							className="text-foreground"
 						/>
 						<div>

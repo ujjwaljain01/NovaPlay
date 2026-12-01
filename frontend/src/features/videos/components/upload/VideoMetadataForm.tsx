@@ -78,7 +78,7 @@ export function VideoMetadataForm({
 							file={field.value ?? null}
 							error={errors.videoFile?.message}
 							disabled={disabled}
-							icon={<UploadSimpleIcon size={28} />}
+							icon={<UploadSimpleIcon size={24} />}
 							onFileSelect={(file) => {
 								field.onChange(file as File);
 								onVideoFileChange(file);
@@ -95,7 +95,7 @@ export function VideoMetadataForm({
 									) : (
 										<div className="flex aspect-video items-center justify-center rounded-[3px] bg-muted">
 											<FilmStripIcon
-												size={28}
+												size={24}
 												className="text-muted-foreground"
 											/>
 										</div>

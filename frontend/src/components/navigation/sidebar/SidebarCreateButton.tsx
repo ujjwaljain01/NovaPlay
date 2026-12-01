@@ -40,7 +40,7 @@ export function SidebarCreateButton({
 										: 'bg-accent text-foreground group-hover:bg-muted',
 								)}
 							>
-								<PlusIcon size={18} weight="bold" data-icon-draw="true" />
+								<PlusIcon size={18} weight={isActive ? 'fill' : 'regular'} data-icon-draw="true" />
 							</span>
 
 							<div className="min-w-0">
@@ -62,7 +62,7 @@ export function SidebarCreateButton({
 
 						<ArrowUpRightIcon
 							size={16}
-							weight="bold"
+							weight="regular"
 							data-icon-draw="true"
 							className={cn(
 								'shrink-0 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5',

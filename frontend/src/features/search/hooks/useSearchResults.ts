@@ -19,7 +19,7 @@ export function useSearchResults(
 
 	return useQuery({
 		queryKey: searchQueryKeys.results({ ...params }),
-		queryFn: () => searchContent(params),
+		queryFn: ({ signal }) => searchContent(params, signal),
 		enabled,
 		placeholderData:
 			(params.page ?? 1) > 1 ? (previousData) => previousData : undefined,

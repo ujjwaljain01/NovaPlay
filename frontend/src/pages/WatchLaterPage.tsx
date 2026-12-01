@@ -18,7 +18,7 @@ export default function WatchLaterPage() {
 			<div className="mx-auto max-w-[1440px] space-y-6 px-6 py-6 xl:px-8">
 				<Link to={ROUTES.PLAYLISTS}>
 					<Button variant="ghost" size="sm" className="gap-1.5 rounded-[3px]">
-						<ArrowLeftIcon size={15} />
+						<ArrowLeftIcon size={14} />
 						<span>Back to playlists</span>
 					</Button>
 				</Link>

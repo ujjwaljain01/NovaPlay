@@ -5,8 +5,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { isAxiosError } from 'axios';
 import { toast } from 'sonner';
-import { GoogleLogoIcon } from '@/components/icons';
-import { Play, Sparkles } from 'lucide-react';
+import { GoogleLogoIcon, PlayIcon, SparkleIcon } from '@/components/icons';
 import { LogoLoader } from '@/components/common/LogoLoader';
 
 import { Button } from '@/components/ui/button';
@@ -74,10 +73,7 @@ export function LoginForm() {
 					{/* Logo Section */}
 					<div className="relative z-10 flex items-center gap-3">
 						<div className="flex items-center justify-center w-12 h-12 rounded-[3px] bg-accent text-foreground transition-colors duration-200">
-							<Play
-								className="w-6 h-6 ml-1"
-								fill="currentColor"
-							/>
+							<PlayIcon weight="fill" className="w-6 h-6 ml-1" />
 						</div>
 						<span className="text-2xl font-bold tracking-tight">
 							NovaPlay
@@ -87,7 +83,7 @@ export function LoginForm() {
 					{/* Welcome Copy */}
 					<div className="relative z-10 mt-auto animate-in slide-in-from-bottom-8 fade-in duration-1000 delay-150">
 						<div className="inline-flex items-center gap-2 px-3 py-1 mb-6 rounded-[3px] bg-background border border-border text-sm font-medium text-muted-foreground shadow-none">
-							<Sparkles className="w-4 h-4 text-warning" />
+							<SparkleIcon className="w-4 h-4 text-warning" />
 							<span>Version 2.0 is here</span>
 						</div>
 						<h2 className="text-4xl font-extrabold mb-4 tracking-tight leading-tight">
@@ -111,10 +107,7 @@ export function LoginForm() {
 					{/* Mobile Branding (Visible only on small screens) */}
 					<div className="md:hidden flex items-center gap-2 mb-10 animate-in fade-in slide-in-from-top-4 duration-500">
 						<div className="flex items-center justify-center w-10 h-10 rounded-[3px] bg-accent text-foreground">
-							<Play
-								className="w-5 h-5 ml-1"
-								fill="currentColor"
-							/>
+							<PlayIcon weight="fill" className="w-5 h-5 ml-1" />
 						</div>
 						<span className="text-xl font-bold tracking-tight">
 							NovaPlay

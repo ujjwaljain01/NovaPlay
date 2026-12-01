@@ -74,8 +74,8 @@ export default function HelpPage() {
 				<header className="space-y-1">
 					<div className="flex items-center gap-2.5">
 						<QuestionIcon
-							size={26}
-							weight="duotone"
+							size={24}
+							weight="regular"
 							className="text-foreground"
 						/>
 						<h1 className="text-[21px] font-semibold tracking-[-0.02em] leading-snug text-foreground">Help & FAQ</h1>
@@ -138,7 +138,7 @@ export default function HelpPage() {
 				{/* FAQ Results */}
 				{filteredFaqs.length === 0 ? (
 					<EmptyState
-						icon={<QuestionIcon size={40} weight="duotone" />}
+						icon={<QuestionIcon size={40} weight="regular" />}
 						title="No matching help topics"
 						description="Try a different keyword or reset your filters to view all FAQs."
 						action={
@@ -176,7 +176,7 @@ export default function HelpPage() {
 						onClick={openFeedbackModal}
 						className="rounded-[3px]"
 					>
-						<FlagIcon size={16} weight="duotone" />
+						<FlagIcon size={16} weight="regular" />
 						<span>Send Feedback</span>
 					</Button>
 				</section>

@@ -13,7 +13,7 @@ export const LOGO_LOADER_SIZE_CLASSES: Record<
 > = {
 	xs: {
 		wrapper: 'h-4 w-4',
-		icon: 'h-2.5 w-2.5',
+		icon: 'h-3.5 w-3.5',
 		ring: 'border-[1.5px]',
 	},
 	sm: {
@@ -28,7 +28,7 @@ export const LOGO_LOADER_SIZE_CLASSES: Record<
 	},
 	lg: {
 		wrapper: 'h-16 w-16',
-		icon: 'h-7 w-7',
+		icon: 'h-6 w-6',
 		ring: 'border-[3px]',
 	},
 };

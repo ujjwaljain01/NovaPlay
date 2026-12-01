@@ -42,7 +42,7 @@ export function CommentSection({
 			{/* Comments List */}
 			{!isAuthenticated ? (
 				<div className="flex flex-col items-center justify-center rounded-[3px] border border-dashed border-border/60 py-10 text-center">
-					<ChatCircleDotsIcon size={36} className="mb-2.5 text-muted-foreground/50" />
+					<ChatCircleDotsIcon size={40} className="mb-2.5 text-muted-foreground/50" />
 					<p className="text-sm font-medium text-muted-foreground">
 						Sign in to view and join the comments
 					</p>
@@ -56,7 +56,7 @@ export function CommentSection({
 				>
 					{isError ? (
 						<div className="flex flex-col items-center justify-center rounded-[4px] border border-border bg-card px-6 py-10 text-center">
-							<ChatCircleDotsIcon size={36} className="mb-2.5 text-muted-foreground/50" />
+							<ChatCircleDotsIcon size={40} className="mb-2.5 text-muted-foreground/50" />
 							<p className="text-sm font-medium text-muted-foreground">
 								Comments could not load.
 							</p>

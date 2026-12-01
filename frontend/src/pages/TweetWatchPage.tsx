@@ -71,7 +71,7 @@ export default function TweetWatchPage() {
 				>
 					{isError || !tweet ? (
 						<EmptyState
-							icon={<ChatTeardropTextIcon size={44} />}
+							icon={<ChatTeardropTextIcon size={40} />}
 							title="Tweet not found"
 							description="This tweet may have been deleted or the link is invalid."
 							action={

@@ -1,4 +1,4 @@
-import { Play } from 'lucide-react';
+import { PlayIcon } from '@/components/icons';
 import { cn } from '@/lib/utils';
 import {
 	getLogoLoaderAccessibilityProps,
@@ -45,8 +45,9 @@ export function LogoLoader({
 					sizeClasses.wrapper,
 				)}
 			>
-				<Play
+				<PlayIcon
 					data-logo-loader
+					weight="fill"
 					className={cn(
 						'translate-x-[0.5px] fill-white transition-transform duration-300',
 						animate && 'animate-pulse motion-reduce:animate-none',

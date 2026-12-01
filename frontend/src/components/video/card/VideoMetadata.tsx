@@ -42,7 +42,7 @@ export function VideoMetadata({
 					<span>{owner.fullName}</span>
 
 					{owner.isVerified && (
-						<CheckCircleIcon weight="fill" size={12} />
+						<CheckCircleIcon weight="fill" size={14} />
 					)}
 				</div>
 

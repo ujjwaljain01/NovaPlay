@@ -46,7 +46,7 @@ export default function SettingsPage() {
 				{/* Theme */}
 				<section className="flex flex-wrap items-center justify-between gap-3 rounded-[3px] border border-border bg-[var(--card)] px-4 py-3.5">
 					<div className="flex items-center gap-2.5">
-						<PaletteIcon size={20} weight="duotone" className="text-foreground" />
+						<PaletteIcon size={20} weight="regular" className="text-foreground" />
 						<h2 className="text-sm font-semibold text-foreground">Theme</h2>
 					</div>
 
@@ -88,7 +88,7 @@ export default function SettingsPage() {
 					<div className="flex items-center gap-2.5">
 						<PlayCircleIcon
 							size={20}
-							weight="duotone"
+							weight="regular"
 							className="text-foreground"
 						/>
 						<h2 className="text-sm font-semibold text-foreground">Autoplay</h2>
@@ -150,7 +150,7 @@ export default function SettingsPage() {
 									className="gap-1.5 rounded-[3px] px-3"
 								>
 									<span className="text-xs">Manage Account</span>
-									<ArrowSquareOutIcon size={15} />
+									<ArrowSquareOutIcon size={14} />
 								</Button>
 							</Link>
 						</section>
@@ -160,7 +160,7 @@ export default function SettingsPage() {
 						<div className="flex items-center gap-2.5">
 							<UserCircleIcon
 								size={20}
-								weight="duotone"
+								weight="regular"
 								className="text-foreground"
 							/>
 							<h2 className="text-sm font-semibold text-foreground">
@@ -174,7 +174,7 @@ export default function SettingsPage() {
 								size="sm"
 								className="gap-1.5 rounded-[3px] px-4"
 							>
-								<SignInIcon size={15} />
+								<SignInIcon size={14} />
 								<span className="text-xs">Sign in</span>
 							</Button>
 						</Link>

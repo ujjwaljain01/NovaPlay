@@ -143,11 +143,11 @@ export function StudioTweetsManager({ userId }: StudioTweetsManagerProps) {
 											<div className="flex flex-wrap items-center gap-4 text-xs text-[var(--muted-foreground)]">
 									<span className="metadata-text tabular-numerics">{formatUploadTime(tweet.createdAt)}</span>
 												<span className="inline-flex items-center gap-1">
-													<HeartIcon size={13} />
+													<HeartIcon size={14} />
 									<span className="tabular-numerics">{tweet.likesCount ?? 0}</span>
 												</span>
 												<span className="inline-flex items-center gap-1">
-													<ChatCircleIcon size={13} />
+													<ChatCircleIcon size={14} />
 													{tweet.commentsCount ?? 0}
 												</span>
 											</div>

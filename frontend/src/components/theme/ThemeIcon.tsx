@@ -9,7 +9,7 @@ export function ThemeIcon() {
     // Determine the correct icon and animation key based on current state
     const getIconData = () => {
         if (theme === 'system') {
-            return { key: 'system', component: <DesktopIcon weight="duotone" size={20} /> };
+            return { key: 'system', component: <DesktopIcon weight="fill" size={20} /> };
         }
         if (theme === 'night' || resolvedTheme === 'night') {
             return { key: 'night', component: <MoonStarsIcon weight="fill" size={20} /> };

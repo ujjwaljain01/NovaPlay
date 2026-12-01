@@ -119,7 +119,7 @@ export function ChannelHeader({
 							{isUploadingCoverImage ? (
 								<LogoLoader size="xs" inline />
 							) : (
-								<CameraIcon size={15} />
+								<CameraIcon size={14} />
 							)}
 							<span>
 								{isUploadingCoverImage
@@ -180,7 +180,7 @@ export function ChannelHeader({
 									{isUploadingAvatar ? (
 										<LogoLoader size="xs" inline />
 									) : (
-										<CameraIcon size={15} />
+										<CameraIcon size={14} />
 									)}
 									{!hasCustomAvatar && !isUploadingAvatar && (
 										<WarningDotBadge
@@ -224,12 +224,12 @@ export function ChannelHeader({
 					>
 						{isSubscribed ? (
 							<>
-								<CheckIcon size={15} />
+								<CheckIcon size={14} />
 								<span>Subscribed</span>
 							</>
 						) : (
 							<>
-								<UserPlusIcon size={15} />
+								<UserPlusIcon size={14} />
 								<span>Subscribe</span>
 							</>
 						)}
@@ -244,7 +244,7 @@ export function ChannelHeader({
 								aria-label="Manage Account"
 								className="gap-1.5 rounded-[3px] border-[var(--border)] px-4 text-xs font-semibold"
 							>
-								<PencilSimpleIcon size={15} />
+								<PencilSimpleIcon size={14} />
 								<span>Manage Account</span>
 							</Button>
 						</Link>
@@ -254,7 +254,7 @@ export function ChannelHeader({
 								variant="outline"
 								className="gap-1.5 rounded-[3px] border-[var(--border)] px-5 text-xs font-semibold"
 							>
-								<VideoCameraIcon size={15} />
+								<VideoCameraIcon size={14} />
 								<span>Manage Videos</span>
 							</Button>
 						</Link>

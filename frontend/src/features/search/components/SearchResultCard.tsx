@@ -108,7 +108,7 @@ export function SearchResultCard({ result }: SearchResultCardProps) {
 				className="search-result-card surface-hover flex items-center gap-4 bg-card p-4"
 			>
 				<div className="flex h-16 w-24 shrink-0 items-center justify-center rounded-[3px] bg-muted text-muted-foreground">
-					<PlaylistIcon size={28} />
+					<PlaylistIcon size={24} />
 				</div>
 				<div className="min-w-0 flex-1 space-y-1">
 					<h3 className="card-title text-foreground">

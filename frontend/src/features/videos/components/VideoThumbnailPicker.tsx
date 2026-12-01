@@ -172,7 +172,7 @@ export function VideoThumbnailPicker({
 								onClick={openFilePicker}
 								className="gap-1.5"
 							>
-								<UploadSimpleIcon size={15} />
+								<UploadSimpleIcon size={14} />
 								<span>Replace</span>
 							</Button>
 							{file ? (
@@ -184,7 +184,7 @@ export function VideoThumbnailPicker({
 									onClick={handleRemove}
 									className="gap-1.5"
 								>
-									<XIcon size={15} />
+									<XIcon size={14} />
 									<span>Remove</span>
 								</Button>
 							) : null}
@@ -210,7 +210,7 @@ export function VideoThumbnailPicker({
 								</p>
 							</div>
 							<Button type="button" variant="outline" size="sm" disabled={disabled} onClick={openFilePicker} className="gap-1.5">
-								<UploadSimpleIcon size={15} />
+								<UploadSimpleIcon size={14} />
 								<span>Choose image</span>
 							</Button>
 						</div>
@@ -226,7 +226,7 @@ export function VideoThumbnailPicker({
 						)}
 					>
 						<div className="mb-2 rounded-[3px] border border-border bg-background p-3 text-muted-foreground">
-							<ImageIcon size={23} />
+							<ImageIcon size={20} />
 						</div>
 						<p className="text-sm font-medium text-foreground">Choose a thumbnail</p>
 						<p className="mt-1 text-xs text-muted-foreground">

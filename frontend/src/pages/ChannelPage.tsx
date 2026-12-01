@@ -74,7 +74,7 @@ export default function ChannelPage() {
 				>
 					{profileError || !profile ? (
 						<EmptyState
-							icon={<UserCircleIcon size={44} />}
+							icon={<UserCircleIcon size={40} />}
 							title="Channel not found"
 							description="The channel you are looking for does not exist or could not be loaded."
 						/>

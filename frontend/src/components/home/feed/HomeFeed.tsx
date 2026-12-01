@@ -40,7 +40,7 @@ export function HomeFeed({ filter = 'all', onReset }: { filter?: ServerFeedFilte
 			{isError ? (
 				<div className="flex flex-col items-center justify-center rounded-[4px] border border-border bg-card px-6 py-16 text-center">
 					<div className="mb-4 flex h-16 w-16 items-center justify-center rounded-[3px] bg-destructive/10 text-destructive">
-						<ArrowClockwiseIcon size={32} />
+						<ArrowClockwiseIcon size={40} />
 					</div>
 					<h3 className="section-title text-foreground">Unable to fetch feed</h3>
 					<p className="mt-1 max-w-sm text-sm text-muted-foreground">
@@ -58,7 +58,7 @@ export function HomeFeed({ filter = 'all', onReset }: { filter?: ServerFeedFilte
 			) : !hasVideos && !hasTweets ? (
 				<div className="flex flex-col items-center justify-center py-24 text-center">
 					<div className="mb-4 flex h-16 w-16 items-center justify-center rounded-[3px] bg-muted/40 text-foreground">
-						<SparkleIcon size={32} />
+						<SparkleIcon size={40} />
 					</div>
 					<h3 className="text-xl font-bold text-[var(--foreground)]">No results for this filter</h3>
 					<p className="mt-2 max-w-md text-sm text-[var(--muted-foreground)]">
@@ -81,7 +81,7 @@ export function HomeFeed({ filter = 'all', onReset }: { filter?: ServerFeedFilte
 					title={HOME_SECTIONS.RECOMMENDED}
 					videos={recommendedVideos}
 					viewAllHref="/videos"
-					icon={<SparkleIcon size={22} weight="fill" />}
+					icon={<SparkleIcon size={20} weight="fill" />}
 				/>
 			)}
 
@@ -100,7 +100,7 @@ export function HomeFeed({ filter = 'all', onReset }: { filter?: ServerFeedFilte
 					title={HOME_SECTIONS.TRENDING}
 					videos={trendingVideos}
 					viewAllHref="/trending"
-					icon={<FireIcon size={22} weight="fill" className="text-rose-500" />}
+					icon={<FireIcon size={20} weight="fill" className="text-rose-500" />}
 				/>
 			)}
 
@@ -119,7 +119,7 @@ export function HomeFeed({ filter = 'all', onReset }: { filter?: ServerFeedFilte
 					title={HOME_SECTIONS.LATEST}
 					videos={latestVideos}
 					viewAllHref="/videos"
-					icon={<VideoCameraIcon size={22} weight="fill" />}
+					icon={<VideoCameraIcon size={20} weight="fill" />}
 				/>
 			)}
 				</div>

@@ -94,7 +94,7 @@ export function TweetComposer({
 							{createTweetMutation.isPending ? (
 								<LogoLoader size="xs" inline />
 							) : (
-								<PaperPlaneRightIcon size={18} weight="bold" />
+								<PaperPlaneRightIcon size={18} weight="regular" />
 							)}
 							<span>Post</span>
 						</Button>

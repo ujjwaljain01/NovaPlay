@@ -1,8 +1,8 @@
 // src/components/media/ImagePicker.tsx
 
-import { ImagePlus, Trash2 } from 'lucide-react';
 import { useEffect, useState, useRef } from 'react';
 
+import { ImageIcon, PlusIcon, TrashIcon } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
@@ -70,7 +70,7 @@ export function ImagePicker({
                             onClick={handleRemove}
                             className="gap-2 shadow-none transform translate-y-4 group-hover:translate-y-0 transition-transform text-white duration-200"
                         >
-                            <Trash2 className="w-4 h-4" />
+							<TrashIcon size={16} />
                             Remove Image
                         </Button>
                     </div>
@@ -82,7 +82,14 @@ export function ImagePicker({
                 >
                     <div className="flex flex-col items-center justify-center pt-5 pb-6 text-muted-foreground group-hover:text-foreground transition-colors">
                         <div className="p-4 rounded-[3px] bg-background mb-4 shadow-none border border-border group-hover:text-foreground transition-colors">
-                            <ImagePlus className="w-6 h-6" />
+							<span className="relative inline-flex">
+								<ImageIcon size={24} />
+								<PlusIcon
+									size={14}
+									aria-hidden="true"
+									className="absolute -right-1 -bottom-1 rounded-full bg-background"
+								/>
+							</span>
                         </div>
                         
                         <p className="mb-2 text-sm font-semibold">

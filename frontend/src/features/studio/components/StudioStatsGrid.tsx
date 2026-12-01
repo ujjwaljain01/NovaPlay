@@ -32,7 +32,7 @@ export function StudioStatsGrid({
 		>
 			{isError || !stats ? (
 				<EmptyState
-					icon={<VideoCameraIcon size={36} />}
+					icon={<VideoCameraIcon size={40} />}
 					title="Unable to load channel stats"
 					description="Please refresh or try again in a moment."
 				/>

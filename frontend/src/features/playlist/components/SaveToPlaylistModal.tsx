@@ -48,7 +48,7 @@ export function SaveToPlaylistModal({
 				<DialogHeader>
 					<div className="flex items-center gap-2.5">
 						<div className="flex h-8 w-8 items-center justify-center rounded-[3px] bg-[var(--muted)] text-foreground">
-							<BookmarkSimpleIcon size={18} weight="duotone" />
+							<BookmarkSimpleIcon size={18} weight="regular" />
 						</div>
 						<div>
 							<DialogTitle>Save video to...</DialogTitle>
@@ -136,7 +136,7 @@ export function SaveToPlaylistModal({
 													)}
 												>
 													{isSaved && (
-														<CheckIcon size={13} weight="bold" />
+														<CheckIcon size={14} weight="fill" />
 													)}
 												</span>
 												<div className="min-w-0">

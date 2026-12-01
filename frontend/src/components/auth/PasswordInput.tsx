@@ -1,7 +1,7 @@
 // src/components/auth/PasswordInput.tsx
 
 import * as React from 'react';
-import { Eye, EyeOff } from 'lucide-react';
+import { EyeIcon, EyeSlashIcon } from '@/components/icons';
 
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -37,9 +37,9 @@ export const PasswordInput = React.forwardRef<
                 className="absolute right-1 top-0 bottom-0 my-auto h-8 w-8 hover:bg-transparent"
             >
                 {showPassword ? (
-                    <EyeOff className="h-4 w-4" />
+					<EyeSlashIcon className="h-4 w-4" />
                 ) : (
-                    <Eye className="h-4 w-4" />
+					<EyeIcon className="h-4 w-4" />
                 )}
 
                 <span className="sr-only">

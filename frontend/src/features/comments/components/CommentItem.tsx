@@ -344,12 +344,12 @@ export function CommentItem({
 						>
 							{showReplies ? (
 								<>
-									<CaretUpIcon size={13} />
+									<CaretUpIcon size={14} />
 									<span>Hide replies</span>
 								</>
 							) : (
 								<>
-									<CaretDownIcon size={13} />
+									<CaretDownIcon size={14} />
 									<span>
 										View {replyCount}{' '}
 										{replyCount === 1 ? 'reply' : 'replies'}
