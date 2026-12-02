@@ -1,3 +1,4 @@
+//backend/src/app.js
 import express from "express";
 import cookieParser from "cookie-parser";
 import cors from "cors";
@@ -52,6 +53,7 @@ app.use("/api/v1/explore", exploreRouter);
 app.use("/api/v1/feedback", feedbackRouter);
 
 app.use((err, req, res, next) => {
+  console.error("Express Error:", err);
   const statusCode = err.statusCode || (err.name === "MulterError" ? 400 : 500);
 
   return res.status(statusCode).json({
