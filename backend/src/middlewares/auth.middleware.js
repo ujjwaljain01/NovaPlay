@@ -15,11 +15,19 @@ export const verifyJWT = asyncHandler(async (req, _, next) => {
       throw new ApiError(401, "Unauthorized Request");
     }
 
+    console.log("1. verifyJWT started");
+    console.log("2. Access token exists:", !!token);
+    console.log("3. JWT secret exists:", !!process.env.ACCESS_TOKEN_SECRET);
+
     const decodeToken = jwt.verify(token, process.env.ACCESS_TOKEN_SECRET);
+
+    console.log("4. JWT verified");
 
     const user = await User.findById(decodeToken?._id).select(
       "-password -refreshToken"
     );
+
+    console.log("5. User fetched:", !!user);
 
     if (!user) {
       throw new ApiError(401, "Invalid Access Token");
