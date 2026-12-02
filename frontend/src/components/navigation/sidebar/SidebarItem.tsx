@@ -1,8 +1,9 @@
-import { memo } from 'react';
-import { NavLink } from 'react-router-dom';
+import { memo, type ReactNode } from 'react';
+import { Link, useLocation, useResolvedPath } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 import { useSidebarCollapsed } from '@/store/sidebar.selector';
 import type { NavigationAction, NavigationItem } from '@/types/navigation.types';
+import { isSidebarItemActive } from './sidebar-active';
 
 interface SidebarItemProps {
 	item: NavigationItem;
@@ -112,13 +113,43 @@ export const SidebarItem = memo(function SidebarItem({
 	}
 
 	return (
-		<NavLink
-			to={item.href}
+		<SidebarNavLink
+			href={item.href}
 			end={item.end}
+			excludePaths={item.excludePaths}
+			renderContent={renderContent}
+		/>
+	);
+});
+
+interface SidebarNavLinkProps {
+	href: string;
+	end?: boolean;
+	excludePaths?: readonly string[];
+	renderContent: (isActive: boolean) => ReactNode;
+}
+
+function SidebarNavLink({
+	href,
+	end,
+	excludePaths,
+	renderContent,
+}: SidebarNavLinkProps) {
+	const { pathname } = useLocation();
+	const resolved = useResolvedPath(href);
+	const isActive = isSidebarItemActive(pathname, resolved.pathname, {
+		end,
+		excludePaths,
+	});
+
+	return (
+		<Link
+			to={href}
+			aria-current={isActive ? 'page' : undefined}
 			className="block"
 			data-icon-draw-trigger="true"
 		>
-			{({ isActive }) => renderContent(isActive)}
-		</NavLink>
+			{renderContent(isActive)}
+		</Link>
 	);
-});
+}

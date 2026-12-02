@@ -89,3 +89,14 @@ export const removeVideoFromPlaylist = async (
 	);
 	return PlaylistSchema.parse(data.data);
 };
+
+export const reorderPlaylistVideos = async (
+	playlistId: string,
+	videoIds: string[],
+): Promise<Playlist> => {
+	const { data } = await apiClient.patch<ApiResponse<unknown>>(
+		API.playlist.reorder(playlistId),
+		{ videoIds },
+	);
+	return PlaylistSchema.parse(data.data);
+};

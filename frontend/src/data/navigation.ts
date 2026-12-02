@@ -112,8 +112,9 @@ export function buildNavigationSections({
 				{
 					id: 'playlists',
 					label: 'Playlists',
-					href: '/playlists',
+					href: ROUTES.PLAYLISTS,
 					icon: PlaylistIcon,
+					excludePaths: [ROUTES.WATCH_LATER, ROUTES.WATCH_LATER_ALIAS],
 				},
 				{
 					id: 'yourVideos',
@@ -124,7 +125,7 @@ export function buildNavigationSections({
 				{
 					id: 'watchLater',
 					label: 'Watch Later',
-					href: '/playlists/watch-later',
+					href: ROUTES.WATCH_LATER,
 					icon: ClockIcon,
 				},
 				{

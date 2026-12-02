@@ -58,6 +58,7 @@ export const API = {
 			`/playlist/add/${videoId}/${playlistId}`,
 		removeVideo: (videoId: string, playlistId: string) =>
 			`/playlist/remove/${videoId}/${playlistId}`,
+		reorder: (playlistId: string) => `/playlist/${playlistId}/reorder`,
 	},
 
 	liked: {

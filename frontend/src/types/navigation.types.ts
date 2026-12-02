@@ -13,6 +13,7 @@ export interface NavigationItem {
 	badge?: string | number;
 	disabled?: boolean;
 	end?: boolean; // Exact route matching
+	excludePaths?: string[]; // Paths excluded from prefix matching
 	external?: boolean; // External links
 	isSignIn?: boolean;
 }

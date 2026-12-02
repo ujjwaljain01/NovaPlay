@@ -1,16 +1,25 @@
+import type { KeyboardEvent, PointerEvent, Ref } from 'react';
 import { Link } from 'react-router-dom';
-import { TrashIcon } from '@/components/icons';
+import { motion, useReducedMotion } from 'motion/react';
+import { DotsSixVerticalIcon, TrashIcon } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { formatDuration } from '@/lib/format-duration';
+import { cn } from '@/lib/utils';
 import type { PlaylistVideoStub } from '../types/playlist.schemas';
 
-interface PlaylistVideoRowProps {
+export interface PlaylistVideoRowProps {
 	_id: PlaylistVideoStub['_id'];
 	title: PlaylistVideoStub['title'];
 	thumbnail: PlaylistVideoStub['thumbnail'];
 	duration: PlaylistVideoStub['duration'];
 	ownerName?: string;
+	canReorder?: boolean;
+	isDragging?: boolean;
+	isShivering?: boolean;
 	isRemoving?: boolean;
+	dragHandleRef?: Ref<HTMLButtonElement>;
+	onDragHandlePointerDown?: (event: PointerEvent<HTMLButtonElement>) => void;
+	onDragHandleKeyDown?: (event: KeyboardEvent<HTMLButtonElement>) => void;
 	onRemove?: (videoId: string) => void;
 }
 
@@ -20,18 +29,59 @@ export function PlaylistVideoRow({
 	thumbnail,
 	duration,
 	ownerName,
+	canReorder = false,
+	isDragging = false,
+	isShivering = false,
 	isRemoving = false,
+	dragHandleRef,
+	onDragHandlePointerDown,
+	onDragHandleKeyDown,
 	onRemove,
 }: PlaylistVideoRowProps) {
+	const shouldReduceMotion = useReducedMotion();
+	const activeShiver = isShivering && !shouldReduceMotion;
+
 	return (
-		<div className="group surface-hover flex items-center gap-3 rounded-[3px] border border-[var(--border)] bg-[var(--card)] p-2.5">
+		<motion.div
+			animate={
+				activeShiver
+					? { rotate: [-0.35, 0.35, -0.35], x: [-0.75, 0.75, -0.75] }
+					: { rotate: 0, x: 0 }
+			}
+			transition={
+				activeShiver
+					? { repeat: Infinity, duration: 0.24, ease: 'easeInOut' }
+					: { duration: 0.15, ease: 'easeOut' }
+			}
+			data-shivering={activeShiver ? 'true' : undefined}
+			className={cn(
+				'group surface-hover flex items-center gap-2 rounded-[3px] border border-[var(--border)] bg-[var(--card)] p-2.5 transition-colors sm:gap-3',
+				isDragging && 'border-transparent bg-[var(--card)] shadow-lg',
+			)}
+		>
+			{canReorder ? (
+				<button
+					ref={dragHandleRef}
+					type="button"
+					onPointerDown={onDragHandlePointerDown}
+					onKeyDown={onDragHandleKeyDown}
+					aria-label={`Reorder ${title}. Use up and down arrow keys to change position.`}
+					aria-keyshortcuts="ArrowUp ArrowDown"
+					className="inline-flex min-h-11 min-w-11 shrink-0 touch-none select-none cursor-grab items-center justify-center rounded-[3px] text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:ring-offset-1 focus-visible:ring-offset-[var(--card)] active:cursor-grabbing"
+				>
+					<DotsSixVerticalIcon size={20} aria-hidden="true" />
+				</button>
+			) : null}
+
 			<Link
 				to={`/watch/${_id}`}
-				className="video-thumbnail relative aspect-video w-36 shrink-0 overflow-hidden rounded-[4px] bg-[var(--muted)]"
+				draggable={false}
+				className="video-thumbnail relative aspect-video w-28 shrink-0 overflow-hidden rounded-[4px] bg-[var(--muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:ring-offset-1 focus-visible:ring-offset-[var(--card)] sm:w-36"
 			>
 				<img
 					src={thumbnail}
 					alt={title}
+					draggable={false}
 					className="h-full w-full object-cover"
 					loading="lazy"
 				/>
@@ -43,7 +93,8 @@ export function PlaylistVideoRow({
 			<div className="min-w-0 flex-1">
 				<Link
 					to={`/watch/${_id}`}
-					className="card-title text-[var(--foreground)] transition-colors hover:text-[var(--foreground)]"
+					draggable={false}
+					className="card-title rounded-[2px] text-[var(--foreground)] transition-colors hover:text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:ring-offset-1 focus-visible:ring-offset-[var(--card)]"
 				>
 					{title}
 				</Link>
@@ -67,6 +118,6 @@ export function PlaylistVideoRow({
 					<TrashIcon size={16} />
 				</Button>
 			) : null}
-		</div>
+		</motion.div>
 	);
 }

@@ -8,22 +8,18 @@ import { useAuthStore } from '@/features/auth/auth.store';
 import { PlaylistCard } from '@/features/playlist/components/PlaylistCard';
 import { PlaylistCreateDialog } from '@/features/playlist/components/PlaylistCreateDialog';
 import { PlaylistDeleteConfirm } from '@/features/playlist/components/PlaylistDeleteConfirm';
-import { PlaylistEditDialog } from '@/features/playlist/components/PlaylistEditDialog';
 import { useCreatePlaylist } from '@/features/playlist/hooks/useCreatePlaylist';
 import { useDeletePlaylist } from '@/features/playlist/hooks/useDeletePlaylist';
 import { usePlaylists } from '@/features/playlist/hooks/usePlaylists';
-import { useUpdatePlaylist } from '@/features/playlist/hooks/useUpdatePlaylist';
 import type { Playlist } from '@/features/playlist/types/playlist.schemas';
 
 export default function PlaylistsPage() {
 	const userId = useAuthStore((s) => s.user?._id ?? '');
 	const { data: playlists = [], isLoading, isError } = usePlaylists(userId);
 	const createMutation = useCreatePlaylist();
-	const updateMutation = useUpdatePlaylist();
 	const deleteMutation = useDeletePlaylist();
 
 	const [createOpen, setCreateOpen] = useState(false);
-	const [editingPlaylist, setEditingPlaylist] = useState<Playlist | null>(null);
 	const [deletingPlaylist, setDeletingPlaylist] = useState<Playlist | null>(
 		null,
 	);
@@ -90,11 +86,6 @@ export default function PlaylistsPage() {
 									totalVideos={playlist.totalVideos}
 									firstVideoThumbnail={playlist.firstVideoThumbnail}
 									isSystem={playlist.isSystem}
-									onEdit={
-										playlist.isSystem
-											? undefined
-											: () => setEditingPlaylist(playlist)
-									}
 									onDelete={
 										playlist.isSystem
 											? undefined
@@ -114,23 +105,6 @@ export default function PlaylistsPage() {
 						createMutation.mutate(values, {
 							onSuccess: () => setCreateOpen(false),
 						});
-					}}
-				/>
-
-				<PlaylistEditDialog
-					open={!!editingPlaylist}
-					onOpenChange={(open) => {
-						if (!open) setEditingPlaylist(null);
-					}}
-					initialName={editingPlaylist?.name ?? ''}
-					initialDescription={editingPlaylist?.description ?? ''}
-					isPending={updateMutation.isPending}
-					onSubmit={(values) => {
-						if (!editingPlaylist) return;
-						updateMutation.mutate(
-							{ playlistId: editingPlaylist._id, payload: values },
-							{ onSuccess: () => setEditingPlaylist(null) },
-						);
 					}}
 				/>
 

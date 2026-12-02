@@ -1,17 +1,106 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeftIcon, ClockIcon } from '@/components/icons';
+import { toast } from 'sonner';
+import {
+	ArrowLeftIcon,
+	CheckIcon,
+	ClockIcon,
+	PencilSimpleIcon,
+} from '@/components/icons';
 import { ErrorBoundary } from '@/components/common/ErrorBoundary';
 import { EmptyState } from '@/components/common/EmptyState';
 import { LoadingTransition } from '@/components/common/LoadingTransition';
 import { Button } from '@/components/ui/button';
-import { PlaylistVideoRow } from '@/features/playlist/components/PlaylistVideoRow';
+import { useAuthStore } from '@/features/auth/auth.store';
+import { PlaylistVideoList } from '@/features/playlist/components/PlaylistVideoList';
 import { useWatchLater } from '@/features/playlist/hooks/useWatchLater';
 import { useRemoveVideoFromPlaylist } from '@/features/playlist/hooks/useRemoveVideoFromPlaylist';
+import { useReorderPlaylistVideos } from '@/features/playlist/hooks/useReorderPlaylistVideos';
+import type { PlaylistVideoStub } from '@/features/playlist/types/playlist.schemas';
+import { getPlaylistSaveChanges } from '@/features/playlist/utils/playlist-reorder.utils';
 import { ROUTES } from '@/routes/route-paths';
 
 export default function WatchLaterPage() {
+	const currentUser = useAuthStore((state) => state.user);
 	const { data: playlist, isLoading, isError } = useWatchLater();
 	const removeVideoMutation = useRemoveVideoFromPlaylist();
+	const reorderVideosMutation = useReorderPlaylistVideos();
+
+	const [isEditing, setIsEditing] = useState(false);
+	const [draftVideos, setDraftVideos] = useState<PlaylistVideoStub[]>([]);
+
+	const isOwner = Boolean(
+		currentUser?._id &&
+			playlist?.owner?._id &&
+			currentUser._id === playlist.owner._id,
+	);
+	const isSaving = reorderVideosMutation.isPending;
+
+	const handleStartEdit = () => {
+		if (!playlist) return;
+		setDraftVideos(playlist.videos);
+		setIsEditing(true);
+	};
+
+	const handleCancelEdit = () => {
+		setIsEditing(false);
+	};
+
+	const handleSaveEdit = async () => {
+		if (!playlist || isSaving) return;
+
+		const { orderChanged } = getPlaylistSaveChanges({
+			initialName: playlist.name,
+			initialDescription: playlist.description,
+			draftName: playlist.name,
+			draftDescription: playlist.description,
+			initialVideos: playlist.videos,
+			draftVideos,
+			isSystem: true,
+		});
+
+		if (!orderChanged) {
+			setIsEditing(false);
+			return;
+		}
+
+		try {
+			await reorderVideosMutation.mutateAsync({
+				playlistId: playlist._id,
+				videos: draftVideos,
+			});
+			toast.success('Watch Later order updated');
+			setIsEditing(false);
+		} catch {
+			// Errors are handled by mutation onError callbacks; keep edit mode open.
+		}
+	};
+
+	const handleRemoveVideo = (videoId: string) => {
+		if (!playlist) return;
+		const previousDraft = draftVideos;
+		if (isEditing) {
+			setDraftVideos((prev) => prev.filter((video) => video._id !== videoId));
+		}
+
+		removeVideoMutation.mutate(
+			{
+				videoId,
+				playlistId: playlist._id,
+			},
+			{
+				onError: () => {
+					if (isEditing) {
+						setDraftVideos(previousDraft);
+					}
+				},
+			},
+		);
+	};
+
+	const displayedVideos = isEditing
+		? draftVideos
+		: (playlist?.videos ?? []);
 
 	return (
 		<ErrorBoundary>
@@ -37,48 +126,79 @@ export default function WatchLaterPage() {
 						/>
 					) : (
 						<div className="space-y-6">
-							<header className="space-y-1 rounded-[3px] border border-[var(--border)] bg-[var(--card)] p-5">
-								<div className="flex items-center gap-2.5">
-									<ClockIcon size={24} className="text-foreground" />
-									<h1 className="text-[21px] font-semibold tracking-[-0.02em] leading-snug text-[var(--foreground)]">
-										{playlist.name}
-									</h1>
+							<header className="flex flex-col gap-4 rounded-[3px] border border-[var(--border)] bg-[var(--card)] p-5 sm:flex-row sm:items-start sm:justify-between">
+								<div className="space-y-1">
+									<div className="flex items-center gap-2.5">
+										<ClockIcon size={24} className="text-foreground" />
+										<h1 className="text-[21px] font-semibold tracking-[-0.02em] leading-snug text-[var(--foreground)]">
+											{playlist.name}
+										</h1>
+									</div>
+									<p className="text-sm text-[var(--muted-foreground)]">
+										{playlist.description || 'Saved videos to watch later'}
+									</p>
+									<p className="pt-1 text-xs text-[var(--muted-foreground)]">
+										{displayedVideos.length}{' '}
+										{displayedVideos.length === 1 ? 'video' : 'videos'}
+									</p>
 								</div>
-								<p className="text-sm text-[var(--muted-foreground)]">
-									{playlist.description || 'Saved videos to watch later'}
-								</p>
-								<p className="pt-1 text-xs text-[var(--muted-foreground)]">
-									{playlist.videos.length}{' '}
-									{playlist.videos.length === 1 ? 'video' : 'videos'}
-								</p>
+
+								{isOwner && displayedVideos.length > 0 ? (
+									<div className="flex shrink-0 items-center gap-2">
+										{isEditing ? (
+											<>
+												<Button
+													type="button"
+													variant="ghost"
+													size="sm"
+													onClick={handleCancelEdit}
+													disabled={isSaving}
+													className="rounded-[3px]"
+												>
+													Cancel
+												</Button>
+												<Button
+													type="button"
+													size="sm"
+													onClick={handleSaveEdit}
+													disabled={isSaving}
+													className="gap-1.5 rounded-[3px]"
+												>
+													<CheckIcon size={14} />
+													<span>{isSaving ? 'Saving...' : 'Save'}</span>
+												</Button>
+											</>
+										) : (
+											<Button
+												type="button"
+												variant="outline"
+												size="sm"
+												onClick={handleStartEdit}
+												className="gap-1.5 rounded-[3px]"
+											>
+												<PencilSimpleIcon size={14} />
+												<span>Edit</span>
+											</Button>
+										)}
+									</div>
+								) : null}
 							</header>
 
-							{playlist.videos.length === 0 ? (
+							{displayedVideos.length === 0 ? (
 								<EmptyState
 									icon={<ClockIcon size={40} />}
 									title="No videos in Watch Later"
 									description="Save videos from any video card menu to watch them later."
 								/>
 							) : (
-								<div className="space-y-3">
-									{playlist.videos.map((video) => (
-										<PlaylistVideoRow
-											key={video._id}
-											_id={video._id}
-											title={video.title}
-											thumbnail={video.thumbnail}
-											duration={video.duration}
-											ownerName={video.owner?.fullName}
-											isRemoving={removeVideoMutation.isPending}
-											onRemove={(videoId) =>
-												removeVideoMutation.mutate({
-													videoId,
-													playlistId: playlist._id,
-												})
-											}
-										/>
-									))}
-								</div>
+								<PlaylistVideoList
+									videos={displayedVideos}
+									isOwner={isOwner}
+									isEditing={isEditing}
+									isRemoving={removeVideoMutation.isPending}
+									onDraftReorder={setDraftVideos}
+									onRemove={isOwner ? handleRemoveVideo : undefined}
+								/>
 							)}
 						</div>
 					)}

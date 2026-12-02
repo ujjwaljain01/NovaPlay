@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'motion/react';
-import { PencilSimpleIcon, PlaylistIcon, TrashIcon } from '@/components/icons';
+import { PlaylistIcon, TrashIcon } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import type { Playlist } from '../types/playlist.schemas';
 
@@ -11,7 +11,6 @@ interface PlaylistCardProps {
 	totalVideos: Playlist['totalVideos'];
 	firstVideoThumbnail?: Playlist['firstVideoThumbnail'];
 	isSystem?: boolean;
-	onEdit?: () => void;
 	onDelete?: () => void;
 }
 
@@ -22,7 +21,6 @@ export function PlaylistCard({
 	totalVideos,
 	firstVideoThumbnail,
 	isSystem = false,
-	onEdit,
 	onDelete,
 }: PlaylistCardProps) {
 	const shouldReduceMotion = useReducedMotion();
@@ -75,32 +73,18 @@ export function PlaylistCard({
 					</p>
 				</Link>
 
-				{!isSystem && (onEdit || onDelete) ? (
+				{!isSystem && onDelete ? (
 					<div className="flex shrink-0 items-center gap-1">
-						{onEdit ? (
-							<Button
-								type="button"
-								variant="ghost"
-								size="icon-sm"
-								onClick={onEdit}
-								aria-label={`Edit ${name}`}
-								className="text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
-							>
-								<PencilSimpleIcon size={14} />
-							</Button>
-						) : null}
-						{onDelete ? (
-							<Button
-								type="button"
-								variant="ghost"
-								size="icon-sm"
-								onClick={onDelete}
-								aria-label={`Delete ${name}`}
-								className="text-[var(--muted-foreground)] hover:text-[var(--destructive)]"
-							>
-								<TrashIcon size={14} />
-							</Button>
-						) : null}
+						<Button
+							type="button"
+							variant="ghost"
+							size="icon-sm"
+							onClick={onDelete}
+							aria-label={`Delete ${name}`}
+							className="text-[var(--muted-foreground)] hover:text-[var(--destructive)]"
+						>
+							<TrashIcon size={14} />
+						</Button>
 					</div>
 				) : null}
 			</div>

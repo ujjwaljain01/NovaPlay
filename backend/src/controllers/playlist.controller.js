@@ -71,6 +71,39 @@ const buildPopulatedPlaylistPipeline = (matchFilter) => [
     },
   },
   {
+    $addFields: {
+      videoDetails: {
+        $filter: {
+          input: {
+            $map: {
+              input: "$videos",
+              as: "videoId",
+              in: {
+                $ifNull: [
+                  {
+                    $arrayElemAt: [
+                      {
+                        $filter: {
+                          input: "$videoDetails",
+                          as: "video",
+                          cond: { $eq: ["$$video._id", "$$videoId"] },
+                        },
+                      },
+                      0,
+                    ],
+                  },
+                  null,
+                ],
+              },
+            },
+          },
+          as: "item",
+          cond: { $ne: ["$$item", null] },
+        },
+      },
+    },
+  },
+  {
     $lookup: {
       from: "users",
       localField: "owner",
@@ -358,6 +391,84 @@ const removeVideoFromPlaylist = asyncHandler(async (req, res) => {
     );
 });
 
+const countIdFrequencies = (ids) => {
+  const counts = new Map();
+  for (const id of ids) {
+    counts.set(id, (counts.get(id) ?? 0) + 1);
+  }
+  return counts;
+};
+
+const isExactVideoIdPermutation = (currentIds, requestedIds) => {
+  if (currentIds.length !== requestedIds.length) {
+    return false;
+  }
+
+  const currentCounts = countIdFrequencies(currentIds);
+  const requestedCounts = countIdFrequencies(requestedIds);
+
+  if (currentCounts.size !== requestedCounts.size) {
+    return false;
+  }
+
+  for (const [id, count] of currentCounts.entries()) {
+    if (requestedCounts.get(id) !== count) {
+      return false;
+    }
+  }
+
+  return true;
+};
+
+//router.route("/:playlistId/reorder").patch(reorderPlaylistVideos);
+const reorderPlaylistVideos = asyncHandler(async (req, res) => {
+  const { playlistId } = req.params;
+  ensureValidObjectId(playlistId, "playlist id");
+
+  const { videoIds } = req.body ?? {};
+  if (!Array.isArray(videoIds)) {
+    throw new ApiError(400, "videoIds must be an array");
+  }
+
+  for (const videoId of videoIds) {
+    if (typeof videoId !== "string" || !mongoose.isValidObjectId(videoId)) {
+      throw new ApiError(400, "videoIds must contain valid video ids");
+    }
+  }
+
+  const playlist = await Playlist.findById(playlistId);
+  if (!playlist) {
+    throw new ApiError(404, "Playlist not found");
+  }
+
+  ensurePlaylistOwner(playlist, req.user?._id);
+
+  const currentIds = playlist.videos.map((id) => id.toString());
+  const requestedIds = videoIds.map((id) =>
+    new mongoose.Types.ObjectId(id).toString()
+  );
+
+  if (!isExactVideoIdPermutation(currentIds, requestedIds)) {
+    throw new ApiError(
+      400,
+      "videoIds must match the playlist's current videos without duplicates"
+    );
+  }
+
+  playlist.videos = requestedIds.map((id) => new mongoose.Types.ObjectId(id));
+  const updatedPlaylist = await playlist.save();
+
+  return res
+    .status(200)
+    .json(
+      new ApiResponse(
+        200,
+        updatedPlaylist,
+        "Playlist videos reordered successfully"
+      )
+    );
+});
+
 //router.route("/user/:userId").get(getUserPlaylists);
 const getUserPlaylists = asyncHandler(async (req, res) => {
   const { userId } = req.params;
@@ -408,5 +519,6 @@ export {
   deletePlaylist,
   addVideoToPlaylist,
   removeVideoFromPlaylist,
+  reorderPlaylistVideos,
   getUserPlaylists,
 };

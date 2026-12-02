@@ -29,7 +29,6 @@ if (!process.env.VERCEL) {
       });
       server.on("error", (error) => {
         console.error("SERVER ERROR:", error);
-        process.exit(1);
       });
     })
     .catch((error) => {

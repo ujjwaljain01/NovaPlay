@@ -1,0 +1,234 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import {
+	applyOptimisticPlaylistOrder,
+	buildPlaylistReorderAnnouncement,
+	getPlaylistSaveChanges,
+	haveSameVideoOrder,
+	swapVideoAtOffset,
+} from '../src/features/playlist/utils/playlist-reorder.utils.ts';
+
+const sampleVideos = [
+	{ _id: 'v1', title: 'First Video', thumbnail: 't1.jpg', duration: 60 },
+	{ _id: 'v2', title: 'Second Video', thumbnail: 't2.jpg', duration: 120 },
+	{ _id: 'v3', title: 'Third Video', thumbnail: 't3.jpg', duration: 180 },
+];
+
+const samplePlaylist = {
+	_id: 'pl-1',
+	name: 'Favorites',
+	description: 'My playlist',
+	isSystem: false,
+	systemType: null,
+	videos: sampleVideos,
+	owner: { _id: 'user-1', fullName: 'Owner', avatar: 'a.jpg' },
+};
+
+test('haveSameVideoOrder detects unchanged vs changed video sequences', () => {
+	assert.equal(haveSameVideoOrder(sampleVideos, [...sampleVideos]), true);
+	assert.equal(
+		haveSameVideoOrder(sampleVideos, [
+			sampleVideos[1],
+			sampleVideos[0],
+			sampleVideos[2],
+		]),
+		false,
+	);
+	assert.equal(haveSameVideoOrder(sampleVideos, sampleVideos.slice(0, 2)), false);
+});
+
+test('swapVideoAtOffset moves items up/down and returns null at boundaries', () => {
+	assert.equal(swapVideoAtOffset(sampleVideos, 0, -1), null);
+	assert.equal(swapVideoAtOffset(sampleVideos, 2, 1), null);
+	assert.equal(swapVideoAtOffset(sampleVideos, -1, 1), null);
+
+	const movedDown = swapVideoAtOffset(sampleVideos, 0, 1);
+	assert.deepEqual(
+		movedDown?.map((v) => v._id),
+		['v2', 'v1', 'v3'],
+	);
+
+	const movedUp = swapVideoAtOffset(sampleVideos, 2, -1);
+	assert.deepEqual(
+		movedUp?.map((v) => v._id),
+		['v1', 'v3', 'v2'],
+	);
+});
+
+test('applyOptimisticPlaylistOrder updates matching playlist cache and leaves others untouched', () => {
+	const reordered = [sampleVideos[2], sampleVideos[0], sampleVideos[1]];
+	const updated = applyOptimisticPlaylistOrder(
+		samplePlaylist,
+		'pl-1',
+		reordered,
+	);
+	assert.deepEqual(
+		updated?.videos.map((v) => v._id),
+		['v3', 'v1', 'v2'],
+	);
+
+	const untouched = applyOptimisticPlaylistOrder(
+		samplePlaylist,
+		'other-playlist',
+		reordered,
+	);
+	assert.equal(untouched, samplePlaylist);
+	assert.equal(applyOptimisticPlaylistOrder(undefined, 'pl-1', reordered), undefined);
+});
+
+test('buildPlaylistReorderAnnouncement formats 1-based screen reader message', () => {
+	assert.equal(
+		buildPlaylistReorderAnnouncement('Second Video', 0, 3),
+		'Moved Second Video to position 1 of 3',
+	);
+});
+
+test('getPlaylistSaveChanges detects metadata-only, reorder-only, both, none, and system playlists', () => {
+	const reordered = [sampleVideos[2], sampleVideos[0], sampleVideos[1]];
+
+	assert.deepEqual(
+		getPlaylistSaveChanges({
+			initialName: 'Favorites',
+			initialDescription: 'My playlist',
+			draftName: ' Favorites ',
+			draftDescription: 'My playlist ',
+			initialVideos: sampleVideos,
+			draftVideos: [...sampleVideos],
+			isSystem: false,
+		}),
+		{
+			metadataChanged: false,
+			orderChanged: false,
+			normalizedName: 'Favorites',
+			normalizedDescription: 'My playlist',
+		},
+	);
+
+	assert.deepEqual(
+		getPlaylistSaveChanges({
+			initialName: 'Favorites',
+			initialDescription: 'My playlist',
+			draftName: 'Favorites',
+			draftDescription: 'My playlist',
+			initialVideos: sampleVideos,
+			draftVideos: reordered,
+			isSystem: false,
+		}),
+		{
+			metadataChanged: false,
+			orderChanged: true,
+			normalizedName: 'Favorites',
+			normalizedDescription: 'My playlist',
+		},
+	);
+
+	assert.deepEqual(
+		getPlaylistSaveChanges({
+			initialName: 'Favorites',
+			initialDescription: 'My playlist',
+			draftName: 'Updated Name',
+			draftDescription: 'Updated Desc',
+			initialVideos: sampleVideos,
+			draftVideos: [...sampleVideos],
+			isSystem: false,
+		}),
+		{
+			metadataChanged: true,
+			orderChanged: false,
+			normalizedName: 'Updated Name',
+			normalizedDescription: 'Updated Desc',
+		},
+	);
+
+	assert.deepEqual(
+		getPlaylistSaveChanges({
+			initialName: 'Watch Later',
+			initialDescription: 'Saved videos',
+			draftName: 'Hacked',
+			draftDescription: 'Hacked',
+			initialVideos: sampleVideos,
+			draftVideos: reordered,
+			isSystem: true,
+		}),
+		{
+			metadataChanged: false,
+			orderChanged: true,
+			normalizedName: 'Hacked',
+			normalizedDescription: 'Hacked',
+		},
+	);
+});
+
+test('PlaylistVideoRow preserves exact left-to-right element order, mobile handle ergonomics, and shiver animation', () => {
+	const rowSource = readFileSync(
+		new URL(
+			'../src/features/playlist/components/PlaylistVideoRow.tsx',
+			import.meta.url,
+		),
+		'utf8',
+	);
+
+	const handleIdx = rowSource.indexOf('<DotsSixVerticalIcon');
+	const thumbIdx = rowSource.indexOf('className="video-thumbnail');
+	const metaIdx = rowSource.indexOf('className="min-w-0 flex-1"');
+	const removeIdx = rowSource.indexOf('<TrashIcon');
+
+	assert.ok(handleIdx > -1 && thumbIdx > handleIdx);
+	assert.ok(metaIdx > thumbIdx && removeIdx > metaIdx);
+	assert.match(rowSource, /min-h-11/);
+	assert.match(rowSource, /min-w-11/);
+	assert.match(rowSource, /touch-none/);
+	assert.match(rowSource, /cursor-grab/);
+	assert.match(rowSource, /active:cursor-grabbing/);
+	assert.match(rowSource, /isShivering/);
+	assert.match(rowSource, /useReducedMotion/);
+	assert.match(rowSource, /rotate:/);
+});
+
+test('PlaylistVideoList gates handles on isEditing, activates shiver across rows on handle hold, and updates draft order', () => {
+	const listSource = readFileSync(
+		new URL(
+			'../src/features/playlist/components/PlaylistVideoList.tsx',
+			import.meta.url,
+		),
+		'utf8',
+	);
+
+	assert.match(listSource, /from 'motion\/react'/);
+	assert.match(listSource, /dragListener=\{false\}/);
+	assert.match(listSource, /useDragControls\(\)/);
+	assert.match(listSource, /dragControls\.start\(event\)/);
+	assert.match(listSource, /haveSameVideoOrder\(baseline, finalOrder\)/);
+	assert.match(listSource, /isOwner && isEditing/);
+	assert.match(listSource, /isPressingHandle/);
+	assert.match(listSource, /isShivering=\{isShivering\}/);
+	assert.match(listSource, /pointerup/);
+	assert.match(listSource, /pointercancel/);
+	assert.match(listSource, /onDraftReorder/);
+	assert.match(listSource, /ArrowUp/);
+	assert.match(listSource, /ArrowDown/);
+});
+
+test('PlaylistCard omits edit action and PlaylistDetailPage coordinates Edit-to-Save metadata and reorder commits', () => {
+	const cardSource = readFileSync(
+		new URL(
+			'../src/features/playlist/components/PlaylistCard.tsx',
+			import.meta.url,
+		),
+		'utf8',
+	);
+	assert.equal(cardSource.includes('onEdit'), false);
+	assert.equal(cardSource.includes('PencilSimpleIcon'), false);
+
+	const detailSource = readFileSync(
+		new URL('../src/pages/PlaylistDetailPage.tsx', import.meta.url),
+		'utf8',
+	);
+	assert.match(detailSource, /getPlaylistSaveChanges/);
+	assert.match(detailSource, /playlistFormSchema/);
+	assert.match(detailSource, /updatePlaylistMutation/);
+	assert.match(detailSource, /reorderVideosMutation/);
+	assert.match(detailSource, /<span>Edit<\/span>/);
+	assert.match(detailSource, /'Save'/);
+});
