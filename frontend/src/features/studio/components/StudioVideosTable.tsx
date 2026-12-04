@@ -9,16 +9,20 @@ import {
 } from '@/components/icons';
 import { EmptyState } from '@/components/common/EmptyState';
 import { LoadingTransition } from '@/components/common/LoadingTransition';
+import { QueryErrorState } from '@/components/common/QueryErrorState';
 import { Button } from '@/components/ui/button';
 import { formatUploadTime } from '@/lib/format-upload-time';
 import { formatViews } from '@/lib/format-views';
 import { cn } from '@/lib/utils';
 import type { StudioVideo } from '../types/studio.schemas';
+import { StudioTableSkeleton } from './StudioSkeletons';
 
 interface StudioVideosTableProps {
 	videos: StudioVideo[];
 	isLoading: boolean;
 	isError: boolean;
+	isRetrying?: boolean;
+	onRetry?: () => void;
 	onEdit: (video: StudioVideo) => void;
 	onDelete: (video: StudioVideo) => void;
 }
@@ -29,6 +33,8 @@ export function StudioVideosTable({
 	videos,
 	isLoading,
 	isError,
+	isRetrying = false,
+	onRetry,
 	onEdit,
 	onDelete,
 }: StudioVideosTableProps) {
@@ -61,13 +67,24 @@ export function StudioVideosTable({
 			size="md"
 			placement="section"
 			ariaLabel="Loading your videos"
+			loader={<StudioTableSkeleton />}
 		>
 			{isError ? (
-				<EmptyState
-					icon={<VideoCameraIcon size={40} />}
-					title="Unable to load your videos"
-					description="Please refresh or try again in a moment."
-				/>
+				onRetry ? (
+					<QueryErrorState
+						icon={<VideoCameraIcon size={40} />}
+						title="Unable to load your videos"
+						description="Please check your connection and try again."
+						isRetrying={isRetrying}
+						onRetry={onRetry}
+					/>
+				) : (
+					<EmptyState
+						icon={<VideoCameraIcon size={40} />}
+						title="Unable to load your videos"
+						description="Please refresh or try again in a moment."
+					/>
+				)
 			) : videos.length === 0 ? (
 				<EmptyState
 					icon={<VideoCameraIcon size={40} />}

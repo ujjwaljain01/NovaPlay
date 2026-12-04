@@ -1,9 +1,10 @@
 import { LoadingTransition } from '@/components/common/LoadingTransition';
-import { Skeleton } from '@/components/ui/skeleton';
 import { EmptyState } from '@/components/common/EmptyState';
 import { VideoCameraIcon } from '@/components/icons';
+import { CONTENT_GRID_CLASSES } from '@/constants/content-grid';
 import type { VideoCardData } from '@/types/video.types';
 import { VideoCard } from './VideoCard';
+import { VideoGridSkeleton } from './VideoGridSkeleton';
 
 interface VideoGridProps {
 	videos: VideoCardData[];
@@ -15,6 +16,7 @@ interface VideoGridProps {
 export function VideoGrid({
 	videos,
 	isLoading = false,
+	skeletonCount = 6,
 	emptyMessage = 'No videos found.',
 }: VideoGridProps) {
 	return (
@@ -23,26 +25,7 @@ export function VideoGrid({
 			size="lg"
 			placement="page"
 			ariaLabel="Loading videos"
-			loader={
-				<div
-					className="grid grid-cols-1 gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
-					aria-label="Loading videos"
-					aria-busy="true"
-				>
-					{Array.from({ length: 8 }).map((_, index) => (
-						<div key={index} className="space-y-3">
-							<Skeleton className="aspect-video w-full rounded-[4px]" />
-							<div className="flex gap-3">
-								<Skeleton className="h-9 w-9 shrink-0 rounded-full" />
-								<div className="flex-1 space-y-2">
-									<Skeleton className="h-4 w-full" />
-									<Skeleton className="h-3 w-2/3" />
-								</div>
-							</div>
-						</div>
-					))}
-				</div>
-			}
+			loader={<VideoGridSkeleton count={skeletonCount} ariaLabel="Loading videos" />}
 		>
 			{!videos || videos.length === 0 ? (
 				<EmptyState
@@ -52,7 +35,7 @@ export function VideoGrid({
 					className="min-h-[300px]"
 				/>
 			) : (
-				<div className="grid grid-cols-1 gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+				<div className={CONTENT_GRID_CLASSES.VIDEO}>
 					{videos.map((video) => (
 						<VideoCard key={video._id} video={video} />
 					))}

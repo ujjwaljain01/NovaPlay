@@ -1,8 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useAuthStore } from '@/features/auth/auth.store';
 import { useAddComment } from '../hooks/useAddComment';
+import { FormMessage } from '@/components/form/FormMessage';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Link } from 'react-router-dom';
 import { PaperPlaneRightIcon } from '@/components/icons';
@@ -19,6 +21,8 @@ interface CommentInputProps {
 	isPending?: boolean;
 	initialContent?: string;
 	placeholder?: string;
+	label?: string;
+	errorMessage?: string;
 	submitLabel?: string;
 	autoFocus?: boolean;
 	defaultExpanded?: boolean;
@@ -32,6 +36,8 @@ export function CommentInput({
 	isPending: isPendingProp,
 	initialContent = '',
 	placeholder = 'Add a comment...',
+	label,
+	errorMessage,
 	submitLabel = 'Comment',
 	autoFocus = false,
 	defaultExpanded = false,
@@ -41,9 +47,12 @@ export function CommentInput({
 	const { user, isAuthenticated } = useAuthStore();
 	const addCommentMutation = useAddComment(targetId);
 	const textareaRef = useRef<HTMLTextAreaElement>(null);
+	const textareaId = useId();
+	const errorId = useId();
 	const [content, setContent] = useState(initialContent);
 	const [prevInitialContent, setPrevInitialContent] = useState(initialContent);
 	const [isFocused, setIsFocused] = useState(defaultExpanded);
+	const [validationError, setValidationError] = useState<string | null>(null);
 
 	if (initialContent !== prevInitialContent) {
 		setPrevInitialContent(initialContent);
@@ -84,15 +93,31 @@ export function CommentInput({
 			.slice(0, 2)
 			.toUpperCase() ?? 'U';
 
+	const accessibleLabel =
+		label ?? (placeholder.replace(/\.+$/, '').trim() || 'Add a comment');
+	const activeError =
+		errorMessage ??
+		validationError ??
+		(!onSubmitContent && addCommentMutation.isError
+			? 'Unable to post comment. Please try again.'
+			: null);
+
 	const resetInput = () => {
 		setContent('');
 		setIsFocused(false);
+		setValidationError(null);
 	};
 
 	const handleSubmit = (e: React.FormEvent) => {
 		e.preventDefault();
 		const trimmed = content.trim();
-		if (!trimmed || isPending) return;
+		if (isPending) return;
+		if (!trimmed) {
+			setValidationError('Please enter a comment before submitting.');
+			textareaRef.current?.focus();
+			return;
+		}
+		setValidationError(null);
 
 		if (onSubmitContent) {
 			onSubmitContent(trimmed, { onSuccess: resetInput });
@@ -124,20 +149,38 @@ export function CommentInput({
 			</Avatar>
 
 			<div className="flex-1 space-y-2">
+				<Label htmlFor={textareaId} className="sr-only">
+					{accessibleLabel}
+				</Label>
 				<Textarea
+					id={textareaId}
 					ref={textareaRef}
 					placeholder={placeholder}
 					value={content}
-					onChange={(e) => setContent(e.target.value)}
+					onChange={(e) => {
+						const nextValue = e.target.value;
+						setContent(nextValue);
+						if (validationError && nextValue.trim()) {
+							setValidationError(null);
+						}
+					}}
 					onFocus={() => setIsFocused(true)}
 					autoFocus={autoFocus}
 					maxLength={320}
 					rows={isFocused ? (compact ? 2 : 3) : 1}
+					aria-invalid={Boolean(activeError)}
+					aria-describedby={activeError ? errorId : undefined}
 					className={cn(
 						'w-full resize-none rounded-[3px] border-[var(--border)] bg-[var(--muted)]/40 text-sm text-[var(--foreground)] transition-all focus-visible:border-border focus-visible:bg-[var(--background)]',
 						compact ? 'p-2.5' : 'p-3',
 					)}
 				/>
+
+				{activeError ? (
+					<FormMessage id={errorId} className="text-xs text-[var(--destructive)]">
+						{activeError}
+					</FormMessage>
+				) : null}
 
 				{isFocused && (
 					<div className="flex items-center justify-end gap-2 pt-1">
@@ -155,6 +198,7 @@ export function CommentInput({
 							type="submit"
 							size="sm"
 							disabled={!content.trim() || isPending}
+							aria-busy={isPending}
 							className="gap-1.5 rounded-[3px] px-4 text-xs font-semibold"
 						>
 							{isPending ? (

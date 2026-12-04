@@ -13,7 +13,9 @@ import { ErrorBoundary } from '@/components/common/ErrorBoundary';
 import { EmptyState } from '@/components/common/EmptyState';
 import { LoadingTransition } from '@/components/common/LoadingTransition';
 import { LogoLoader } from '@/components/common/LogoLoader';
+import { QueryErrorState } from '@/components/common/QueryErrorState';
 import { Button } from '@/components/ui/button';
+import { CONTENT_GRID_CLASSES } from '@/constants/content-grid';
 import {
 	EXPLORE_CATEGORIES,
 	type ExploreCategory,
@@ -113,6 +115,7 @@ export default function ExplorePage() {
 		data,
 		isLoading,
 		isError,
+		isFetching,
 		hasNextPage,
 		isFetchingNextPage,
 		fetchNextPage,
@@ -285,11 +288,11 @@ export default function ExplorePage() {
 					ariaLabel="Loading feed"
 					loader={
 						<div
-							className="grid grid-cols-1 gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+							className={CONTENT_GRID_CLASSES.VIDEO}
 							aria-label={`Loading ${meta.title.toLowerCase()} feed`}
 							aria-busy="true"
 						>
-							{Array.from({ length: 8 }).map((_, index) => (
+							{Array.from({ length: 6 }).map((_, index) => (
 								contentType === 'videos' || (contentType === 'all' && index % 2 === 0) ? (
 									<VideoCardSkeleton key={index} />
 								) : (
@@ -300,19 +303,12 @@ export default function ExplorePage() {
 					}
 				>
 					{isError ? (
-						<EmptyState
+						<QueryErrorState
 							icon={<CategoryIcon size={40} />}
 							title={`Unable to load ${meta.title} feed`}
 							description="Something went wrong while fetching explore content."
-							action={
-								<Button
-									variant="outline"
-									onClick={() => void refetch()}
-									className="rounded-[3px]"
-								>
-									Try again
-								</Button>
-							}
+							isRetrying={isFetching}
+							onRetry={() => void refetch()}
 						/>
 					) : items.length === 0 ? (
 						<EmptyState
@@ -326,7 +322,7 @@ export default function ExplorePage() {
 						/>
 					) : (
 						<>
-							<div className="grid grid-cols-1 gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+							<div className={CONTENT_GRID_CLASSES.VIDEO}>
 							{sortedItems.map((item) =>
 									item.feedType === 'video' ? (
 										<VideoCard

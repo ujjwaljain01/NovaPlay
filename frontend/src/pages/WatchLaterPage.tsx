@@ -10,8 +10,10 @@ import {
 import { ErrorBoundary } from '@/components/common/ErrorBoundary';
 import { EmptyState } from '@/components/common/EmptyState';
 import { LoadingTransition } from '@/components/common/LoadingTransition';
+import { QueryErrorState } from '@/components/common/QueryErrorState';
 import { Button } from '@/components/ui/button';
 import { useAuthStore } from '@/features/auth/auth.store';
+import { PlaylistDetailSkeleton } from '@/features/playlist/components/PlaylistDetailSkeleton';
 import { PlaylistVideoList } from '@/features/playlist/components/PlaylistVideoList';
 import { useWatchLater } from '@/features/playlist/hooks/useWatchLater';
 import { useRemoveVideoFromPlaylist } from '@/features/playlist/hooks/useRemoveVideoFromPlaylist';
@@ -22,7 +24,13 @@ import { ROUTES } from '@/routes/route-paths';
 
 export default function WatchLaterPage() {
 	const currentUser = useAuthStore((state) => state.user);
-	const { data: playlist, isLoading, isError } = useWatchLater();
+	const {
+		data: playlist,
+		isLoading,
+		isError,
+		isFetching,
+		refetch,
+	} = useWatchLater();
 	const removeVideoMutation = useRemoveVideoFromPlaylist();
 	const reorderVideosMutation = useReorderPlaylistVideos();
 
@@ -117,12 +125,15 @@ export default function WatchLaterPage() {
 					size="lg"
 					placement="page"
 					ariaLabel="Loading Watch Later"
+					loader={<PlaylistDetailSkeleton ariaLabel="Loading Watch Later" />}
 				>
 					{isError || !playlist ? (
-						<EmptyState
+						<QueryErrorState
 							icon={<ClockIcon size={40} />}
 							title="Unable to load Watch Later"
-							description="Please refresh or try again in a moment."
+							description="Please check your connection and try again."
+							isRetrying={isFetching}
+							onRetry={() => void refetch()}
 						/>
 					) : (
 						<div className="space-y-6">

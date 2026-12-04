@@ -28,11 +28,15 @@ export default function StudioPage() {
 		data: stats,
 		isLoading: statsLoading,
 		isError: statsError,
+		isFetching: statsFetching,
+		refetch: refetchStats,
 	} = useStudioStats();
 	const {
 		data: videos = [],
 		isLoading: videosLoading,
 		isError: videosError,
+		isFetching: videosFetching,
+		refetch: refetchVideos,
 	} = useMyVideos();
 
 	const deleteVideoMutation = useDeleteStudioVideo();
@@ -63,6 +67,8 @@ export default function StudioPage() {
 					stats={stats}
 					isLoading={statsLoading}
 					isError={statsError}
+					isRetrying={statsFetching}
+					onRetry={() => void refetchStats()}
 				/>
 
 				<div className="flex items-center gap-2 border-b border-[var(--border)] pb-3">
@@ -103,6 +109,8 @@ export default function StudioPage() {
 							videos={videos}
 							isLoading={videosLoading}
 							isError={videosError}
+							isRetrying={videosFetching}
+							onRetry={() => void refetchVideos()}
 							onEdit={(video) =>
 								navigate(
 									ROUTES.STUDIO_VIDEO_EDIT.replace(':videoId', video._id),

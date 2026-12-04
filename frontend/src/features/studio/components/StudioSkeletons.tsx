@@ -1,0 +1,92 @@
+import { Skeleton } from '@/components/ui/skeleton';
+
+/**
+ * 5-card KPI grid skeleton matching StudioStatsGrid.
+ */
+export function StudioStatsSkeleton() {
+	return (
+		<div role="status" aria-busy="true" aria-label="Loading studio stats">
+			<span className="sr-only">Loading studio stats</span>
+			<div
+				aria-hidden="true"
+				className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5"
+			>
+				{Array.from({ length: 5 }).map((_, index) => (
+					<div
+						key={index}
+						className="rounded-[4px] border border-[var(--border)] bg-[var(--card)] p-6 space-y-3"
+					>
+						<div className="flex items-center justify-between">
+							<Skeleton className="h-3.5 w-20 rounded-[3px] bg-[var(--skeleton)]" />
+							<Skeleton className="h-4 w-4 rounded-[2px] bg-[var(--skeleton)]" />
+						</div>
+						<Skeleton className="h-8 w-24 rounded-[3px] bg-[var(--skeleton)]" />
+					</div>
+				))}
+			</div>
+		</div>
+	);
+}
+
+/**
+ * Video management table skeleton matching StudioVideosTable.
+ */
+export function StudioTableSkeleton({ rows = 4 }: { rows?: number }) {
+	return (
+		<div role="status" aria-busy="true" aria-label="Loading your videos">
+			<span className="sr-only">Loading your videos</span>
+			<div
+				aria-hidden="true"
+				className="rounded-[4px] border border-[var(--border)] bg-[var(--card)] p-6 space-y-4"
+			>
+				<div className="flex items-center justify-between">
+					<Skeleton className="h-4 w-24 rounded-[3px] bg-[var(--skeleton)]" />
+					<Skeleton className="h-8 w-52 rounded-[3px] bg-[var(--skeleton)]" />
+				</div>
+				<div className="space-y-3">
+					{Array.from({ length: rows }).map((_, index) => (
+						<div
+							key={index}
+							className="flex items-center justify-between gap-4 border-t border-[var(--border)]/50 pt-3"
+						>
+							<div className="flex items-center gap-3 min-w-0 flex-1">
+								<Skeleton className="aspect-video w-24 shrink-0 rounded-[4px] bg-[var(--skeleton)]" />
+								<div className="space-y-1.5 flex-1">
+									<Skeleton className="h-4 w-2/3 rounded-[3px] bg-[var(--skeleton)]" />
+									<Skeleton className="h-3 w-1/3 rounded-[3px] bg-[var(--skeleton)]" />
+								</div>
+							</div>
+							<Skeleton className="h-8 w-24 shrink-0 rounded-[3px] bg-[var(--skeleton)]" />
+						</div>
+					))}
+				</div>
+			</div>
+		</div>
+	);
+}
+
+/**
+ * Studio tweet list skeleton matching StudioTweetsManager.
+ */
+export function StudioTweetsSkeleton({ count = 3 }: { count?: number }) {
+	return (
+		<div role="status" aria-busy="true" aria-label="Loading your tweets">
+			<span className="sr-only">Loading your tweets</span>
+			<div aria-hidden="true" className="space-y-3">
+				{Array.from({ length: count }).map((_, index) => (
+					<div
+						key={index}
+						className="rounded-[3px] border border-[var(--border)] bg-[var(--card)] p-4 space-y-2.5"
+					>
+						<Skeleton className="h-4 w-full rounded-[3px] bg-[var(--skeleton)]" />
+						<Skeleton className="h-4 w-3/4 rounded-[3px] bg-[var(--skeleton)]" />
+						<div className="flex items-center justify-between pt-1">
+							<Skeleton className="h-3 w-24 rounded-[3px] bg-[var(--skeleton)]" />
+							<Skeleton className="h-7 w-20 rounded-[3px] bg-[var(--skeleton)]" />
+						</div>
+					</div>
+				))}
+			</div>
+		</div>
+	);
+}

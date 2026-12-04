@@ -15,6 +15,7 @@ export function useHomeFeed(filter: ServerFeedFilterId = 'all') {
 		isLoading: isVideosLoading,
 		isFetching: isVideosFetching,
 		isError: isVideosError,
+		refetch: refetchVideos,
 	} = useVideos({
 		limit: 12,
 		filter,
@@ -25,9 +26,10 @@ export function useHomeFeed(filter: ServerFeedFilterId = 'all') {
 		isLoading: isTweetsLoading,
 		isFetching: isTweetsFetching,
 		isError: isTweetsError,
+		refetch: refetchTweets,
 	} = useTweets(
 		{
-			limit: 8,
+			limit: 6,
 			filter: tweetFilter ?? 'all',
 		},
 		shouldFetchTweets,
@@ -37,13 +39,27 @@ export function useHomeFeed(filter: ServerFeedFilterId = 'all') {
 	const videos = transformVideosToCardData(rawVideos);
 	const tweets = shouldFetchTweets ? (tweetsData?.docs ?? []) : [];
 
+	const isError = isVideosError || (shouldFetchTweets && isTweetsError);
+	const isLoading =
+		(!isVideosError && (isVideosLoading || isVideosFetching)) ||
+		(shouldFetchTweets && !isTweetsError && (isTweetsLoading || isTweetsFetching));
+	const isRefetching =
+		(isVideosError && isVideosFetching) ||
+		(shouldFetchTweets && isTweetsError && isTweetsFetching);
+
+	const refetch = async () => {
+		await Promise.all([
+			refetchVideos(),
+			...(shouldFetchTweets ? [refetchTweets()] : []),
+		]);
+	};
+
 	return buildHomeFeed({
 		videos,
 		tweets,
-		isLoading:
-			isVideosLoading ||
-			isVideosFetching ||
-			(shouldFetchTweets && (isTweetsLoading || isTweetsFetching)),
-		isError: isVideosError || (shouldFetchTweets && isTweetsError),
+		isLoading,
+		isError,
+		isRefetching,
+		refetch,
 	});
 }

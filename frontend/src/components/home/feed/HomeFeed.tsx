@@ -1,10 +1,11 @@
 import { LoadingTransition } from '@/components/common/LoadingTransition';
+import { QueryErrorState } from '@/components/common/QueryErrorState';
 import { useHomeFeed } from '@/features/home';
 import { HOME_SECTIONS, HOME_SECTION_ROUTES } from '@/constants/home-sections';
 import { VideoSection } from '@/features/videos';
 import { TweetSection } from '@/features/tweets';
 import { Button } from '@/components/ui/button';
-import { ArrowClockwiseIcon, SparkleIcon, FireIcon, VideoCameraIcon } from '@/components/icons';
+import { SparkleIcon, FireIcon, VideoCameraIcon } from '@/components/icons';
 import { VideoSectionSkeleton } from '@/features/videos/components/VideoSectionSkeleton';
 import { TweetSectionSkeleton } from '@/features/tweets/components/TweetSectionSkeleton';
 import type { ServerFeedFilterId } from '@/data/feed-filters';
@@ -18,6 +19,8 @@ export function HomeFeed({ filter = 'all', onReset }: { filter?: ServerFeedFilte
 		latestVideos,
 		isLoading,
 		isError,
+		isRefetching,
+		refetch,
 	} = useHomeFeed(filter);
 
 	const hasVideos = recommendedVideos.length > 0 || trendingVideos.length > 0 || latestVideos.length > 0;
@@ -31,30 +34,19 @@ export function HomeFeed({ filter = 'all', onReset }: { filter?: ServerFeedFilte
 			ariaLabel="Loading feed"
 			loader={
 				<div className="space-y-10" aria-label="Loading feed" aria-busy="true">
-					<VideoSectionSkeleton count={4} />
-					<TweetSectionSkeleton count={4} />
-					<VideoSectionSkeleton count={4} />
+					<VideoSectionSkeleton count={3} />
+					<TweetSectionSkeleton count={3} />
+					<VideoSectionSkeleton count={3} />
 				</div>
 			}
 		>
 			{isError ? (
-				<div className="flex flex-col items-center justify-center rounded-[4px] border border-border bg-card px-6 py-16 text-center">
-					<div className="mb-4 flex h-16 w-16 items-center justify-center rounded-[3px] bg-destructive/10 text-destructive">
-						<ArrowClockwiseIcon size={40} />
-					</div>
-					<h3 className="section-title text-foreground">Unable to fetch feed</h3>
-					<p className="mt-1 max-w-sm text-sm text-muted-foreground">
-						Please check your connection or server status and try again.
-					</p>
-					<Button
-						onClick={() => window.location.reload()}
-						variant="outline"
-						className="mt-4 gap-2 rounded-[3px]"
-					>
-						<ArrowClockwiseIcon size={16} />
-						<span>Reload Page</span>
-					</Button>
-				</div>
+				<QueryErrorState
+					title="Unable to fetch feed"
+					description="Please check your connection or server status and try again."
+					isRetrying={isRefetching}
+					onRetry={() => void refetch()}
+				/>
 			) : !hasVideos && !hasTweets ? (
 				<div className="flex flex-col items-center justify-center py-24 text-center">
 					<div className="mb-4 flex h-16 w-16 items-center justify-center rounded-[3px] bg-muted/40 text-foreground">

@@ -9,4 +9,6 @@ export interface HomeFeedData {
 	latestVideos: VideoCardData[];
 	isLoading: boolean;
 	isError: boolean;
+	isRefetching: boolean;
+	refetch: () => Promise<void>;
 }

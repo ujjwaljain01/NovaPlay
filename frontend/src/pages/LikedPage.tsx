@@ -2,11 +2,14 @@ import { ThumbsUpIcon } from '@/components/icons';
 import { ErrorBoundary } from '@/components/common/ErrorBoundary';
 import { EmptyState } from '@/components/common/EmptyState';
 import { LoadingTransition } from '@/components/common/LoadingTransition';
+import { QueryErrorState } from '@/components/common/QueryErrorState';
+import { CONTENT_GRID_CLASSES } from '@/constants/content-grid';
 import { useLikedVideos } from '@/features/liked/hooks/useLikedVideos';
 import { VideoCard } from '@/features/videos/components/VideoCard';
+import { VideoGridSkeleton } from '@/features/videos/components/VideoGridSkeleton';
 
 export default function LikedPage() {
-	const { data: videos = [], isLoading, isError } = useLikedVideos();
+	const { data: videos = [], isLoading, isError, isFetching, refetch } = useLikedVideos();
 
 	return (
 		<ErrorBoundary>
@@ -25,12 +28,15 @@ export default function LikedPage() {
 					size="lg"
 					placement="page"
 					ariaLabel="Loading liked videos"
+					loader={<VideoGridSkeleton count={6} ariaLabel="Loading liked videos" />}
 				>
 					{isError ? (
-						<EmptyState
+						<QueryErrorState
 							icon={<ThumbsUpIcon size={40} />}
 							title="Unable to load liked videos"
-							description="Please refresh or try again in a moment."
+							description="Please check your connection and try again."
+							isRetrying={isFetching}
+							onRetry={() => void refetch()}
 						/>
 					) : videos.length === 0 ? (
 						<EmptyState
@@ -39,7 +45,7 @@ export default function LikedPage() {
 							description="Like videos while watching to save them here."
 						/>
 					) : (
-						<div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+						<div className={CONTENT_GRID_CLASSES.VIDEO}>
 							{videos.map((video) => (
 								<VideoCard
 									key={video._id}

@@ -4,11 +4,13 @@ import { ArrowLeftIcon, ChatTeardropTextIcon } from '@/components/icons';
 import { ErrorBoundary } from '@/components/common/ErrorBoundary';
 import { EmptyState } from '@/components/common/EmptyState';
 import { LoadingTransition } from '@/components/common/LoadingTransition';
+import { QueryErrorState } from '@/components/common/QueryErrorState';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { CommentSection } from '@/features/comments/components/CommentSection';
 import {
 	TweetDetailCard,
+	TweetWatchSkeleton,
 	useTweet,
 	useTweets,
 } from '@/features/tweets';
@@ -20,7 +22,7 @@ export default function TweetWatchPage() {
 	const location = useLocation();
 	const commentsSectionRef = useRef<HTMLDivElement>(null);
 
-	const { data: tweet, isLoading, isError } = useTweet(tweetId);
+	const { data: tweet, isLoading, isError, isFetching, refetch } = useTweet(tweetId);
 	const { data: tweetFeed } = useTweets({ limit: 8 });
 	const recommendations =
 		tweetFeed?.docs.filter((item) => item._id !== tweetId).slice(0, 6) ?? [];
@@ -68,8 +70,24 @@ export default function TweetWatchPage() {
 					size="lg"
 					placement="page"
 					ariaLabel="Loading tweet"
+					loader={<TweetWatchSkeleton />}
 				>
-					{isError || !tweet ? (
+					{isError ? (
+						<QueryErrorState
+							icon={<ChatTeardropTextIcon size={40} />}
+							title="Unable to load tweet"
+							description="Something went wrong while fetching this tweet. Please try again."
+							isRetrying={isFetching}
+							onRetry={() => void refetch()}
+							secondaryAction={
+								<Link to={ROUTES.HOME}>
+									<Button variant="outline" className="min-h-11 rounded-[3px] sm:min-h-9">
+										Back to Home
+									</Button>
+								</Link>
+							}
+						/>
+					) : !tweet ? (
 						<EmptyState
 							icon={<ChatTeardropTextIcon size={40} />}
 							title="Tweet not found"

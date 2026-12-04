@@ -1,5 +1,6 @@
 import { FeedSectionHeader } from '@/components/common/FeedSectionHeader';
 import { ChatsTeardropIcon } from '@/components/icons';
+import { CONTENT_GRID_CLASSES } from '@/constants/content-grid';
 import { ROUTES } from '@/routes/route-paths';
 import type { Tweet } from '../types/tweet.types';
 import { TweetCard } from './TweetCard';
@@ -30,7 +31,7 @@ export function TweetSection({
 				viewAllLabel="Explore community"
 			/>
 
-			<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+			<div className={CONTENT_GRID_CLASSES.TWEET}>
 				{tweets.map((tweet) => (
 					<TweetCard key={tweet._id} tweet={tweet} />
 				))}

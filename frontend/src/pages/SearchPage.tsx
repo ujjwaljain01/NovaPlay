@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { EmptyState } from '@/components/common/EmptyState';
 import { ErrorBoundary } from '@/components/common/ErrorBoundary';
 import { LoadingTransition } from '@/components/common/LoadingTransition';
+import { QueryErrorState } from '@/components/common/QueryErrorState';
 import { Button } from '@/components/ui/button';
 import { SearchFilters } from '@/features/search/components/SearchFilters';
 import { SearchResultCard } from '@/features/search/components/SearchResultCard';
@@ -37,6 +38,7 @@ export default function SearchPage() {
 		hasAnyResults,
 		hasNextPage,
 		isLoading,
+		isFetching,
 		isError,
 		error,
 		refetch,
@@ -93,19 +95,12 @@ export default function SearchPage() {
 						loader={<SearchResultsSkeleton videoCount={4} />}
 					>
 						{isError ? (
-							<EmptyState
+							<QueryErrorState
 								icon={<MagnifyingGlassIcon size={40} />}
 								title="Search failed"
 								description="Could not fetch results. Please try again."
-								action={
-									<Button
-										type="button"
-										variant="outline"
-										onClick={() => void refetch()}
-									>
-										Retry
-									</Button>
-								}
+								isRetrying={isFetching}
+								onRetry={() => void refetch()}
 							/>
 						) : !hasAnyResults ? (
 							<EmptyState

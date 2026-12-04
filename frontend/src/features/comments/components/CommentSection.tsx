@@ -6,6 +6,7 @@ import { useComments } from '../hooks/useComments';
 import { useDeleteComment } from '../hooks/useDeleteComment';
 import { CommentInput } from './CommentInput';
 import { CommentItem } from './CommentItem';
+import { CommentListSkeleton } from './CommentListSkeleton';
 
 interface CommentSectionProps {
 	targetId: string;
@@ -19,7 +20,7 @@ export function CommentSection({
 	totalCommentsCount,
 }: CommentSectionProps) {
 	const { isAuthenticated } = useAuthStore();
-	const { data, isLoading, isError, refetch } = useComments(targetId, isAuthenticated);
+	const { data, isLoading, isError, isFetching, refetch } = useComments(targetId, isAuthenticated);
 	const deleteCommentMutation = useDeleteComment(targetId);
 
 	const comments = data?.comments ?? [];
@@ -53,9 +54,10 @@ export function CommentSection({
 					size="md"
 					placement="section"
 					ariaLabel="Loading comments"
+					loader={<CommentListSkeleton count={3} />}
 				>
 					{isError ? (
-						<div className="flex flex-col items-center justify-center rounded-[4px] border border-border bg-card px-6 py-10 text-center">
+						<div role="alert" className="flex flex-col items-center justify-center rounded-[4px] border border-border bg-card px-6 py-10 text-center">
 							<ChatCircleDotsIcon size={40} className="mb-2.5 text-muted-foreground/50" />
 							<p className="text-sm font-medium text-muted-foreground">
 								Comments could not load.
@@ -67,11 +69,13 @@ export function CommentSection({
 								type="button"
 								variant="outline"
 								size="sm"
+								disabled={isFetching}
+								aria-busy={isFetching}
 								onClick={() => void refetch()}
 								className="mt-4 gap-2 rounded-[3px]"
 							>
-								<ArrowClockwiseIcon size={14} />
-								Retry comments
+								<ArrowClockwiseIcon size={14} className={isFetching ? 'animate-spin motion-reduce:animate-none' : undefined} />
+								{isFetching ? 'Retrying...' : 'Retry comments'}
 							</Button>
 						</div>
 					) : comments.length > 0 ? (

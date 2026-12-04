@@ -1,4 +1,5 @@
 import { FeedSectionHeader } from '@/components/common/FeedSectionHeader';
+import { CONTENT_GRID_CLASSES } from '@/constants/content-grid';
 import type { VideoCardData } from '@/types/video.types';
 import { VideoCard } from './VideoCard';
 
@@ -25,7 +26,7 @@ export function VideoSection({
 				viewAllHref={viewAllHref}
 			/>
 
-			<div className="grid grid-cols-1 gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3">
+			<div className={CONTENT_GRID_CLASSES.VIDEO}>
 				{videos.map((video) => (
 					<VideoCard key={video._id} video={video} variant="home" />
 				))}

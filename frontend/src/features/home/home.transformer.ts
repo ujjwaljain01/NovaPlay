@@ -7,13 +7,15 @@ interface BuildHomeFeedOptions {
 	tweets: Tweet[];
 	isLoading: boolean;
 	isError: boolean;
+	isRefetching?: boolean;
+	refetch?: () => Promise<void>;
 }
 
 const SECTION_CONFIG = [
 	{ key: 'recommendedVideos', source: 'videos', start: 0, end: 3 },
-	{ key: 'latestTweets', source: 'tweets', start: 0, end: 4 },
+	{ key: 'latestTweets', source: 'tweets', start: 0, end: 3 },
 	{ key: 'trendingVideos', source: 'videos', start: 3, end: 6 },
-	{ key: 'communityTweets', source: 'tweets', start: 4, end: 8 },
+	{ key: 'communityTweets', source: 'tweets', start: 3, end: 6 },
 	{ key: 'latestVideos', source: 'videos', start: 6, end: 9 },
 ] as const;
 
@@ -22,6 +24,8 @@ export function buildHomeFeed({
 	tweets,
 	isLoading,
 	isError,
+	isRefetching = false,
+	refetch = async () => {},
 }: BuildHomeFeedOptions): HomeFeedData {
 	const sections: Partial<HomeFeedData> = {};
 
@@ -41,5 +45,7 @@ export function buildHomeFeed({
 		latestVideos: sections.latestVideos ?? [],
 		isLoading,
 		isError,
+		isRefetching,
+		refetch,
 	};
 }

@@ -13,6 +13,10 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { FormMessage } from '@/components/form';
 import { PasswordInput } from '@/components/auth/PasswordInput';
+import {
+	AUTH_FORM_VALIDATION_POLICY,
+	LOGIN_FIELD_ATTRIBUTES,
+} from '@/components/auth/auth-form.config';
 
 import { loginSchema, type LoginFormValues } from '@/features/auth/validation';
 import { useLogin } from '@/features/auth/mutations';
@@ -28,6 +32,7 @@ export function LoginForm() {
 		formState: { errors },
 	} = useForm<LoginFormValues>({
 		resolver: zodResolver(loginSchema),
+		...AUTH_FORM_VALIDATION_POLICY,
 		defaultValues: {
 			email: '',
 			password: '',
@@ -142,12 +147,18 @@ export function LoginForm() {
 									id="email"
 									type="email"
 									placeholder="name@example.com"
+									{...LOGIN_FIELD_ATTRIBUTES.email}
+									aria-invalid={Boolean(errors.email)}
+									aria-describedby={errors.email ? 'login-email-error' : undefined}
 									{...register('email')}
 									className="h-11 bg-background transition-all duration-200 focus-visible:ring-2 focus-visible:ring-ring focus-visible:border-ring"
 									disabled={login.isPending}
 								/>
 								{errors.email && (
-									<FormMessage className="text-[var(--destructive)] animate-in slide-in-from-top-1 fade-in duration-200">
+									<FormMessage
+										id="login-email-error"
+										className="text-[var(--destructive)] animate-in slide-in-from-top-1 fade-in duration-200"
+									>
 										{errors.email.message}
 									</FormMessage>
 								)}
@@ -170,12 +181,18 @@ export function LoginForm() {
 								<PasswordInput
 									id="password"
 									placeholder="••••••••"
+									{...LOGIN_FIELD_ATTRIBUTES.password}
+									aria-invalid={Boolean(errors.password)}
+									aria-describedby={errors.password ? 'login-password-error' : undefined}
 									{...register('password')}
 									className="h-11 bg-background transition-all duration-200 focus-visible:ring-2 focus-visible:ring-ring focus-visible:border-ring"
 									disabled={login.isPending}
 								/>
 								{errors.password && (
-									<FormMessage className="text-[var(--destructive)] animate-in slide-in-from-top-1 fade-in duration-200">
+									<FormMessage
+										id="login-password-error"
+										className="text-[var(--destructive)] animate-in slide-in-from-top-1 fade-in duration-200"
+									>
 										{errors.password.message}
 									</FormMessage>
 								)}
@@ -185,6 +202,7 @@ export function LoginForm() {
 								type="submit"
 								className="w-full h-11 text-base font-semibold shadow-none transition-transform duration-200 active:scale-[0.98] mt-2"
 								disabled={login.isPending}
+								aria-busy={login.isPending}
 							>
 								{login.isPending ? (
 									<>

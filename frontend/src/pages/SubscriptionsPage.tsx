@@ -4,9 +4,12 @@ import { ErrorBoundary } from '@/components/common/ErrorBoundary';
 import { EmptyState } from '@/components/common/EmptyState';
 import { LoadingTransition } from '@/components/common/LoadingTransition';
 import { LogoLoader } from '@/components/common/LogoLoader';
+import { QueryErrorState } from '@/components/common/QueryErrorState';
 import { SidebarSignInPrompt } from '@/components/navigation/sidebar/SidebarSignInPrompt';
 import { Button } from '@/components/ui/button';
+import { CONTENT_GRID_CLASSES } from '@/constants/content-grid';
 import { useAuthStore } from '@/features/auth/auth.store';
+import { SubscriptionsSkeleton } from '@/features/subscriptions/components/SubscriptionsSkeleton';
 import { useSubscriptionsFeed } from '@/features/subscriptions/hooks/useSubscriptionsFeed';
 import type { SubscriptionFeedItem } from '@/features/subscriptions/types/subscriptions.schemas';
 import { TweetCard } from '@/features/tweets/components/TweetCard';
@@ -20,6 +23,7 @@ export default function SubscriptionsPage() {
 		data,
 		isLoading,
 		isError,
+		isFetching,
 		hasNextPage,
 		isFetchingNextPage,
 		fetchNextPage,
@@ -75,6 +79,7 @@ export default function SubscriptionsPage() {
 					size="lg"
 					placement="page"
 					ariaLabel="Loading subscriptions"
+					loader={<SubscriptionsSkeleton count={6} />}
 				>
 					{!isAuthenticated ? (
 						<div className="py-10">
@@ -85,19 +90,12 @@ export default function SubscriptionsPage() {
 							/>
 						</div>
 					) : isError ? (
-						<EmptyState
+						<QueryErrorState
 							icon={<UsersThreeIcon size={40} />}
 							title="Unable to load subscriptions feed"
 							description="Something went wrong while loading your feed."
-							action={
-								<Button
-									onClick={() => void refetch()}
-									variant="outline"
-									className="rounded-[3px]"
-								>
-									Try again
-								</Button>
-							}
+							isRetrying={isFetching}
+							onRetry={() => void refetch()}
 						/>
 					) : items.length === 0 ? (
 						<EmptyState
@@ -107,7 +105,7 @@ export default function SubscriptionsPage() {
 						/>
 					) : (
 						<>
-							<div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+							<div className={CONTENT_GRID_CLASSES.VIDEO}>
 								{items.map((item) =>
 									item.feedType === 'video' ? (
 										<VideoCard

@@ -1,4 +1,5 @@
 import { Skeleton } from '@/components/ui/skeleton';
+import { CONTENT_GRID_CLASSES } from '@/constants/content-grid';
 import { VideoCardSkeleton } from './VideoCardSkeleton';
 
 interface VideoSectionSkeletonProps {
@@ -13,7 +14,7 @@ export function VideoSectionSkeleton({ count = 3 }: VideoSectionSkeletonProps) {
 				<Skeleton className="h-4 w-16 rounded" />
 			</div>
 
-			<div className="grid grid-cols-1 gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3">
+			<div className={CONTENT_GRID_CLASSES.VIDEO}>
 				{Array.from({ length: count }).map((_, i) => (
 					<VideoCardSkeleton key={i} />
 				))}

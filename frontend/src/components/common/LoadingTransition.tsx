@@ -43,6 +43,26 @@ export function LoadingTransition({
 		);
 	}
 
+	// Content-shaped skeletons already match the loaded layout: swap directly
+	// without `mode="wait"` blank gaps or vertical `y` shifts.
+	if (loader) {
+		if (isLoading) {
+			return <div className={className}>{loader}</div>;
+		}
+
+		return (
+			<motion.div
+				key="loaded-skeleton-content"
+				initial={{ opacity: 0 }}
+				animate={{ opacity: 1 }}
+				transition={{ duration: 0.16, ease: 'easeOut' }}
+				className={className}
+			>
+				{children}
+			</motion.div>
+		);
+	}
+
 	return (
 		<AnimatePresence mode="wait" initial={false}>
 			{isLoading ? (
@@ -54,20 +74,18 @@ export function LoadingTransition({
 					transition={{ duration: 0.18, ease: 'easeOut' }}
 					className={className}
 				>
-					{loader ?? (
-						<LogoLoader
-							size={size}
-							placement={placement}
-							ariaLabel={ariaLabel}
-						/>
-					)}
+					<LogoLoader
+						size={size}
+						placement={placement}
+						ariaLabel={ariaLabel}
+					/>
 				</motion.div>
 			) : (
 				<motion.div
 					key="loaded"
-					initial={{ opacity: 0, y: 6 }}
-					animate={{ opacity: 1, y: 0 }}
-					transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+					initial={{ opacity: 0 }}
+					animate={{ opacity: 1 }}
+					transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
 					className={className}
 				>
 					{children}

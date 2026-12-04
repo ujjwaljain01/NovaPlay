@@ -1,6 +1,7 @@
 import { LoadingTransition } from '@/components/common/LoadingTransition';
 import { useRecommendedVideos } from '../../hooks/useRecommendedVideos';
 import { VideoCard } from '../VideoCard';
+import { RecommendationsSidebarSkeleton } from './RecommendationsSidebarSkeleton';
 
 export interface RecommendationsSidebarProps {
 	currentVideoId: string;
@@ -22,6 +23,7 @@ export function RecommendationsSidebar({
 				size="md"
 				placement="section"
 				ariaLabel="Loading recommendations"
+				loader={<RecommendationsSidebarSkeleton />}
 			>
 				{recommendations.length > 0 ? (
 					<div className="space-y-3">

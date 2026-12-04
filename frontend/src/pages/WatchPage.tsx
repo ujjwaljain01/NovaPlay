@@ -18,6 +18,7 @@ import { CommentSection } from '@/features/comments/components/CommentSection';
 import { useAuthStore } from '@/features/auth/auth.store';
 import { usePlaybackSettingsStore } from '@/store/playback-settings.store';
 import { LoadingTransition } from '@/components/common/LoadingTransition';
+import { QueryErrorState } from '@/components/common/QueryErrorState';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { WatchPageSkeleton } from '@/features/videos/components/watch/WatchPageSkeleton';
@@ -29,7 +30,7 @@ export default function WatchPage() {
 	const autoplay = usePlaybackSettingsStore((s) => s.autoplay);
 	const [saveModalOpen, setSaveModalOpen] = useState(false);
 
-	const { data: video, isLoading, isError, refetch } = useVideo(videoId ?? '');
+	const { data: video, isLoading, isError, isFetching, refetch } = useVideo(videoId ?? '');
 	const { nextVideo } = useRecommendedVideos(videoId ?? '');
 	const likeMutation = useVideoLike(video?._id ?? '');
 	const toggleSubscriptionMutation = useToggleSubscription();
@@ -107,7 +108,23 @@ export default function WatchPage() {
 			ariaLabel="Loading video"
 			loader={<WatchPageSkeleton />}
 		>
-			{isError || !video ? (
+			{isError ? (
+				<div className="mx-auto max-w-xl py-20">
+					<QueryErrorState
+						title="Unable to load video"
+						description="Something went wrong while fetching this video. Please try again."
+						isRetrying={isFetching}
+						onRetry={() => void refetch()}
+						secondaryAction={
+							<Link to="/">
+								<Button variant="outline" className="min-h-11 rounded-[3px] sm:min-h-9">
+									Back to Home
+								</Button>
+							</Link>
+						}
+					/>
+				</div>
+			) : !video ? (
 				<div className="flex flex-col items-center justify-center py-32 text-center">
 					<h2 className="text-[21px] font-semibold tracking-[-0.02em] leading-snug text-foreground">Video not found</h2>
 					<p className="mt-2 text-sm text-muted-foreground">
@@ -116,10 +133,12 @@ export default function WatchPage() {
 					<div className="mt-4 flex items-center gap-3">
 						<Button
 							variant="secondary"
-							onClick={() => refetch()}
+							onClick={() => void refetch()}
+							disabled={isFetching}
+							aria-busy={isFetching}
 							className="rounded-[3px]"
 						>
-							Retry
+							{isFetching ? 'Retrying...' : 'Retry'}
 						</Button>
 						<Link to="/">
 							<Button variant="outline" className="rounded-[3px]">

@@ -4,6 +4,7 @@ import { useFormContext } from 'react-hook-form';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { FormMessage } from '@/components/form';
+import { REGISTER_FIELD_ATTRIBUTES } from '@/components/auth/auth-form.config';
 import type { RegisterFormValues } from '@/features/auth/validation';
 
 export function AccountStep() {
@@ -19,11 +20,17 @@ export function AccountStep() {
                     id="fullName"
                     type="text"
                     placeholder="Alex Rivera"
+                    {...REGISTER_FIELD_ATTRIBUTES.fullName}
+                    aria-invalid={Boolean(errors.fullName)}
+                    aria-describedby={errors.fullName ? 'register-fullName-error' : undefined}
                     className="h-11 bg-background transition-all duration-200 focus-visible:ring-2 focus-visible:ring-ring focus-visible:border-ring"
                     {...register('fullName')}
                 />
                 {errors.fullName && (
-                    <FormMessage className="text-[var(--destructive)] animate-in slide-in-from-top-1 fade-in">
+                    <FormMessage
+                        id="register-fullName-error"
+                        className="text-[var(--destructive)] animate-in slide-in-from-top-1 fade-in"
+                    >
                         {errors.fullName.message}
                     </FormMessage>
                 )}
@@ -37,11 +44,17 @@ export function AccountStep() {
                     id="email"
                     type="email"
                     placeholder="you@example.com"
+                    {...REGISTER_FIELD_ATTRIBUTES.email}
+                    aria-invalid={Boolean(errors.email)}
+                    aria-describedby={errors.email ? 'register-email-error' : undefined}
                     className="h-11 bg-background transition-all duration-200 focus-visible:ring-2 focus-visible:ring-ring focus-visible:border-ring"
                     {...register('email')}
                 />
                 {errors.email && (
-                    <FormMessage className="text-[var(--destructive)] animate-in slide-in-from-top-1 fade-in">
+                    <FormMessage
+                        id="register-email-error"
+                        className="text-[var(--destructive)] animate-in slide-in-from-top-1 fade-in"
+                    >
                         {errors.email.message}
                     </FormMessage>
                 )}
@@ -54,11 +67,17 @@ export function AccountStep() {
                 <Input
                     id="username"
                     placeholder="cool_creator_99"
+                    {...REGISTER_FIELD_ATTRIBUTES.username}
+                    aria-invalid={Boolean(errors.username)}
+                    aria-describedby={errors.username ? 'register-username-error' : undefined}
                     className="h-11 bg-background transition-all duration-200 focus-visible:ring-2 focus-visible:ring-ring focus-visible:border-ring"
                     {...register('username')}
                 />
                 {errors.username && (
-                    <FormMessage className="text-[var(--destructive)] animate-in slide-in-from-top-1 fade-in">
+                    <FormMessage
+                        id="register-username-error"
+                        className="text-[var(--destructive)] animate-in slide-in-from-top-1 fade-in"
+                    >
                         {errors.username.message}
                     </FormMessage>
                 )}

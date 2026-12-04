@@ -9,19 +9,25 @@ import {
 import { animate, motion, useReducedMotion } from 'motion/react';
 import { EmptyState } from '@/components/common/EmptyState';
 import { LoadingTransition } from '@/components/common/LoadingTransition';
+import { QueryErrorState } from '@/components/common/QueryErrorState';
 import { formatViews } from '@/lib/format-views';
 import type { StudioStats } from '../types/studio.schemas';
+import { StudioStatsSkeleton } from './StudioSkeletons';
 
 interface StudioStatsGridProps {
 	stats?: StudioStats;
 	isLoading: boolean;
 	isError: boolean;
+	isRetrying?: boolean;
+	onRetry?: () => void;
 }
 
 export function StudioStatsGrid({
 	stats,
 	isLoading,
 	isError,
+	isRetrying = false,
+	onRetry,
 }: StudioStatsGridProps) {
 	return (
 		<LoadingTransition
@@ -29,13 +35,24 @@ export function StudioStatsGrid({
 			size="md"
 			placement="section"
 			ariaLabel="Loading studio stats"
+			loader={<StudioStatsSkeleton />}
 		>
 			{isError || !stats ? (
-				<EmptyState
-					icon={<VideoCameraIcon size={40} />}
-					title="Unable to load channel stats"
-					description="Please refresh or try again in a moment."
-				/>
+				onRetry ? (
+					<QueryErrorState
+						icon={<VideoCameraIcon size={40} />}
+						title="Unable to load channel stats"
+						description="Please check your connection and try again."
+						isRetrying={isRetrying}
+						onRetry={onRetry}
+					/>
+				) : (
+					<EmptyState
+						icon={<VideoCameraIcon size={40} />}
+						title="Unable to load channel stats"
+						description="Please refresh or try again in a moment."
+					/>
+				)
 			) : (
 				<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
 					<StatCard

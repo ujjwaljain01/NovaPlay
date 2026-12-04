@@ -10,12 +10,14 @@ import {
 import { ErrorBoundary } from '@/components/common/ErrorBoundary';
 import { EmptyState } from '@/components/common/EmptyState';
 import { LoadingTransition } from '@/components/common/LoadingTransition';
+import { QueryErrorState } from '@/components/common/QueryErrorState';
 import { FormMessage } from '@/components/form/FormMessage';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useAuthStore } from '@/features/auth/auth.store';
+import { PlaylistDetailSkeleton } from '@/features/playlist/components/PlaylistDetailSkeleton';
 import { PlaylistVideoList } from '@/features/playlist/components/PlaylistVideoList';
 import { PlaylistVisibilityBadge } from '@/features/playlist/components/PlaylistVisibilityBadge';
 import { PlaylistVisibilitySelector } from '@/features/playlist/components/PlaylistVisibilitySelector';
@@ -34,7 +36,13 @@ import { ROUTES } from '@/routes/route-paths';
 export default function PlaylistDetailPage() {
 	const { playlistId = '' } = useParams<{ playlistId: string }>();
 	const currentUser = useAuthStore((state) => state.user);
-	const { data: playlist, isLoading, isError } = usePlaylistDetail(playlistId);
+	const {
+		data: playlist,
+		isLoading,
+		isError,
+		isFetching,
+		refetch,
+	} = usePlaylistDetail(playlistId);
 	const removeVideoMutation = useRemoveVideoFromPlaylist();
 	const reorderVideosMutation = useReorderPlaylistVideos();
 	const updatePlaylistMutation = useUpdatePlaylist();
@@ -190,8 +198,17 @@ export default function PlaylistDetailPage() {
 					size="lg"
 					placement="page"
 					ariaLabel="Loading playlist"
+					loader={<PlaylistDetailSkeleton ariaLabel="Loading playlist" />}
 				>
-					{isError || !playlist ? (
+					{isError ? (
+						<QueryErrorState
+							icon={<PlaylistIcon size={40} />}
+							title="Unable to load playlist"
+							description="Please check your connection and try again."
+							isRetrying={isFetching}
+							onRetry={() => void refetch()}
+						/>
+					) : !playlist ? (
 						<EmptyState
 							icon={<PlaylistIcon size={40} />}
 							title="Playlist not found"

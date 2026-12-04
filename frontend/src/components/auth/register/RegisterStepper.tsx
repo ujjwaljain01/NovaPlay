@@ -54,17 +54,17 @@ export function RegisterStepper({ currentStep }: RegisterStepperProps) {
 								backgroundColor: isCompleted
 									? 'var(--success)'
 									: isActive
-						? 'var(--foreground)'
+										? 'var(--foreground)'
 										: 'var(--background)',
 								borderColor: isCompleted
 									? 'var(--success)'
 									: isActive
-						? 'var(--foreground)'
+										? 'var(--foreground)'
 										: 'var(--border)',
 								color: isCompleted
 									? '#ffffff'
 									: isActive
-										? 'var(--primary-foreground)'
+										? 'var(--background)'
 										: 'var(--muted-foreground)',
 							}}
 							className={cn(

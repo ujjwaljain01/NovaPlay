@@ -10,6 +10,7 @@ export * from './components/VideoCardSkeleton';
 export * from './components/VideoSection';
 export * from './components/VideoSectionSkeleton';
 export * from './components/VideoGrid';
+export * from './components/VideoGridSkeleton';
 export * from './components/VideoPlayer';
 export * from './components/upload';
 export * from './components/watch';

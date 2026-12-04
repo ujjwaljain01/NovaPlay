@@ -1,12 +1,12 @@
 import { VideoCameraIcon } from '@/components/icons';
 import { ErrorBoundary } from '@/components/common/ErrorBoundary';
-import { EmptyState } from '@/components/common/EmptyState';
+import { QueryErrorState } from '@/components/common/QueryErrorState';
 import { VideoGrid } from '@/features/videos/components/VideoGrid';
 import { useVideos } from '@/features/videos/hooks/useVideos';
 import { transformVideosToCardData } from '@/features/videos/transformers/video-card.transformer';
 
 export default function VideosPage() {
-	const { data, isLoading, isError } = useVideos({ limit: 24 });
+	const { data, isLoading, isError, isFetching, refetch } = useVideos({ limit: 24 });
 	const videos = transformVideosToCardData(data?.docs ?? []);
 
 	return (
@@ -20,16 +20,18 @@ export default function VideosPage() {
 				</header>
 
 				{isError ? (
-					<EmptyState
+					<QueryErrorState
 						icon={<VideoCameraIcon size={40} />}
 						title="Unable to load videos"
 						description="Please try again in a moment."
+						isRetrying={isFetching}
+						onRetry={() => void refetch()}
 					/>
 				) : (
 					<VideoGrid
 						videos={videos}
 						isLoading={isLoading}
-						skeletonCount={8}
+						skeletonCount={6}
 						emptyMessage="No videos found."
 					/>
 				)}

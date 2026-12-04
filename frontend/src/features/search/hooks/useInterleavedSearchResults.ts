@@ -62,6 +62,8 @@ export function useInterleavedSearchResults({
 		const interleaved = buildInterleavedSearchLayout(videos, tweets);
 		const isLoading =
 			videoQuery.isLoading || (page === 1 && tweetQuery.isLoading);
+		const isFetching =
+			videoQuery.isFetching || (page === 1 && tweetQuery.isFetching);
 		const isError =
 			videoQuery.isError || (page === 1 && tweetQuery.isError);
 		const error = videoQuery.error ?? tweetQuery.error;
@@ -94,6 +96,7 @@ export function useInterleavedSearchResults({
 			hasAnyResults,
 			hasNextPage: videoQuery.data?.hasNextPage ?? false,
 			isLoading,
+			isFetching,
 			isError,
 			error,
 			refetch,
@@ -114,6 +117,7 @@ export function useInterleavedSearchResults({
 		hasAnyResults: scopedResults.length > 0,
 		hasNextPage: scopedQuery.data?.hasNextPage ?? false,
 		isLoading: scopedQuery.isLoading,
+		isFetching: scopedQuery.isFetching,
 		isError: scopedQuery.isError,
 		error: scopedQuery.error,
 		refetch: () => scopedQuery.refetch(),

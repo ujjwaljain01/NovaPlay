@@ -8,11 +8,14 @@ import {
 import { ErrorBoundary } from '@/components/common/ErrorBoundary';
 import { EmptyState } from '@/components/common/EmptyState';
 import { LoadingTransition } from '@/components/common/LoadingTransition';
+import { QueryErrorState } from '@/components/common/QueryErrorState';
 import { Button } from '@/components/ui/button';
+import { CONTENT_GRID_CLASSES } from '@/constants/content-grid';
 import { useAuthStore } from '@/features/auth/auth.store';
 import { PlaylistCard } from '@/features/playlist/components/PlaylistCard';
 import { PlaylistCreateDialog } from '@/features/playlist/components/PlaylistCreateDialog';
 import { PlaylistDeleteConfirm } from '@/features/playlist/components/PlaylistDeleteConfirm';
+import { PlaylistGridSkeleton } from '@/features/playlist/components/PlaylistGridSkeleton';
 import { useCreatePlaylist } from '@/features/playlist/hooks/useCreatePlaylist';
 import { useDeletePlaylist } from '@/features/playlist/hooks/useDeletePlaylist';
 import { usePlaylists } from '@/features/playlist/hooks/usePlaylists';
@@ -35,7 +38,13 @@ const VISIBILITY_FILTERS: Array<{
 
 export default function PlaylistsPage() {
 	const userId = useAuthStore((s) => s.user?._id ?? '');
-	const { data: playlists = [], isLoading, isError } = usePlaylists(userId);
+	const {
+		data: playlists = [],
+		isLoading,
+		isError,
+		isFetching,
+		refetch,
+	} = usePlaylists(userId);
 	const createMutation = useCreatePlaylist();
 	const deleteMutation = useDeletePlaylist();
 
@@ -118,12 +127,15 @@ export default function PlaylistsPage() {
 					size="lg"
 					placement="page"
 					ariaLabel="Loading playlists"
+					loader={<PlaylistGridSkeleton count={6} ariaLabel="Loading playlists" />}
 				>
 					{isError ? (
-						<EmptyState
+						<QueryErrorState
 							icon={<PlaylistIcon size={40} />}
 							title="Unable to load playlists"
-							description="Please refresh or try again in a moment."
+							description="Please check your connection and try again."
+							isRetrying={isFetching}
+							onRetry={() => void refetch()}
 						/>
 					) : playlists.length === 0 ? (
 						<EmptyState
@@ -173,7 +185,7 @@ export default function PlaylistsPage() {
 							}
 						/>
 					) : (
-						<div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+						<div className={CONTENT_GRID_CLASSES.PLAYLIST}>
 							{filteredPlaylists.map((playlist) => (
 								<PlaylistCard
 									key={playlist._id}

@@ -1,11 +1,11 @@
 import { ChatTextIcon } from '@/components/icons';
 import { ErrorBoundary } from '@/components/common/ErrorBoundary';
-import { EmptyState } from '@/components/common/EmptyState';
+import { QueryErrorState } from '@/components/common/QueryErrorState';
 import { TweetFeed } from '@/features/tweets/components/TweetFeed';
 import { useTweets } from '@/features/tweets/hooks/useTweets';
 
 export default function TweetsPage() {
-	const { data, isLoading, isError } = useTweets({ limit: 20 });
+	const { data, isLoading, isError, isFetching, refetch } = useTweets({ limit: 20 });
 	const tweets = data?.docs ?? [];
 
 	return (
@@ -19,10 +19,12 @@ export default function TweetsPage() {
 				</header>
 
 				{isError ? (
-					<EmptyState
+					<QueryErrorState
 						icon={<ChatTextIcon size={40} />}
 						title="Unable to load tweets"
 						description="Please try again in a moment."
+						isRetrying={isFetching}
+						onRetry={() => void refetch()}
 					/>
 				) : (
 					<TweetFeed

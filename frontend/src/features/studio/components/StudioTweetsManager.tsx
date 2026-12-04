@@ -9,6 +9,7 @@ import {
 } from '@/components/icons';
 import { EmptyState } from '@/components/common/EmptyState';
 import { LoadingTransition } from '@/components/common/LoadingTransition';
+import { QueryErrorState } from '@/components/common/QueryErrorState';
 import { Button } from '@/components/ui/button';
 import {
 	Dialog,
@@ -26,13 +27,20 @@ import { useUpdateTweet } from '@/features/tweets/hooks/useUpdateTweet';
 import { useUserTweets } from '@/features/tweets/hooks/useUserTweets';
 import type { Tweet } from '@/features/tweets/types/tweet.types';
 import { formatUploadTime } from '@/lib/format-upload-time';
+import { StudioTweetsSkeleton } from './StudioSkeletons';
 
 interface StudioTweetsManagerProps {
 	userId: string;
 }
 
 export function StudioTweetsManager({ userId }: StudioTweetsManagerProps) {
-	const { data: tweets = [], isLoading, isError } = useUserTweets(userId, true);
+	const {
+		data: tweets = [],
+		isLoading,
+		isError,
+		isFetching,
+		refetch,
+	} = useUserTweets(userId, true);
 	const updateTweetMutation = useUpdateTweet();
 	const deleteTweetMutation = useDeleteTweet();
 
@@ -73,12 +81,15 @@ export function StudioTweetsManager({ userId }: StudioTweetsManagerProps) {
 				size="md"
 				placement="section"
 				ariaLabel="Loading your tweets"
+				loader={<StudioTweetsSkeleton />}
 			>
 				{isError ? (
-				<EmptyState
+				<QueryErrorState
 					icon={<FeatherIcon size={40} />}
 					title="Unable to load your tweets"
-					description="Please refresh or try again in a moment."
+					description="Please check your connection and try again."
+					isRetrying={isFetching}
+					onRetry={() => void refetch()}
 				/>
 			) : tweets.length === 0 ? (
 				<EmptyState

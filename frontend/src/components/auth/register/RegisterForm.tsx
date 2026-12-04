@@ -21,6 +21,7 @@ import {
 import { useRegister } from '@/features/auth/mutations';
 import { ROUTES } from '@/routes';
 
+import { AUTH_FORM_VALIDATION_POLICY } from '../auth-form.config';
 import { RegisterStepper } from './RegisterStepper';
 import { useRegisterStepper } from './useRegisterStepper';
 import { AccountStep, SecurityStep } from './steps';
@@ -72,7 +73,7 @@ export function RegisterForm() {
 
 	const methods = useForm<RegisterFormValues>({
 		resolver: zodResolver(registerSchema),
-		mode: 'onChange',
+		...AUTH_FORM_VALIDATION_POLICY,
 		defaultValues: {
 			fullName: '',
 			email: '',
@@ -112,7 +113,16 @@ export function RegisterForm() {
 		}
 
 		const isStepValid = await methods.trigger(fieldsToValidate);
-		if (isStepValid) stepper.nextStep();
+		if (!isStepValid) {
+			for (const field of fieldsToValidate) {
+				methods.setValue(field, methods.getValues(field), {
+					shouldTouch: true,
+					shouldValidate: false,
+				});
+			}
+			return;
+		}
+		stepper.nextStep();
 	};
 
 	const currentPlayfulText =
