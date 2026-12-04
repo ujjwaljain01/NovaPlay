@@ -1,6 +1,6 @@
 import { LoadingTransition } from '@/components/common/LoadingTransition';
 import { useHomeFeed } from '@/features/home';
-import { HOME_SECTIONS } from '@/constants/home-sections';
+import { HOME_SECTIONS, HOME_SECTION_ROUTES } from '@/constants/home-sections';
 import { VideoSection } from '@/features/videos';
 import { TweetSection } from '@/features/tweets';
 import { Button } from '@/components/ui/button';
@@ -80,7 +80,7 @@ export function HomeFeed({ filter = 'all', onReset }: { filter?: ServerFeedFilte
 				<VideoSection
 					title={HOME_SECTIONS.RECOMMENDED}
 					videos={recommendedVideos}
-					viewAllHref="/videos"
+					viewAllHref={HOME_SECTION_ROUTES.RECOMMENDED}
 					icon={<SparkleIcon size={20} weight="fill" />}
 				/>
 			)}
@@ -90,7 +90,7 @@ export function HomeFeed({ filter = 'all', onReset }: { filter?: ServerFeedFilte
 				<TweetSection
 					title={HOME_SECTIONS.LATEST_TWEETS}
 					tweets={latestTweets}
-					viewAllHref="/tweets"
+					viewAllHref={HOME_SECTION_ROUTES.LATEST_TWEETS}
 				/>
 			)}
 
@@ -99,8 +99,8 @@ export function HomeFeed({ filter = 'all', onReset }: { filter?: ServerFeedFilte
 				<VideoSection
 					title={HOME_SECTIONS.TRENDING}
 					videos={trendingVideos}
-					viewAllHref="/trending"
-					icon={<FireIcon size={20} weight="fill" className="text-rose-500" />}
+					viewAllHref={HOME_SECTION_ROUTES.TRENDING}
+					icon={<FireIcon size={20} weight="fill" className="text-[var(--live-red)]" />}
 				/>
 			)}
 
@@ -109,7 +109,7 @@ export function HomeFeed({ filter = 'all', onReset }: { filter?: ServerFeedFilte
 				<TweetSection
 					title="Community Updates"
 					tweets={communityTweets}
-					viewAllHref="/tweets"
+					viewAllHref={HOME_SECTION_ROUTES.COMMUNITY_UPDATES}
 				/>
 			)}
 
@@ -118,7 +118,7 @@ export function HomeFeed({ filter = 'all', onReset }: { filter?: ServerFeedFilte
 				<VideoSection
 					title={HOME_SECTIONS.LATEST}
 					videos={latestVideos}
-					viewAllHref="/videos"
+					viewAllHref={HOME_SECTION_ROUTES.LATEST}
 					icon={<VideoCameraIcon size={20} weight="fill" />}
 				/>
 			)}
