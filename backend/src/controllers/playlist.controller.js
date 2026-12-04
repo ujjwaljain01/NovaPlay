@@ -508,26 +508,27 @@ const buildFirstVideoLookupStage = () => ({
   },
 });
 
-//router.route("/channel/:userId").get(getChannelPublicPlaylists);
+//router.route("/channel/:userId").get(optionalVerifyJWT, getChannelPublicPlaylists);
 const getChannelPublicPlaylists = asyncHandler(async (req, res) => {
   const { userId } = req.params;
   ensureValidObjectId(userId, "user id");
 
-  const playlists = await Playlist.aggregate([
-    {
-      $match: {
-        owner: new mongoose.Types.ObjectId(userId),
+  const ownerObjectId = new mongoose.Types.ObjectId(userId);
+  const isOwner = Boolean(
+    req.user?._id && req.user._id.toString() === ownerObjectId.toString()
+  );
+
+  const matchFilter = isOwner
+    ? { owner: ownerObjectId }
+    : {
+        owner: ownerObjectId,
         visibility: "public",
         isSystem: { $ne: true },
         $or: [{ systemType: null }, { systemType: { $exists: false } }],
-      },
-    },
-    {
-      $sort: { updatedAt: -1 },
-    },
-    buildFirstVideoLookupStage(),
-    {
-      $project: {
+      };
+
+  const projectStage = isOwner
+    ? {
         _id: 1,
         name: 1,
         description: 1,
@@ -536,7 +537,30 @@ const getChannelPublicPlaylists = asyncHandler(async (req, res) => {
         },
         videoCount: { $size: { $ifNull: ["$videos", []] } },
         updatedAt: 1,
-      },
+        visibility: { $ifNull: ["$visibility", "private"] },
+        isSystem: { $ifNull: ["$isSystem", false] },
+      }
+    : {
+        _id: 1,
+        name: 1,
+        description: 1,
+        thumbnail: {
+          $ifNull: [{ $arrayElemAt: ["$firstVideo.thumbnail", 0] }, null],
+        },
+        videoCount: { $size: { $ifNull: ["$videos", []] } },
+        updatedAt: 1,
+      };
+
+  const playlists = await Playlist.aggregate([
+    {
+      $match: matchFilter,
+    },
+    {
+      $sort: { updatedAt: -1 },
+    },
+    buildFirstVideoLookupStage(),
+    {
+      $project: projectStage,
     },
   ]);
 
@@ -546,7 +570,9 @@ const getChannelPublicPlaylists = asyncHandler(async (req, res) => {
       new ApiResponse(
         200,
         playlists,
-        "Channel public playlists fetched successfully"
+        isOwner
+          ? "Channel playlists fetched successfully"
+          : "Channel public playlists fetched successfully"
       )
     );
 });

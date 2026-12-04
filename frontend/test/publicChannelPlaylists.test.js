@@ -26,6 +26,13 @@ test('playlistQueryKeys separates channel cache keys from owner library list key
 		'playlists',
 		'channel',
 		'u1',
+		'public',
+	]);
+	assert.deepEqual(playlistQueryKeys.channel('u1', 'owner'), [
+		'playlists',
+		'channel',
+		'u1',
+		'owner',
 	]);
 	assert.deepEqual(playlistQueryKeys.list('u1'), ['playlists', 'list', 'u1']);
 });
@@ -53,6 +60,19 @@ test('PublicChannelPlaylistSchema validates minimal guest-safe fields and Playli
 	assert.equal(parsedPublic.length, 2);
 	assert.equal(parsedPublic[0].thumbnail, null);
 	assert.equal(parsedPublic[1].videoCount, 4);
+
+	const ownerChannelItem = PublicChannelPlaylistSchema.parse({
+		_id: 'pl-owner-private',
+		name: 'Watch Later',
+		description: 'Saved videos',
+		thumbnail: null,
+		videoCount: 2,
+		updatedAt: '2026-12-03T00:00:00.000Z',
+		visibility: 'private',
+		isSystem: true,
+	});
+	assert.equal(ownerChannelItem.visibility, 'private');
+	assert.equal(ownerChannelItem.isSystem, true);
 
 	assert.throws(() =>
 		PublicChannelPlaylistSchema.parse({
@@ -106,9 +126,17 @@ test('ChannelPage uses guest-safe useChannelPlaylists with Retry and owner-aware
 		'utf8',
 	);
 
-	assert.match(channelPageSource, /useChannelPlaylists\(userId\)/);
+	assert.match(channelPageSource, /useChannelPlaylists\(userId, isOwnChannel\)/);
 	assert.equal(channelPageSource.includes('usePlaylists('), false);
 	assert.match(channelPageSource, /isOwnChannel=\{user\?\._id === profile\._id\}/);
+	assert.match(
+		channelPageSource,
+		/visibility=\{isOwnChannel \? playlist\.visibility : undefined\}/,
+	);
+	assert.match(
+		channelPageSource,
+		/isSystem=\{isOwnChannel \? playlist\.isSystem : undefined\}/,
+	);
 	assert.match(channelPageSource, /refetch\(\)/);
 	assert.match(channelPageSource, /Retry/);
 	assert.match(channelPageSource, /ROUTES\.PLAYLISTS/);
@@ -142,6 +170,19 @@ test('PlaylistDetailSchema and playlistCreateFormSchema enforce visibility contr
 		visibility: 'public',
 	});
 	assert.equal(validCreate.visibility, 'public');
+
+	const ownerChannelItem = PublicChannelPlaylistSchema.parse({
+		_id: 'pl-owner-private',
+		name: 'Watch Later',
+		description: 'Saved videos',
+		thumbnail: null,
+		videoCount: 2,
+		updatedAt: '2026-12-03T00:00:00.000Z',
+		visibility: 'private',
+		isSystem: true,
+	});
+	assert.equal(ownerChannelItem.visibility, 'private');
+	assert.equal(ownerChannelItem.isSystem, true);
 
 	assert.throws(() =>
 		playlistCreateFormSchema.parse({

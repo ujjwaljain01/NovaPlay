@@ -308,8 +308,8 @@ function ChannelPlaylistsEmptyState({
 		return (
 			<EmptyState
 				icon={<PlaylistIcon size={40} aria-hidden="true" />}
-				title="No public playlists yet"
-				description="Only playlists set to public appear on your channel. Create one or update visibility in your library."
+				title="No playlists yet"
+				description="Create a playlist to organize videos on your channel."
 				action={
 					<div className="flex flex-col items-center justify-center gap-2.5 sm:flex-row">
 						<Button
@@ -376,7 +376,7 @@ function ChannelPlaylistsPanel({
 		isError,
 		isFetching,
 		refetch,
-	} = useChannelPlaylists(userId);
+	} = useChannelPlaylists(userId, isOwnChannel);
 
 	const stateKey = isError
 		? 'error'
@@ -405,6 +405,8 @@ function ChannelPlaylistsPanel({
 					description={playlist.description}
 					totalVideos={playlist.videoCount}
 					firstVideoThumbnail={playlist.thumbnail}
+					visibility={isOwnChannel ? playlist.visibility : undefined}
+					isSystem={isOwnChannel ? playlist.isSystem : undefined}
 				/>
 			))}
 		</div>

@@ -11,11 +11,13 @@ import {
   reorderPlaylistVideos,
   updatePlaylist,
 } from "../controllers/playlist.controller.js";
-import { verifyJWT } from "../middlewares/auth.middleware.js";
+import { optionalVerifyJWT, verifyJWT } from "../middlewares/auth.middleware.js";
 
 const router = Router();
 
-router.route("/channel/:userId").get(getChannelPublicPlaylists);
+router
+  .route("/channel/:userId")
+  .get(optionalVerifyJWT, getChannelPublicPlaylists);
 
 router.route("/").post(verifyJWT, createPlaylist);
 router.route("/watch-later").get(verifyJWT, getWatchLaterPlaylist);

@@ -45,6 +45,8 @@ export const PublicChannelPlaylistSchema = z.object({
 	thumbnail: z.string().nullable(),
 	videoCount: z.number(),
 	updatedAt: z.string(),
+	visibility: PlaylistVisibilitySchema.optional(),
+	isSystem: z.boolean().optional(),
 });
 
 export type PublicChannelPlaylist = z.infer<

@@ -7,8 +7,8 @@ export const playlistQueryKeys = {
 
 	channels: () => [...playlistQueryKeys.all, 'channel'] as const,
 
-	channel: (userId: string) =>
-		[...playlistQueryKeys.channels(), userId] as const,
+	channel: (userId: string, scope: 'owner' | 'public' = 'public') =>
+		[...playlistQueryKeys.channels(), userId, scope] as const,
 
 	details: () => [...playlistQueryKeys.all, 'detail'] as const,
 

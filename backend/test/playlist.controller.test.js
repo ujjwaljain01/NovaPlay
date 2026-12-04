@@ -11,7 +11,7 @@ import {
   reorderPlaylistVideos,
   updatePlaylist,
 } from "../src/controllers/playlist.controller.js";
-import { verifyJWT } from "../src/middlewares/auth.middleware.js";
+import { optionalVerifyJWT, verifyJWT } from "../src/middlewares/auth.middleware.js";
 import { Playlist } from "../src/models/playlist.model.js";
 import { ensureWatchLaterPlaylist as ensureOnboardingWatchLater } from "../src/services/userOnboarding.service.js";
 
@@ -57,6 +57,7 @@ test("playlistRouter mounts GET /channel/:userId publicly before /:playlistId an
     .filter((entry) => entry.method === "get")
     .map((entry) => entry.handle);
   assert.equal(channelHandles.includes(verifyJWT), false);
+  assert.equal(channelHandles[0], optionalVerifyJWT);
   assert.equal(channelHandles.at(-1), getChannelPublicPlaylists);
 
   const expectedProtectedPaths = [
@@ -485,6 +486,47 @@ test("getChannelPublicPlaylists validates userId, enforces public non-system mat
   assert.equal(projectStage.isSystem, undefined);
   assert.equal(projectStage.systemType, undefined);
   assert.equal(projectStage.visibility, undefined);
+
+  // Authenticated non-owner still receives only public non-system playlists
+  const nonOwnerResponse = await invokeController(getChannelPublicPlaylists, {
+    params: { userId: channelOwnerId.toString() },
+    user: { _id: oid("999") },
+  });
+  assert.equal(nonOwnerResponse.statusCode, 200);
+  assert.equal(nonOwnerResponse.body.data.length, 1);
+
+  // Authenticated owner visiting their own channel receives all playlists with visibility & isSystem
+  t.mock.method(Playlist, "aggregate", async (pipeline) => {
+    capturedPipeline = pipeline;
+    const match = pipeline.find((s) => s.$match)?.$match ?? {};
+    return sampleDocs
+      .filter((doc) => doc.owner.toString() === match.owner.toString())
+      .map((doc) => ({
+        _id: doc._id,
+        name: doc.name,
+        description: doc.description,
+        thumbnail: doc.firstThumb ?? null,
+        videoCount: doc.videos.length,
+        updatedAt: doc.updatedAt,
+        visibility: doc.visibility ?? "private",
+        isSystem: doc.isSystem ?? false,
+      }));
+  });
+
+  const ownerResponse = await invokeController(getChannelPublicPlaylists, {
+    params: { userId: channelOwnerId.toString() },
+    user: { _id: channelOwnerId },
+  });
+
+  assert.equal(ownerResponse.statusCode, 200);
+  assert.equal(ownerResponse.body.data.length, 5);
+  const ownerMatch = capturedPipeline.find((s) => s.$match)?.$match;
+  assert.deepEqual(Object.keys(ownerMatch), ["owner"]);
+  const ownerProject = capturedPipeline.find((s) => s.$project)?.$project;
+  assert.deepEqual(ownerProject.visibility, { $ifNull: ["$visibility", "private"] });
+  assert.deepEqual(ownerProject.isSystem, { $ifNull: ["$isSystem", false] });
+  assert.equal(ownerProject.owner, undefined);
+  assert.equal(ownerProject.videos, undefined);
 });
 
 test("getUserPlaylists rejects non-owners with 403 and includes visibility and updatedAt for owner", async (t) => {
