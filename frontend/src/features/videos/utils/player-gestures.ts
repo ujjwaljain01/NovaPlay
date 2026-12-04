@@ -82,6 +82,21 @@ export function isInteractivePlayerTarget(target: unknown): boolean {
 	return Boolean(maybeElement.closest(INTERACTIVE_PLAYER_TARGET_SELECTOR));
 }
 
+export function shouldPreventGestureContextMenu({
+	isInteractiveTarget,
+	pointerType,
+	holdActivated,
+	recentlyHeld,
+}: {
+	isInteractiveTarget: boolean;
+	pointerType: string;
+	holdActivated: boolean;
+	recentlyHeld: boolean;
+}): boolean {
+	if (isInteractiveTarget) return false;
+	return holdActivated || recentlyHeld || pointerType !== 'mouse';
+}
+
 export function advanceSeekAccumulation(
 	previous: SeekAccumulationState,
 	zone: 'left' | 'right',

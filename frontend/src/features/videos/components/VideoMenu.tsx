@@ -29,6 +29,8 @@ export interface VideoMenuProps {
 	url?: string;
 	title?: string;
 	onOpenSaveModal?: () => void;
+	onShareSuccess?: (url: string) => void;
+	onShareError?: (url: string, message: string) => void;
 	triggerAriaLabel?: string;
 	triggerVariant?: 'ghost' | 'secondary' | 'outline';
 	triggerClassName?: string;
@@ -44,6 +46,8 @@ export function VideoMenu({
 	url,
 	title,
 	onOpenSaveModal,
+	onShareSuccess,
+	onShareError,
 	triggerAriaLabel = 'Video options',
 	triggerVariant = 'ghost',
 	triggerClassName,
@@ -90,9 +94,11 @@ export function VideoMenu({
 		const result = await copyToClipboard(targetUrl);
 		if (result.status === 'copied') {
 			markCopied();
+			onShareSuccess?.(targetUrl);
 			toast.success('Link copied to clipboard');
 			return;
 		}
+		onShareError?.(targetUrl, CLIPBOARD_ERROR_MESSAGE);
 		toast.error(CLIPBOARD_ERROR_MESSAGE);
 	};
 
@@ -131,9 +137,11 @@ export function VideoMenu({
 		}
 		if (result.status === 'copied') {
 			markCopied();
+			onShareSuccess?.(targetUrl);
 			toast.success('Video link copied to share');
 			return;
 		}
+		onShareError?.(targetUrl, CLIPBOARD_ERROR_MESSAGE);
 		toast.error(CLIPBOARD_ERROR_MESSAGE);
 	};
 
@@ -146,7 +154,7 @@ export function VideoMenu({
 						variant={triggerVariant}
 						aria-label={triggerAriaLabel}
 						className={cn(
-							'h-8 w-8 shrink-0 rounded-[3px] text-muted-foreground transition-colors hover:bg-muted/80 hover:text-foreground',
+							'h-8 w-8 shrink-0 rounded-[3px] text-muted-foreground transition-colors hover:bg-muted/80 hover:text-foreground [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:min-w-11',
 							triggerClassName,
 						)}
 						onClick={(e) => e.stopPropagation()}
@@ -154,25 +162,23 @@ export function VideoMenu({
 				}
 			>
 				{triggerIcon === 'horizontal' ? (
-					<DotsThreeIcon size={18} weight="regular" />
+					<DotsThreeIcon size={18} weight="regular" aria-hidden="true" />
 				) : (
-					<DotsThreeVerticalIcon size={18} weight="regular" />
+					<DotsThreeVerticalIcon size={18} weight="regular" aria-hidden="true" />
 				)}
 			</DropdownMenuTrigger>
 			<DropdownMenuContent
 				align="end"
-				className="w-56 rounded-[3px] border border-[var(--border)] bg-[var(--popover)] p-1 text-[var(--popover-foreground)] shadow-none"
+				className="w-56 max-w-[calc(100vw-1.5rem)] rounded-[3px] border border-[var(--border)] bg-[var(--popover)] p-1 text-[var(--popover-foreground)] shadow-none"
 			>
 				{onOpenSaveModal && (
-					<>
-						<DropdownMenuItem
-							onClick={handleSaveToPlaylist}
-							className="min-h-11 cursor-pointer gap-2.5 rounded-[3px] py-2 sm:min-h-9"
-						>
-							<BookmarkSimpleIcon size={16} />
-							<span>Save to playlist</span>
-						</DropdownMenuItem>
-					</>
+					<DropdownMenuItem
+						onClick={handleSaveToPlaylist}
+						className="min-h-11 cursor-pointer gap-2.5 rounded-[3px] py-2 sm:min-h-9"
+					>
+						<BookmarkSimpleIcon size={16} aria-hidden="true" />
+						<span>Save to playlist</span>
+					</DropdownMenuItem>
 				)}
 				{videoId && (
 					<DropdownMenuItem
@@ -180,7 +186,7 @@ export function VideoMenu({
 						disabled={saveToWatchLaterMutation.isPending}
 						className="min-h-11 cursor-pointer gap-2.5 rounded-[3px] py-2 sm:min-h-9"
 					>
-						<ClockIcon size={16} />
+						<ClockIcon size={16} aria-hidden="true" />
 						<span>Save to Watch Later</span>
 					</DropdownMenuItem>
 				)}
@@ -192,9 +198,9 @@ export function VideoMenu({
 					className="min-h-11 cursor-pointer gap-2.5 rounded-[3px] py-2 sm:min-h-9"
 				>
 					{copied ? (
-						<CheckIcon size={16} className="text-[var(--success)]" />
+						<CheckIcon size={16} className="text-[var(--success)]" aria-hidden="true" />
 					) : (
-						<CopyIcon size={16} />
+						<CopyIcon size={16} aria-hidden="true" />
 					)}
 					<span>{copied ? 'Link Copied!' : 'Copy Link'}</span>
 				</DropdownMenuItem>
@@ -204,7 +210,7 @@ export function VideoMenu({
 					}}
 					className="min-h-11 cursor-pointer gap-2.5 rounded-[3px] py-2 sm:min-h-9"
 				>
-					<ShareNetworkIcon size={16} />
+					<ShareNetworkIcon size={16} aria-hidden="true" />
 					<span>Share</span>
 				</DropdownMenuItem>
 			</DropdownMenuContent>

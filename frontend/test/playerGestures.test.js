@@ -7,6 +7,7 @@ import {
 	exceedsMoveTolerance,
 	isInteractivePlayerTarget,
 	PLAYER_SEEK_ACCUMULATION_WINDOW_MS,
+	shouldPreventGestureContextMenu,
 } from '../src/features/videos/utils/player-gestures.ts';
 
 test('classifyGestureZone partitions left 30%, center 40%, and right 30%', () => {
@@ -90,5 +91,53 @@ test('isInteractivePlayerTarget excludes controls, sliders, menus, and opted-out
 			closest: () => null,
 		}),
 		false,
+	);
+});
+
+test('shouldPreventGestureContextMenu blocks touch/hold context menus while preserving desktop right-click', () => {
+	assert.equal(
+		shouldPreventGestureContextMenu({
+			isInteractiveTarget: true,
+			pointerType: 'touch',
+			holdActivated: true,
+			recentlyHeld: true,
+		}),
+		false,
+	);
+	assert.equal(
+		shouldPreventGestureContextMenu({
+			isInteractiveTarget: false,
+			pointerType: 'mouse',
+			holdActivated: false,
+			recentlyHeld: false,
+		}),
+		false,
+	);
+	assert.equal(
+		shouldPreventGestureContextMenu({
+			isInteractiveTarget: false,
+			pointerType: 'touch',
+			holdActivated: false,
+			recentlyHeld: false,
+		}),
+		true,
+	);
+	assert.equal(
+		shouldPreventGestureContextMenu({
+			isInteractiveTarget: false,
+			pointerType: 'mouse',
+			holdActivated: true,
+			recentlyHeld: false,
+		}),
+		true,
+	);
+	assert.equal(
+		shouldPreventGestureContextMenu({
+			isInteractiveTarget: false,
+			pointerType: 'mouse',
+			holdActivated: false,
+			recentlyHeld: true,
+		}),
+		true,
 	);
 });

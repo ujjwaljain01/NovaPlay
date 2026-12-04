@@ -36,6 +36,9 @@ test('VideoInfoBar removes unsupported local dislike state and wires accessible 
 	assert.match(videoInfoBarSource, /triggerAriaLabel="More video actions"/);
 	assert.match(videoInfoBarSource, /hidden h-9 gap-1\.5 rounded-\[3px\] px-4 text-xs font-semibold sm:inline-flex/);
 	assert.match(videoInfoBarSource, /sm:hidden/);
+	assert.match(videoInfoBarSource, /h-11 w-11 min-h-11 min-w-11 text-foreground sm:hidden/);
+	assert.match(videoInfoBarSource, /aria-label="Video link to copy manually"/);
+	assert.match(videoInfoBarSource, /aria-live="polite"/);
 });
 
 test('VideoMenu shares resilient shareLink/copyToClipboard helpers and supports Watch overflow items', () => {
@@ -53,6 +56,16 @@ test('VideoPlayer disables Vidstack default gestures and attaches coordinated ge
 	assert.match(videoPlayerSource, /data-testid="player-speed-hud"/);
 	assert.match(videoPlayerSource, /data-testid="player-seek-hud"/);
 	assert.match(videoPlayerSource, /onPointerDown=\{gestureHandlers\.onPointerDown\}/);
+	assert.match(videoPlayerSource, /onContextMenu=\{gestureHandlers\.onContextMenu\}/);
+	assert.match(videoPlayerSource, /player-gesture-surface[\s\S]*select-none/);
+	assert.match(videoPlayerSource, /player-seek-ripple/);
+	assert.match(videoPlayerSource, /role="status"[\s\S]*aria-live="polite"/);
+	assert.match(videoPlayerSource, /SeekBackward10CueIcon/);
+	assert.match(videoPlayerSource, /SeekForward10CueIcon/);
+	assert.match(videoPlayerSource, /data-testid="player-control-seek-backward"/);
+	assert.match(videoPlayerSource, /data-testid="player-control-seek-forward"/);
+	assert.match(videoPlayerSource, /data-testid="player-mobile-seek-backward"/);
+	assert.match(videoPlayerSource, /data-testid="player-mobile-seek-forward"/);
 });
 
 test('VideoCard renders VideoMenu and uses 55/45 split in horizontal Up Next layout', () => {

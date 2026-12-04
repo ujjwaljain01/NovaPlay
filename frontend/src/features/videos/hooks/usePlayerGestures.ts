@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { PointerEvent as ReactPointerEvent, RefObject } from 'react';
+import type {
+	MouseEvent as ReactMouseEvent,
+	PointerEvent as ReactPointerEvent,
+	RefObject,
+} from 'react';
 import type { MediaPlayerInstance } from '@vidstack/react';
 import {
 	advanceSeekAccumulation,
@@ -11,6 +15,7 @@ import {
 	PLAYER_HOLD_SPEED_RATE,
 	PLAYER_SEEK_ACCUMULATION_WINDOW_MS,
 	PLAYER_TAP_DISAMBIGUATION_MS,
+	shouldPreventGestureContextMenu,
 	type PlayerGestureZone,
 	type PlayerSeekDirection,
 	type SeekAccumulationState,
@@ -25,6 +30,7 @@ export interface SeekFeedback {
 	direction: PlayerSeekDirection;
 	seconds: number;
 	key: number;
+	visible: boolean;
 }
 
 export interface UsePlayerGesturesOptions {
@@ -45,6 +51,10 @@ interface ActivePointerState {
 	holdActivated: boolean;
 }
 
+const SEEK_HUD_FADE_MS = 180;
+const SEEK_SR_SETTLE_DELAY_MS = 350;
+const HOLD_CONTEXT_MENU_GRACE_MS = 450;
+
 const INITIAL_ACCUMULATION: SeekAccumulationState = {
 	zone: null,
 	seconds: 0,
@@ -64,8 +74,11 @@ export function usePlayerGestures({
 		rate: PLAYER_HOLD_SPEED_RATE,
 	});
 	const [seekFeedback, setSeekFeedback] = useState<SeekFeedback | null>(null);
+	const [gestureAnnouncement, setGestureAnnouncement] = useState('');
 
 	const activePointerRef = useRef<ActivePointerState | null>(null);
+	const lastPointerTypeRef = useRef<string>('mouse');
+	const lastHoldEndedAtRef = useRef<number>(0);
 	const holdTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 	const priorPlaybackRateRef = useRef<number | null>(null);
 	const pendingSingleTapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
@@ -77,6 +90,8 @@ export function usePlayerGestures({
 	const seekAccumulationRef =
 		useRef<SeekAccumulationState>(INITIAL_ACCUMULATION);
 	const seekResetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+	const seekFadeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+	const srSeekTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 	const seekFeedbackSeqRef = useRef(0);
 
 	const clearHoldTimer = useCallback(() => {
@@ -100,32 +115,59 @@ export function usePlayerGestures({
 		}
 	}, []);
 
+	const clearSeekFadeTimer = useCallback(() => {
+		if (seekFadeTimerRef.current !== null) {
+			clearTimeout(seekFadeTimerRef.current);
+			seekFadeTimerRef.current = null;
+		}
+	}, []);
+
+	const clearSrSeekTimer = useCallback(() => {
+		if (srSeekTimerRef.current !== null) {
+			clearTimeout(srSeekTimerRef.current);
+			srSeekTimerRef.current = null;
+		}
+	}, []);
+
 	const resetSeekAccumulation = useCallback(() => {
 		clearSeekResetTimer();
+		clearSeekFadeTimer();
+		clearSrSeekTimer();
 		seekAccumulationRef.current = INITIAL_ACCUMULATION;
 		setSeekFeedback(null);
-	}, [clearSeekResetTimer]);
+	}, [clearSeekFadeTimer, clearSeekResetTimer, clearSrSeekTimer]);
 
-	const restoreSpeedBoost = useCallback(() => {
-		clearHoldTimer();
-		if (priorPlaybackRateRef.current !== null) {
-			const player = playerRef.current;
-			if (player) {
-				player.playbackRate = priorPlaybackRateRef.current;
+	const restoreSpeedBoost = useCallback(
+		(announce = true) => {
+			clearHoldTimer();
+			const restoredRate = priorPlaybackRateRef.current;
+			if (restoredRate !== null) {
+				const player = playerRef.current;
+				if (player) {
+					player.playbackRate = restoredRate;
+				}
+				priorPlaybackRateRef.current = null;
+				lastHoldEndedAtRef.current = Date.now();
+				if (announce) {
+					setGestureAnnouncement(
+						`Playback speed restored to ${restoredRate}x`,
+					);
+				}
 			}
-			priorPlaybackRateRef.current = null;
-		}
-		setSpeedBoost((prev) =>
-			prev.active ? { active: false, rate: PLAYER_HOLD_SPEED_RATE } : prev,
-		);
-	}, [clearHoldTimer, playerRef]);
+			setSpeedBoost((prev) =>
+				prev.active ? { active: false, rate: PLAYER_HOLD_SPEED_RATE } : prev,
+			);
+		},
+		[clearHoldTimer, playerRef],
+	);
 
 	const resetGestures = useCallback(() => {
 		activePointerRef.current = null;
 		lastTapRef.current = null;
 		clearPendingSingleTap();
-		restoreSpeedBoost();
+		restoreSpeedBoost(false);
 		resetSeekAccumulation();
+		setGestureAnnouncement('');
 	}, [clearPendingSingleTap, resetSeekAccumulation, restoreSpeedBoost]);
 
 	useEffect(() => {
@@ -133,7 +175,7 @@ export function usePlayerGestures({
 		const handleWindowBlur = () => {
 			if (activePointerRef.current?.holdActivated || priorPlaybackRateRef.current !== null) {
 				activePointerRef.current = null;
-				restoreSpeedBoost();
+				restoreSpeedBoost(true);
 			}
 		};
 
@@ -151,18 +193,26 @@ export function usePlayerGestures({
 			clearHoldTimer();
 			clearPendingSingleTap();
 			clearSeekResetTimer();
+			clearSeekFadeTimer();
+			clearSrSeekTimer();
 			if (priorPlaybackRateRef.current !== null && player) {
 				player.playbackRate = priorPlaybackRateRef.current;
 				priorPlaybackRateRef.current = null;
 			}
 		};
-	}, [clearHoldTimer, clearPendingSingleTap, clearSeekResetTimer, playerRef, restoreSpeedBoost]);
+	}, [
+		clearHoldTimer,
+		clearPendingSingleTap,
+		clearSeekFadeTimer,
+		clearSeekResetTimer,
+		clearSrSeekTimer,
+		playerRef,
+		restoreSpeedBoost,
+	]);
 
-	const triggerZoneSeek = useCallback(
-		(zone: 'left' | 'right', nowMs: number) => {
-			const player = playerRef.current;
-			if (!player) return;
-
+	const recordSeekFeedback = useCallback(
+		(direction: PlayerSeekDirection, nowMs: number = Date.now()) => {
+			const zone = direction === 'backward' ? 'left' : 'right';
 			const nextState = advanceSeekAccumulation(
 				seekAccumulationRef.current,
 				zone,
@@ -174,31 +224,64 @@ export function usePlayerGestures({
 				lastSeekAt: nextState.lastSeekAt,
 			};
 
-			player.currentTime = computeClampedSeekTime(
-				player.currentTime,
-				nextState.deltaSeconds,
-				player.duration,
-			);
-
+			clearSeekFadeTimer();
 			seekFeedbackSeqRef.current += 1;
 			setSeekFeedback({
 				direction: nextState.direction,
 				seconds: nextState.seconds,
 				key: seekFeedbackSeqRef.current,
+				visible: true,
 			});
+
+			clearSrSeekTimer();
+			srSeekTimerRef.current = setTimeout(() => {
+				srSeekTimerRef.current = null;
+				setGestureAnnouncement(
+					nextState.direction === 'backward'
+						? `Rewound ${nextState.seconds} seconds`
+						: `Skipped forward ${nextState.seconds} seconds`,
+				);
+			}, SEEK_SR_SETTLE_DELAY_MS);
 
 			clearSeekResetTimer();
 			seekResetTimerRef.current = setTimeout(() => {
 				seekAccumulationRef.current = INITIAL_ACCUMULATION;
 				seekResetTimerRef.current = null;
-				setSeekFeedback(null);
+				setSeekFeedback((prev) =>
+					prev ? { ...prev, visible: false } : null,
+				);
+				seekFadeTimerRef.current = setTimeout(() => {
+					seekFadeTimerRef.current = null;
+					setSeekFeedback(null);
+				}, SEEK_HUD_FADE_MS);
 			}, PLAYER_SEEK_ACCUMULATION_WINDOW_MS);
+
+			return nextState;
 		},
-		[clearSeekResetTimer, playerRef],
+		[clearSeekFadeTimer, clearSeekResetTimer, clearSrSeekTimer],
+	);
+
+	const triggerZoneSeek = useCallback(
+		(zone: 'left' | 'right', nowMs: number) => {
+			const player = playerRef.current;
+			if (!player) return;
+
+			const direction: PlayerSeekDirection =
+				zone === 'left' ? 'backward' : 'forward';
+			const nextState = recordSeekFeedback(direction, nowMs);
+
+			player.currentTime = computeClampedSeekTime(
+				player.currentTime,
+				nextState.deltaSeconds,
+				player.duration,
+			);
+		},
+		[playerRef, recordSeekFeedback],
 	);
 
 	const onPointerDown = useCallback(
 		(event: ReactPointerEvent<HTMLElement>) => {
+			lastPointerTypeRef.current = event.pointerType || 'mouse';
 			if (event.pointerType === 'mouse' && event.button !== 0) {
 				return;
 			}
@@ -211,7 +294,7 @@ export function usePlayerGestures({
 				activePointerRef.current.pointerId !== event.pointerId
 			) {
 				activePointerRef.current = null;
-				restoreSpeedBoost();
+				restoreSpeedBoost(true);
 				return;
 			}
 
@@ -245,6 +328,7 @@ export function usePlayerGestures({
 				lastTapRef.current = null;
 				clearPendingSingleTap();
 				setSpeedBoost({ active: true, rate: PLAYER_HOLD_SPEED_RATE });
+				setGestureAnnouncement(`Playback speed ${PLAYER_HOLD_SPEED_RATE}x`);
 				onActivity();
 			}, PLAYER_HOLD_DELAY_MS);
 		},
@@ -282,7 +366,7 @@ export function usePlayerGestures({
 			clearHoldTimer();
 
 			if (active.holdActivated) {
-				restoreSpeedBoost();
+				restoreSpeedBoost(true);
 				return;
 			}
 
@@ -373,7 +457,7 @@ export function usePlayerGestures({
 			activePointerRef.current = null;
 			clearHoldTimer();
 			if (active.holdActivated) {
-				restoreSpeedBoost();
+				restoreSpeedBoost(true);
 			}
 		},
 		[clearHoldTimer, restoreSpeedBoost],
@@ -385,13 +469,34 @@ export function usePlayerGestures({
 		activePointerRef.current = null;
 		clearHoldTimer();
 		if (active.holdActivated) {
-			restoreSpeedBoost();
+			restoreSpeedBoost(true);
 		}
 	}, [clearHoldTimer, restoreSpeedBoost]);
+
+	const onContextMenu = useCallback(
+		(event: ReactMouseEvent<HTMLElement>) => {
+			const active = activePointerRef.current;
+			const recentlyHeld =
+				Date.now() - lastHoldEndedAtRef.current < HOLD_CONTEXT_MENU_GRACE_MS;
+			if (
+				shouldPreventGestureContextMenu({
+					isInteractiveTarget: isInteractivePlayerTarget(event.target),
+					pointerType: active?.pointerType ?? lastPointerTypeRef.current,
+					holdActivated: Boolean(active?.holdActivated),
+					recentlyHeld,
+				})
+			) {
+				event.preventDefault();
+			}
+		},
+		[],
+	);
 
 	return {
 		speedBoost,
 		seekFeedback,
+		gestureAnnouncement,
+		recordSeekFeedback,
 		resetGestures,
 		gestureHandlers: {
 			onPointerDown,
@@ -399,6 +504,7 @@ export function usePlayerGestures({
 			onPointerUp,
 			onPointerCancel,
 			onPointerLeave,
+			onContextMenu,
 		},
 	};
 }

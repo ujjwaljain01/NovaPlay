@@ -3,17 +3,20 @@ import {
 	MediaPlayer,
 	MediaProvider,
 	Poster,
+	SeekButton,
 	type MediaPlayerInstance,
 } from '@vidstack/react';
 import {
+	DefaultTooltip,
 	defaultLayoutIcons,
 	DefaultVideoLayout,
 } from '@vidstack/react/player/layouts/default';
 import { toast } from 'sonner';
 
-import { FastForwardIcon, RewindIcon } from '@/components/icons';
+import { CaretLeftIcon, CaretRightIcon, PlayIcon } from '@/components/icons';
 import { usePlayerGestures } from '@/features/videos/hooks/usePlayerGestures';
 import { computeClampedSeekTime, PLAYER_SEEK_STEP_SECONDS } from '@/features/videos/utils/player-gestures';
+import { cn } from '@/lib/utils';
 
 interface VideoPlayerProps {
 	src: string;
@@ -31,6 +34,8 @@ interface VideoPlayerProps {
 }
 
 const PLAYING_CONTROLS_HIDE_DELAY_MS = 2000;
+const SeekBackward10CueIcon = defaultLayoutIcons.SeekButton.Backward;
+const SeekForward10CueIcon = defaultLayoutIcons.SeekButton.Forward;
 
 export function VideoPlayer({
 	src,
@@ -57,6 +62,7 @@ export function VideoPlayer({
 
 	useEffect(() => {
 		endedFiredRef.current = false;
+		resetGesturesRef.current?.();
 	}, [src]);
 
 	const showControlsAwake = useCallback(() => {
@@ -108,14 +114,20 @@ export function VideoPlayer({
 		}
 	}, [showControlsWithDelay]);
 
-	const { speedBoost, seekFeedback, resetGestures, gestureHandlers } =
-		usePlayerGestures({
-			playerRef,
-			onTogglePlayPause: togglePlayPause,
-			onToggleTouchControls: toggleTouchControls,
-			onToggleFullscreen: toggleFullscreen,
-			onActivity: handleUserActivity,
-		});
+	const {
+		speedBoost,
+		seekFeedback,
+		gestureAnnouncement,
+		recordSeekFeedback,
+		resetGestures,
+		gestureHandlers,
+	} = usePlayerGestures({
+		playerRef,
+		onTogglePlayPause: togglePlayPause,
+		onToggleTouchControls: toggleTouchControls,
+		onToggleFullscreen: toggleFullscreen,
+		onActivity: handleUserActivity,
+	});
 
 	useEffect(() => {
 		resetGesturesRef.current = resetGestures;
@@ -186,7 +198,7 @@ export function VideoPlayer({
 				event.altKey ||
 				(event.target instanceof HTMLElement &&
 					event.target.closest(
-						'input, textarea, select, button, [contenteditable="true"], [role="button"], [role="slider"], [data-no-watch-shortcuts]',
+						'a, input, textarea, select, button, [contenteditable="true"], [role="button"], [role="slider"], [role="menu"], [role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"], [role="dialog"], [role="listbox"], [role="option"], [data-no-watch-shortcuts]',
 					))
 			) {
 				return;
@@ -219,9 +231,18 @@ export function VideoPlayer({
 					delta,
 					player.duration,
 				);
+				recordSeekFeedback(delta < 0 ? 'backward' : 'forward');
 			}
 		},
-		[showControlsWithDelay, toggleFullscreen, togglePlayPause],
+		[recordSeekFeedback, showControlsWithDelay, toggleFullscreen, togglePlayPause],
+	);
+
+	const handleSeekControlClick = useCallback(
+		(direction: 'backward' | 'forward') => {
+			showControlsWithDelay();
+			recordSeekFeedback(direction);
+		},
+		[recordSeekFeedback, showControlsWithDelay],
 	);
 
 	useEffect(() => {
@@ -257,7 +278,8 @@ export function VideoPlayer({
 				onPointerUp={gestureHandlers.onPointerUp}
 				onPointerCancel={gestureHandlers.onPointerCancel}
 				onPointerLeave={gestureHandlers.onPointerLeave}
-				className="relative aspect-video w-full"
+				onContextMenu={gestureHandlers.onContextMenu}
+				className="player-gesture-surface relative aspect-video w-full select-none"
 			>
 				<MediaProvider>
 					{poster && (
@@ -268,46 +290,171 @@ export function VideoPlayer({
 						/>
 					)}
 				</MediaProvider>
-				<DefaultVideoLayout icons={defaultLayoutIcons} noGestures />
+				<DefaultVideoLayout
+					icons={defaultLayoutIcons}
+					noGestures
+					slots={{
+						largeLayout: {
+							afterPlayButton: (
+								<>
+									<DefaultTooltip content="Rewind 10s (J)" placement="top">
+										<SeekButton
+											seconds={-PLAYER_SEEK_STEP_SECONDS}
+											aria-label="Rewind 10 seconds"
+											data-testid="player-control-seek-backward"
+											onClick={() => handleSeekControlClick('backward')}
+											className="vds-seek-button vds-button player-control-seek-btn"
+										>
+											<SeekBackward10CueIcon className="vds-icon" />
+										</SeekButton>
+									</DefaultTooltip>
+									<DefaultTooltip content="Forward 10s (L)" placement="top">
+										<SeekButton
+											seconds={PLAYER_SEEK_STEP_SECONDS}
+											aria-label="Fast forward 10 seconds"
+											data-testid="player-control-seek-forward"
+											onClick={() => handleSeekControlClick('forward')}
+											className="vds-seek-button vds-button player-control-seek-btn"
+										>
+											<SeekForward10CueIcon className="vds-icon" />
+										</SeekButton>
+									</DefaultTooltip>
+								</>
+							),
+						},
+						smallLayout: {
+							beforePlayButton: (
+								<SeekButton
+									seconds={-PLAYER_SEEK_STEP_SECONDS}
+									aria-label="Rewind 10 seconds"
+									data-testid="player-mobile-seek-backward"
+									onClick={() => handleSeekControlClick('backward')}
+									className="vds-seek-button vds-button player-sm-seek-cue"
+								>
+									<SeekBackward10CueIcon className="vds-icon" />
+								</SeekButton>
+							),
+							afterPlayButton: (
+								<SeekButton
+									seconds={PLAYER_SEEK_STEP_SECONDS}
+									aria-label="Fast forward 10 seconds"
+									data-testid="player-mobile-seek-forward"
+									onClick={() => handleSeekControlClick('forward')}
+									className="vds-seek-button vds-button player-sm-seek-cue"
+								>
+									<SeekForward10CueIcon className="vds-icon" />
+								</SeekButton>
+							),
+						},
+					}}
+				/>
 
 				<div
-					className="pointer-events-none absolute inset-0 z-20 select-none"
-					aria-live="polite"
+					aria-hidden="true"
+					className="pointer-events-none absolute inset-0 z-20 overflow-hidden select-none"
 				>
-					{speedBoost.active && (
-						<div
-							data-testid="player-speed-hud"
-							className="player-gesture-hud player-gesture-seek-pulse absolute top-4 left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-[3px] px-3 py-1 text-xs font-semibold tabular-nums"
-						>
-							<FastForwardIcon size={14} weight="fill" />
-							<span>{speedBoost.rate}x</span>
-							<span className="sr-only">Playback speed 2x active</span>
-						</div>
-					)}
+					<div
+						data-testid="player-speed-hud"
+						data-active={speedBoost.active ? 'true' : 'false'}
+						className={cn(
+							'player-gesture-hud absolute top-3.5 left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold tracking-tight tabular-nums transition-[opacity,transform,visibility] duration-150 ease-out motion-reduce:translate-y-0 motion-reduce:transition-opacity sm:top-4',
+							speedBoost.active
+								? 'visible translate-y-0 opacity-100'
+								: 'invisible -translate-y-1 opacity-0',
+						)}
+					>
+						<span>{speedBoost.rate}x</span>
+						<span className="inline-flex items-center -space-x-0.5">
+							<PlayIcon
+								size={14}
+								weight="fill"
+								className="player-speed-chevron-1 size-2.5"
+							/>
+							<PlayIcon
+								size={14}
+								weight="fill"
+								className="player-speed-chevron-2 size-2.5"
+							/>
+						</span>
+					</div>
 
 					{seekFeedback && (
 						<div
-							key={seekFeedback.key}
 							data-testid="player-seek-hud"
-							className={`player-gesture-hud player-gesture-seek-pulse absolute top-1/2 flex -translate-y-1/2 items-center gap-1.5 rounded-[3px] px-3 py-1.5 text-sm font-semibold tabular-nums ${
+							data-active={seekFeedback.visible ? 'true' : 'false'}
+							data-direction={seekFeedback.direction}
+							className={cn(
+								'absolute inset-y-0 flex w-[38%] items-center justify-center overflow-hidden transition-opacity duration-150 ease-out sm:w-1/3',
 								seekFeedback.direction === 'backward'
-									? 'left-5 sm:left-10'
-									: 'right-5 sm:right-10'
-							}`}
-						>
-							{seekFeedback.direction === 'backward' ? (
-								<>
-									<RewindIcon size={16} weight="fill" />
-									<span>-{seekFeedback.seconds}s</span>
-								</>
-							) : (
-								<>
-									<span>+{seekFeedback.seconds}s</span>
-									<FastForwardIcon size={16} weight="fill" />
-								</>
+									? 'player-seek-zone-left left-0 rounded-r-[999px]'
+									: 'player-seek-zone-right right-0 rounded-l-[999px]',
+								seekFeedback.visible ? 'opacity-100' : 'opacity-0',
 							)}
+						>
+							<span
+								key={seekFeedback.key}
+								className="player-seek-ripple pointer-events-none absolute h-40 w-40 rounded-full sm:h-56 sm:w-56"
+							/>
+							<div className="relative flex flex-col items-center gap-1 text-white drop-shadow-xs">
+								{seekFeedback.direction === 'backward' ? (
+									<>
+										<span className="inline-flex items-center -space-x-1.5">
+											<CaretLeftIcon
+												size={18}
+												weight="fill"
+												className="player-seek-chevron-back-1"
+											/>
+											<CaretLeftIcon
+												size={18}
+												weight="fill"
+												className="player-seek-chevron-back-2"
+											/>
+											<CaretLeftIcon
+												size={18}
+												weight="fill"
+												className="player-seek-chevron-back-3"
+											/>
+										</span>
+										<span className="tabular-numerics text-xs font-semibold sm:text-sm">
+											-{seekFeedback.seconds}s
+										</span>
+									</>
+								) : (
+									<>
+										<span className="inline-flex items-center -space-x-1.5">
+											<CaretRightIcon
+												size={18}
+												weight="fill"
+												className="player-seek-chevron-fwd-1"
+											/>
+											<CaretRightIcon
+												size={18}
+												weight="fill"
+												className="player-seek-chevron-fwd-2"
+											/>
+											<CaretRightIcon
+												size={18}
+												weight="fill"
+												className="player-seek-chevron-fwd-3"
+											/>
+										</span>
+										<span className="tabular-numerics text-xs font-semibold sm:text-sm">
+											+{seekFeedback.seconds}s
+										</span>
+									</>
+								)}
+							</div>
 						</div>
 					)}
+				</div>
+
+				<div
+					className="sr-only"
+					role="status"
+					aria-live="polite"
+					aria-atomic="true"
+				>
+					{gestureAnnouncement}
 				</div>
 			</MediaPlayer>
 		</div>
