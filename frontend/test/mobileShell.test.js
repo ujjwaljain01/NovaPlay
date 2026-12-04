@@ -87,6 +87,37 @@ test('MobileSidebar filters sections through getMobileDrawerSections and applies
 	assert.match(drawer, /env\(safe-area-inset-left\)/);
 });
 
+test('closed sheet surfaces cannot receive pointer input and left sheets move fully off-screen', () => {
+	const sheet = readFrontendFile('src/components/ui/sheet.tsx');
+	assert.ok(sheet.includes('data-closed:pointer-events-none'));
+	assert.ok(sheet.includes('data-closed:invisible'));
+	assert.ok(sheet.includes('data-ending-style:pointer-events-none'));
+	assert.ok(sheet.includes('[&[hidden]]:hidden'));
+	assert.ok(sheet.includes('data-[side=left]:data-closed:-translate-x-full'));
+	assert.ok(sheet.includes('data-[side=left]:data-ending-style:-translate-x-full'));
+
+	const drawer = readFrontendFile('src/components/navigation/sidebar/MobileSidebar.tsx');
+	assert.match(drawer, /\{open \? \([\s\S]*?<SheetContent[\s\S]*?<\/SheetContent>\s*\) : null\}/);
+});
+
+test('mobile drawer closes on link activation and location changes while desktop navigation stays available', () => {
+	const drawer = readFrontendFile('src/components/navigation/sidebar/MobileSidebar.tsx');
+	assert.match(drawer, /event\.target\.closest\('a\[href\]'\)/);
+	assert.match(drawer, /onClick=\{handleNavigationClick\}/);
+	assert.match(drawer, /location\.pathname, location\.search, close/);
+
+	const layout = readFrontendFile('src/layouts/AppLayout.tsx');
+	assert.match(layout, /const \{ pathname, search \} = useLocation\(\)/);
+	assert.match(layout, /\}, \[isMobile, isWatchPage, pathname, search/);
+
+	const sidebar = readFrontendFile('src/components/navigation/sidebar/Sidebar.tsx');
+	assert.match(sidebar, /if \(isMobile\)[\s\S]*?<MobileSidebar \/>/);
+	assert.match(sidebar, /return <DesktopSidebar \/>/);
+
+	const desktopSidebar = readFrontendFile('src/components/navigation/sidebar/DesktopSidebar.tsx');
+	assert.match(desktopSidebar, /hidden h-\[calc\(100vh-4rem\)\] shrink-0 overflow-x-hidden lg:flex lg:flex-col/);
+});
+
 test('Navbar and MobileBottomNav enforce safe-area insets and 44px touch targets', () => {
 	const navbar = readFrontendFile('src/components/navigation/navbar/Navbar.tsx');
 	assert.match(navbar, /env\(safe-area-inset-top\)/);

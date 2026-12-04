@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, type MouseEvent } from 'react';
 import { useLocation } from 'react-router-dom';
 import { getMobileDrawerSections } from '@/components/navigation/mobile';
 import {
@@ -31,6 +31,15 @@ export function MobileSidebar() {
 		close();
 	}, [location.pathname, location.search, close]);
 
+	const handleNavigationClick = (event: MouseEvent<HTMLDivElement>) => {
+		if (
+			event.target instanceof Element &&
+			event.target.closest('a[href]')
+		) {
+			close();
+		}
+	};
+
 	return (
 		<Sheet
 			open={open}
@@ -38,9 +47,11 @@ export function MobileSidebar() {
 				if (!value) close();
 			}}
 		>
-			<SheetContent
+			{open ? (
+				<SheetContent
 				id="mobile-navigation-drawer"
 				side="left"
+				onClick={handleNavigationClick}
 				className="z-[100] w-[min(280px,85vw)] gap-0 border-r border-[var(--sidebar-border)] bg-[var(--sidebar)] p-0 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] text-[var(--sidebar-foreground)]"
 			>
 				<SheetHeader className="border-b border-[var(--sidebar-border)] px-5 py-3.5 pr-14">
@@ -65,7 +76,8 @@ export function MobileSidebar() {
 						<SidebarFooter collapsedOverride={false} />
 					</div>
 				</div>
-			</SheetContent>
+				</SheetContent>
+			) : null}
 		</Sheet>
 	);
 }

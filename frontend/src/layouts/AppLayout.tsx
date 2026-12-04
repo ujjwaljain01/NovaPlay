@@ -23,7 +23,7 @@ import {
 
 export default function AppLayout() {
 	useSidebarShortcut();
-	const { pathname } = useLocation();
+	const { pathname, search } = useLocation();
 	const isMobile = useIsMobile();
 	const isWatchPage = useIsWatchPage();
 	const collapsed = useSidebarCollapsed();
@@ -36,9 +36,9 @@ export default function AppLayout() {
 	useEffect(() => {
 		if (isWatchPage) {
 			closeWatchOverlay();
-			closeMobileSidebar();
 		}
-	}, [isWatchPage, pathname, closeWatchOverlay, closeMobileSidebar]);
+		closeMobileSidebar();
+	}, [isMobile, isWatchPage, pathname, search, closeWatchOverlay, closeMobileSidebar]);
 
 	const showCompletionBanner = shouldShowProfileCompletionBanner({
 		isAuthenticated,
