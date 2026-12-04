@@ -19,17 +19,31 @@ export function ImagePicker({
     className,
     placeholder = "Click to upload image"
 }: ImagePickerProps) {
-    const [preview, setPreview] = useState<string>();
+    const [preview, setPreview] = useState<{ file: File; url: string } | null>(null);
     const inputRef = useRef<HTMLInputElement>(null);
 
     // Handle object URL creation and cleanup
     useEffect(() => {
-        if (!value) return;
+        let isCurrent = true;
+
+        if (!value) {
+            queueMicrotask(() => {
+                if (isCurrent) setPreview(null);
+            });
+            return () => {
+                isCurrent = false;
+            };
+        }
 
         const objectUrl = URL.createObjectURL(value);
-        setPreview(objectUrl);
+        queueMicrotask(() => {
+            if (isCurrent) setPreview({ file: value, url: objectUrl });
+        });
 
-        return () => URL.revokeObjectURL(objectUrl);
+        return () => {
+            isCurrent = false;
+            URL.revokeObjectURL(objectUrl);
+        };
     }, [value]);
 
     const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -52,11 +66,11 @@ export function ImagePicker({
 
     return (
         <div className={cn("relative group w-full overflow-hidden transition-all", className)}>
-            {value && preview ? (
+            {value && preview?.file === value ? (
                 /* Active Preview State */
                 <div className="relative aspect-video w-full rounded-[4px] overflow-hidden border border-border bg-muted/30">
                     <img 
-                        src={preview} 
+                        src={preview.url} 
                         alt="Upload preview" 
                         className="w-full h-full object-cover"
                     />

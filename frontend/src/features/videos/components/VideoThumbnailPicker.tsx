@@ -39,19 +39,33 @@ export function VideoThumbnailPicker({
 	onFileChange,
 }: VideoThumbnailPickerProps) {
 	const inputRef = useRef<HTMLInputElement>(null);
-	const [filePreviewUrl, setFilePreviewUrl] = useState<string | null>(null);
+	const [filePreview, setFilePreview] = useState<{
+		file: File;
+		url: string;
+	} | null>(null);
 	const [selectionError, setSelectionError] = useState<string | null>(null);
 	const [isDragging, setIsDragging] = useState(false);
 
 	useEffect(() => {
+		let isCurrent = true;
+
 		if (!file) {
-			setFilePreviewUrl(null);
-			return;
+			queueMicrotask(() => {
+				if (isCurrent) setFilePreview(null);
+			});
+			return () => {
+				isCurrent = false;
+			};
 		}
 
 		const objectUrl = URL.createObjectURL(file);
-		setFilePreviewUrl(objectUrl);
-		return () => URL.revokeObjectURL(objectUrl);
+		queueMicrotask(() => {
+			if (isCurrent) setFilePreview({ file, url: objectUrl });
+		});
+		return () => {
+			isCurrent = false;
+			URL.revokeObjectURL(objectUrl);
+		};
 	}, [file]);
 
 	const openFilePicker = () => {
@@ -107,7 +121,10 @@ export function VideoThumbnailPicker({
 		}
 	};
 
-	const previewUrl = filePreviewUrl ?? currentImageUrl ?? null;
+	const previewUrl =
+		(file && filePreview?.file === file ? filePreview.url : null) ??
+		currentImageUrl ??
+		null;
 	const visibleError = selectionError ?? error;
 
 	return (
