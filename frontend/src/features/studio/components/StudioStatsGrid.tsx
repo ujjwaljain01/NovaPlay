@@ -40,9 +40,10 @@ export function StudioStatsGrid({
 			{isError || !stats ? (
 				onRetry ? (
 					<QueryErrorState
-						icon={<VideoCameraIcon size={40} />}
+						icon={<VideoCameraIcon size={24} aria-hidden="true" />}
 						title="Unable to load channel stats"
 						description="Please check your connection and try again."
+						compact
 						isRetrying={isRetrying}
 						onRetry={onRetry}
 					/>

@@ -202,7 +202,7 @@ export default function PlaylistDetailPage() {
 				>
 					{isError ? (
 						<QueryErrorState
-							icon={<PlaylistIcon size={40} />}
+							icon={<PlaylistIcon size={24} aria-hidden="true" />}
 							title="Unable to load playlist"
 							description="Please check your connection and try again."
 							isRetrying={isFetching}

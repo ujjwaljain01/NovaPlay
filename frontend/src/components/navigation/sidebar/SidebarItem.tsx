@@ -45,7 +45,7 @@ export const SidebarItem = memo(function SidebarItem({
 				item.disabled && 'pointer-events-none opacity-50',
 				collapsed
 					? 'mx-1.5 my-1 flex flex-col items-center justify-center gap-1 px-1 py-2.5'
-					: 'mx-2.5 my-0.5 flex items-center justify-between gap-3 px-3 py-2',
+					: 'mx-2.5 my-0.5 flex min-h-11 items-center justify-between gap-3 px-3 py-2 lg:min-h-0',
 			)}
 		>
 			<div

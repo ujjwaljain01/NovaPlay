@@ -1,6 +1,7 @@
 import type { KeyboardEvent, MouseEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, useReducedMotion } from 'motion/react';
+import { useRoutePrefetch } from '@/hooks/useRoutePrefetch';
 import type { Tweet } from '../types/tweet.types';
 import { useTweetReaction } from '../hooks/useTweetReaction';
 import { TweetHeader } from './TweetHeader';
@@ -27,6 +28,7 @@ export function TweetCard({ tweet }: TweetCardProps) {
 	const shouldReduceMotion = useReducedMotion();
 	const reaction = useTweetReaction(tweet);
 	const tweetPath = `/tweets/${tweet._id}`;
+	const prefetchHandlers = useRoutePrefetch(tweetPath);
 
 	const handleClick = (e: MouseEvent<HTMLElement>) => {
 		if (isInteractiveChild(e.target)) return;
@@ -50,6 +52,7 @@ export function TweetCard({ tweet }: TweetCardProps) {
 			aria-label={`View tweet by ${authorName}`}
 			onClick={handleClick}
 			onKeyDown={handleKeyDown}
+			{...prefetchHandlers}
 			whileHover={
 				shouldReduceMotion
 					? undefined
@@ -62,6 +65,7 @@ export function TweetCard({ tweet }: TweetCardProps) {
 			className="
 				group
 				flex
+				min-w-0
 				cursor-pointer
 				flex-col
 				justify-between

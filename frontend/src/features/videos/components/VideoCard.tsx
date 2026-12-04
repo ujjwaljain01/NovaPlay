@@ -2,7 +2,7 @@ import type { VideoCardData } from '@/types/video.types';
 import { VideoThumbnail } from './VideoThumbnail';
 import { VideoMetadata } from './VideoMetadata';
 import { VideoMenu } from './VideoMenu';
-import { Link } from 'react-router-dom';
+import { PrefetchLink } from '@/components/common/PrefetchLink';
 import { cn } from '@/lib/utils';
 import { formatViews } from '@/lib/format-views';
 import { formatUploadTime } from '@/lib/format-upload-time';
@@ -38,13 +38,13 @@ export function VideoCard({
 
 				<div className="flex min-w-0 flex-col py-0.5">
 					<div className="flex items-start justify-between gap-1">
-						<Link
+						<PrefetchLink
 							to={`/watch/${video._id}`}
 							title={video.title}
 							className="line-clamp-2 min-w-0 flex-1 text-[13px] leading-[1.35] font-medium wrap-break-word text-foreground transition-colors hover:text-foreground/85 sm:text-[14px]"
 						>
 							{video.title}
-						</Link>
+						</PrefetchLink>
 
 						<VideoMenu
 							videoId={video._id}
@@ -54,13 +54,13 @@ export function VideoCard({
 					</div>
 
 					<div className="min-w-0 space-y-0.5">
-						<Link
+						<PrefetchLink
 							to={`/channel/${username}`}
 							onClick={(e) => e.stopPropagation()}
 							className="block truncate text-[12px] font-medium text-muted-foreground transition-colors hover:text-foreground"
 						>
 							{fullName}
-						</Link>
+						</PrefetchLink>
 						<p className="tabular-numerics truncate text-[12px] leading-snug text-muted-foreground">
 							{formatViews(video.views)} •{' '}
 							<span className="timestamp-text text-[11px]">

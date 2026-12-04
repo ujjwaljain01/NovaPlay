@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { PrefetchLink } from '@/components/common/PrefetchLink';
 import {
 	EyeIcon,
 	EyeSlashIcon,
@@ -72,9 +72,10 @@ export function StudioVideosTable({
 			{isError ? (
 				onRetry ? (
 					<QueryErrorState
-						icon={<VideoCameraIcon size={40} />}
+						icon={<VideoCameraIcon size={24} aria-hidden="true" />}
 						title="Unable to load your videos"
 						description="Please check your connection and try again."
+						compact
 						isRetrying={isRetrying}
 						onRetry={onRetry}
 					/>
@@ -139,7 +140,7 @@ export function StudioVideosTable({
 					{sortedVideos.map((video) => (
 						<tr key={video._id} className="table-row-highlight hover:bg-[var(--surface-hover)]">
 							<td className="px-4 py-3">
-								<Link
+								<PrefetchLink
 									to={`/watch/${video._id}`}
 									className="flex items-center gap-3 font-medium text-[var(--foreground)] hover:text-foreground"
 								>
@@ -156,7 +157,7 @@ export function StudioVideosTable({
 											</p>
 										) : null}
 									</div>
-								</Link>
+								</PrefetchLink>
 							</td>
 							<td className="px-4 py-3">
 								<span

@@ -1,0 +1,122 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import {
+	getMobileBottomNavItems,
+	getMobileDrawerSections,
+	MOBILE_BOTTOM_NAV_IDS,
+	MOBILE_DRAWER_EXCLUDED_SECTION_IDS,
+} from '../src/components/navigation/mobile/mobile-nav.ts';
+
+const testDir = path.dirname(fileURLToPath(import.meta.url));
+const frontendRoot = path.resolve(testDir, '..');
+
+function readFrontendFile(relativePath) {
+	return fs.readFileSync(path.join(frontendRoot, relativePath), 'utf8');
+}
+
+const SAMPLE_SECTIONS = [
+	{
+		id: 'main',
+		items: [
+			{ id: 'home', label: 'Home', href: '/' },
+			{ id: 'videos', label: 'Videos', href: '/videos' },
+			{ id: 'tweets', label: 'Tweets', href: '/tweets' },
+			{ id: 'subscriptions', label: 'Subscriptions', href: '/subscriptions' },
+		],
+	},
+	{
+		id: 'create',
+		items: [{ id: 'create', label: 'Create', href: '/create' }],
+	},
+	{
+		id: 'you',
+		items: [{ id: 'history', label: 'Watch History', href: '/history' }],
+	},
+	{
+		id: 'explore',
+		items: [{ id: 'trending', label: 'Trending', href: '/explore/trending' }],
+	},
+];
+
+test('index.html enables viewport-fit=cover for notched and home-indicator devices', () => {
+	const html = readFrontendFile('index.html');
+	assert.match(html, /<meta\s+name="viewport"\s+content="[^"]*viewport-fit=cover[^"]*"/i);
+});
+
+test('getMobileBottomNavItems returns the 5 primary thumb-zone destinations in order', () => {
+	const items = getMobileBottomNavItems(SAMPLE_SECTIONS);
+	assert.equal(MOBILE_BOTTOM_NAV_IDS.length, 5);
+	assert.deepEqual(
+		items.map((item) => item.id),
+		['home', 'videos', 'create', 'tweets', 'subscriptions'],
+	);
+	assert.deepEqual(
+		items.map((item) => item.href),
+		['/', '/videos', '/create', '/tweets', '/subscriptions'],
+	);
+});
+
+test('getMobileDrawerSections excludes primary bottom-nav sections without losing secondary navigation', () => {
+	assert.equal(MOBILE_DRAWER_EXCLUDED_SECTION_IDS.has('main'), true);
+	assert.equal(MOBILE_DRAWER_EXCLUDED_SECTION_IDS.has('create'), true);
+
+	const drawerSections = getMobileDrawerSections(SAMPLE_SECTIONS);
+	assert.deepEqual(
+		drawerSections.map((section) => section.id),
+		['you', 'explore'],
+	);
+});
+
+test('AppLayout wires MobileBottomNav, safe-area scroll padding, and mobile toast offset', () => {
+	const layout = readFrontendFile('src/layouts/AppLayout.tsx');
+	assert.match(layout, /<MobileBottomNav\s*\/>/);
+	assert.match(layout, /env\(safe-area-inset-bottom\)/);
+	assert.match(layout, /env\(safe-area-inset-left\)/);
+	assert.match(layout, /env\(safe-area-inset-right\)/);
+	assert.match(layout, /mobileOffset=/);
+});
+
+test('MobileSidebar filters sections through getMobileDrawerSections and applies safe-area insets', () => {
+	const drawer = readFrontendFile('src/components/navigation/sidebar/MobileSidebar.tsx');
+	assert.match(drawer, /getMobileDrawerSections\(navigation\)/);
+	assert.match(drawer, /env\(safe-area-inset-top\)/);
+	assert.match(drawer, /env\(safe-area-inset-bottom\)/);
+	assert.match(drawer, /env\(safe-area-inset-left\)/);
+});
+
+test('Navbar and MobileBottomNav enforce safe-area insets and 44px touch targets', () => {
+	const navbar = readFrontendFile('src/components/navigation/navbar/Navbar.tsx');
+	assert.match(navbar, /env\(safe-area-inset-top\)/);
+	assert.match(navbar, /env\(safe-area-inset-left\)/);
+	assert.match(navbar, /env\(safe-area-inset-right\)/);
+	assert.match(navbar, /h-11 w-11/);
+
+	const bottomNav = readFrontendFile('src/components/navigation/mobile/MobileBottomNav.tsx');
+	assert.match(bottomNav, /aria-label="Mobile primary navigation"/);
+	assert.match(bottomNav, /aria-current=\{isActive \? 'page' : undefined\}/);
+	assert.match(bottomNav, /min-h-12 min-w-11/);
+	assert.match(bottomNav, /env\(safe-area-inset-bottom\)/);
+	assert.match(bottomNav, /lg:hidden/);
+});
+
+test('BottomSheet and responsive mobile menus support drag handle, safe area, and reduced motion', () => {
+	const bottomSheet = readFrontendFile('src/components/ui/bottom-sheet.tsx');
+	assert.match(bottomSheet, /data-slot="bottom-sheet-drag-handle"/);
+	assert.match(bottomSheet, /useReducedMotion/);
+	assert.match(bottomSheet, /env\(safe-area-inset-bottom\)/);
+	assert.match(bottomSheet, /min-h-12/);
+
+	for (const file of [
+		'src/components/theme/ThemeToggle.tsx',
+		'src/components/navigation/navbar/UserMenu.tsx',
+		'src/features/search/components/SearchFilters.tsx',
+		'src/features/videos/components/VideoMenu.tsx',
+	]) {
+		const content = readFrontendFile(file);
+		assert.match(content, /useIsMobile/, `${file} should check useIsMobile`);
+		assert.match(content, /BottomSheet/, `${file} should render BottomSheet on mobile`);
+	}
+});

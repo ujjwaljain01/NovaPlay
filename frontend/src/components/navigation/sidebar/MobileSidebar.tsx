@@ -1,6 +1,13 @@
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useLocation } from 'react-router-dom';
-import { Sheet, SheetContent } from '@/components/ui/sheet';
+import { getMobileDrawerSections } from '@/components/navigation/mobile';
+import {
+	Sheet,
+	SheetContent,
+	SheetDescription,
+	SheetHeader,
+	SheetTitle,
+} from '@/components/ui/sheet';
 import {
 	useCloseSidebar,
 	useSidebarMobileOpen,
@@ -15,6 +22,11 @@ export function MobileSidebar() {
 	const navigation = useNavigation();
 	const location = useLocation();
 
+	const secondarySections = useMemo(
+		() => getMobileDrawerSections(navigation),
+		[navigation],
+	);
+
 	useEffect(() => {
 		close();
 	}, [location.pathname, location.search, close]);
@@ -27,17 +39,26 @@ export function MobileSidebar() {
 			}}
 		>
 			<SheetContent
+				id="mobile-navigation-drawer"
 				side="left"
-				className="z-[100] w-[260px] border-r border-[var(--sidebar-border)] bg-[var(--sidebar)] p-0 text-[var(--sidebar-foreground)]"
+				className="z-[100] w-[min(280px,85vw)] gap-0 border-r border-[var(--sidebar-border)] bg-[var(--sidebar)] p-0 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] text-[var(--sidebar-foreground)]"
 			>
-				<div className="flex h-full flex-col">
-					<div className="flex-1 overflow-y-auto py-3 scrollbar">
-						{navigation.map((section) => (
+				<SheetHeader className="border-b border-[var(--sidebar-border)] px-5 py-3.5 pr-14">
+					<SheetTitle className="text-base font-bold tracking-tight text-[var(--sidebar-foreground)]">
+						Menu
+					</SheetTitle>
+					<SheetDescription className="sr-only">
+						Library, explore categories, subscribed channels, and app settings
+					</SheetDescription>
+				</SheetHeader>
+				<div className="flex min-h-0 flex-1 flex-col">
+					<div className="flex-1 overflow-y-auto overscroll-contain py-2 scrollbar">
+						{secondarySections.map((section) => (
 							<SidebarGroup
 								key={section.id}
 								section={section}
 								collapsedOverride={false}
-								showSubscribedChannels={false}
+								showSubscribedChannels
 								enableHoverExpand={false}
 							/>
 						))}

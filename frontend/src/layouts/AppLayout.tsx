@@ -2,6 +2,7 @@ import { Suspense, useEffect, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { Toaster } from 'sonner';
 import { LogoLoader } from '@/components/common/LogoLoader';
+import { MobileBottomNav } from '@/components/navigation/mobile';
 import { Navbar } from '@/components/navigation/navbar';
 import { ProfileCompletionBanner } from '@/components/navigation/ProfileCompletionBanner';
 import { Sidebar } from '@/components/navigation/sidebar';
@@ -63,7 +64,7 @@ export default function AppLayout() {
 										? 'collapsed'
 										: 'expanded'
 						}
-						className="min-w-0 flex-1 overflow-x-clip"
+						className="min-w-0 flex-1 overflow-x-clip pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] pb-[calc(var(--mobile-bottom-nav-height)+env(safe-area-inset-bottom))] lg:pl-0 lg:pr-0 lg:pb-0"
 					>
 						{showCompletionBanner && user && (
 							<ProfileCompletionBanner
@@ -80,10 +81,16 @@ export default function AppLayout() {
 						</Suspense>
 					</main>
 				</div>
+				<MobileBottomNav />
 				<FeedbackModal />
 				<Toaster
 					position="bottom-right"
 					closeButton
+					mobileOffset={{
+						bottom: 'calc(var(--mobile-bottom-nav-height) + env(safe-area-inset-bottom) + 0.75rem)',
+						left: 'max(1rem, env(safe-area-inset-left))',
+						right: 'max(1rem, env(safe-area-inset-right))',
+					}}
 					toastOptions={{ className: 'toast-surface' }}
 				/>
 			</TooltipProvider>

@@ -36,7 +36,7 @@ export function CollapsibleSidebarSection({
 					aria-controls={id}
 					onPointerEnter={handleHeaderPointerEnter}
 					onClick={handleToggleClick}
-					className="flex w-full items-center justify-between rounded-[3px] px-2.5 py-1.5 text-left transition-colors hover:bg-accent/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+					className="flex min-h-11 w-full items-center justify-between rounded-[3px] px-2.5 py-2.5 text-left transition-colors hover:bg-accent/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:min-h-0 lg:py-1.5"
 				>
 					<span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
 						{title}

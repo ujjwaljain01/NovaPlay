@@ -6,7 +6,9 @@ import { LogoLoader } from '@/components/common/LogoLoader';
 import { ThemeToggle } from '@/components/theme';
 import { Button } from '@/components/ui/button';
 import { useAuthStore } from '@/features/auth/auth.store';
+import { useIsMobile } from '@/hooks/useIsMobile';
 import { useToggleAppSidebar } from '@/hooks/useToggleAppSidebar';
+import { useSidebarMobileOpen } from '@/store/sidebar.selector';
 import { ROUTES } from '@/routes/route-paths';
 import { CreateButton } from './CreateButton';
 import { NavbarSearchBar } from './NavbarSearchBar';
@@ -125,6 +127,8 @@ export function Navbar() {
 		: -1;
 
 	const handleSidebarToggle = useToggleAppSidebar();
+	const isMobile = useIsMobile();
+	const mobileSidebarOpen = useSidebarMobileOpen();
 	const { isAuthenticated } = useAuthStore();
 	const isFetching = useIsFetching();
 
@@ -224,7 +228,7 @@ export function Navbar() {
 	};
 
 	return (
-		<header className="sticky top-0 z-60 flex h-16 w-full items-center justify-between bg-(--navbar) px-4 py-2 transition-colors">
+		<header className="sticky top-0 z-60 flex min-h-[calc(4rem+env(safe-area-inset-top))] w-full items-center justify-between bg-(--navbar) pt-[calc(0.5rem+env(safe-area-inset-top))] pb-2 pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] transition-colors motion-reduce:transition-none sm:pl-[max(1rem,env(safe-area-inset-left))] sm:pr-[max(1rem,env(safe-area-inset-right))]">
 			{mobileSearchOpen ? (
 				<div ref={mobileSearchRef} className="flex w-full items-center gap-2 md:hidden">
 					<Button
@@ -233,7 +237,7 @@ export function Navbar() {
 						size="icon"
 						aria-label="Close search"
 						onClick={closeMobileSearch}
-						className="h-10 w-10 shrink-0 rounded-[3px] text-foreground hover:bg-(--sidebar-hover)"
+						className="h-11 w-11 shrink-0 rounded-[3px] text-foreground hover:bg-(--sidebar-hover)"
 					>
 						<ArrowLeftIcon size={20} />
 					</Button>
@@ -269,15 +273,17 @@ export function Navbar() {
 					type="button"
 					data-icon-draw-trigger="true"
 					onClick={handleSidebarToggle}
-					className="flex h-10 w-10 items-center justify-center rounded-[3px] text-foreground transition-all duration-200 hover:bg-(--sidebar-hover) focus:outline-none"
-					aria-label="Toggle Sidebar"
+					aria-expanded={isMobile ? mobileSidebarOpen : undefined}
+					aria-controls={isMobile ? 'mobile-navigation-drawer' : undefined}
+					className="flex h-11 w-11 items-center justify-center rounded-[3px] text-foreground transition-colors duration-200 hover:bg-(--sidebar-hover) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none lg:h-10 lg:w-10"
+					aria-label={isMobile ? 'Open navigation menu' : 'Toggle Sidebar'}
 				>
 					<MenuIcon size={20} data-icon-draw="true" />
 				</button>
 
-				<Link to="/" className="group flex items-center">
+				<Link to="/" className="group flex min-h-11 items-center lg:min-h-0">
 					{/* Logo Section */}
-					<div className="relative z-10 flex items-center gap-2 pl-1">
+					<div className="relative z-10 flex items-center gap-1.5 pl-1 sm:gap-2">
 						<LogoLoader
 							size="sm"
 							inline
@@ -285,9 +291,9 @@ export function Navbar() {
 							ariaLabel={
 								isFetching > 0 ? 'Loading content' : 'NovaPlay'
 							}
-							className="transition-transform duration-300 group-hover:-translate-y-0.5"
+							className="transition-transform duration-300 group-hover:-translate-y-0.5 motion-reduce:transition-none"
 						/>
-						<span className="text-2xl font-bold tracking-tight text-foreground">
+						<span className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
 							NovaPlay
 						</span>
 					</div>
@@ -319,8 +325,8 @@ export function Navbar() {
 			<div
 				className={
 					mobileSearchOpen
-						? 'hidden items-center justify-end gap-2 sm:gap-3 md:flex md:w-1/4'
-						: 'flex items-center justify-end gap-2 sm:gap-3 md:w-1/4'
+						? 'hidden items-center justify-end gap-1 sm:gap-2 md:flex md:w-1/4'
+						: 'flex items-center justify-end gap-1 sm:gap-2 md:w-1/4'
 				}
 			>
 				{/* Mobile Search Trigger */}
@@ -335,14 +341,14 @@ export function Navbar() {
 				/>
 
 				{isAuthenticated && (
-					<div className="hidden items-center gap-2 sm:flex">
+					<div className="hidden items-center gap-2 lg:flex">
 						<CreateButton />
 					</div>
 				)}
 
 				<ThemeToggle />
 
-				<div className="ml-1 border-l border-border pl-3">
+				<div className="ml-0.5 border-l border-border pl-1.5 sm:ml-1 sm:pl-3">
 					<UserMenu />
 				</div>
 			</div>

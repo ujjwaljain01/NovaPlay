@@ -26,14 +26,10 @@ export function AccountStep() {
                     className="h-11 bg-background transition-all duration-200 focus-visible:ring-2 focus-visible:ring-ring focus-visible:border-ring"
                     {...register('fullName')}
                 />
-                {errors.fullName && (
-                    <FormMessage
-                        id="register-fullName-error"
-                        className="text-[var(--destructive)] animate-in slide-in-from-top-1 fade-in"
-                    >
-                        {errors.fullName.message}
-                    </FormMessage>
-                )}
+                <FormMessage
+                    id="register-fullName-error"
+                    message={errors.fullName?.message}
+                />
             </div>
 
             <div className="space-y-1.5 group/input">
@@ -50,14 +46,10 @@ export function AccountStep() {
                     className="h-11 bg-background transition-all duration-200 focus-visible:ring-2 focus-visible:ring-ring focus-visible:border-ring"
                     {...register('email')}
                 />
-                {errors.email && (
-                    <FormMessage
-                        id="register-email-error"
-                        className="text-[var(--destructive)] animate-in slide-in-from-top-1 fade-in"
-                    >
-                        {errors.email.message}
-                    </FormMessage>
-                )}
+                <FormMessage
+                    id="register-email-error"
+                    message={errors.email?.message}
+                />
             </div>
 
             <div className="space-y-1.5 group/input">
@@ -73,14 +65,10 @@ export function AccountStep() {
                     className="h-11 bg-background transition-all duration-200 focus-visible:ring-2 focus-visible:ring-ring focus-visible:border-ring"
                     {...register('username')}
                 />
-                {errors.username && (
-                    <FormMessage
-                        id="register-username-error"
-                        className="text-[var(--destructive)] animate-in slide-in-from-top-1 fade-in"
-                    >
-                        {errors.username.message}
-                    </FormMessage>
-                )}
+                <FormMessage
+                    id="register-username-error"
+                    message={errors.username?.message}
+                />
             </div>
         </div>
     );

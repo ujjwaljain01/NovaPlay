@@ -20,7 +20,7 @@ export default function TweetsPage() {
 
 				{isError ? (
 					<QueryErrorState
-						icon={<ChatTextIcon size={40} />}
+						icon={<ChatTextIcon size={24} aria-hidden="true" />}
 						title="Unable to load tweets"
 						description="Please try again in a moment."
 						isRetrying={isFetching}

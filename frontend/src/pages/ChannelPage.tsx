@@ -89,7 +89,7 @@ export default function ChannelPage() {
 				>
 					{profileError ? (
 						<QueryErrorState
-							icon={<UserCircleIcon size={40} />}
+							icon={<UserCircleIcon size={24} aria-hidden="true" />}
 							title="Unable to load channel"
 							description="Something went wrong while loading this channel. Please try again."
 							isRetrying={profileFetching}
@@ -174,9 +174,10 @@ function ChannelVideosPanel({ username }: { username: string }) {
 		>
 			{isError ? (
 				<QueryErrorState
-					icon={<VideoCameraIcon size={40} />}
+					icon={<VideoCameraIcon size={24} aria-hidden="true" />}
 					title="Unable to load videos"
 					description="Please try again in a moment."
+					compact
 					isRetrying={isFetching}
 					onRetry={() => void refetch()}
 				/>
@@ -210,9 +211,10 @@ function ChannelTweetsPanel({ userId }: { userId: string }) {
 		>
 			{isError ? (
 				<QueryErrorState
-					icon={<ChatTextIcon size={40} />}
+					icon={<ChatTextIcon size={24} aria-hidden="true" />}
 					title="Unable to load tweets"
 					description="Couldn't load channel tweets right now. Please try again."
+					compact
 					isRetrying={isFetching}
 					onRetry={() => void refetch()}
 				/>
@@ -328,6 +330,7 @@ function ChannelPlaylistsPanel({
 		<QueryErrorState
 			title="Couldn't load playlists"
 			description="Playlists couldn't be loaded right now. Check your connection and try again."
+			compact
 			isRetrying={isFetching}
 			onRetry={() => void refetch()}
 		/>

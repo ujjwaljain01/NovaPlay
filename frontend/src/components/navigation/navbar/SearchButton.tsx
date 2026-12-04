@@ -15,7 +15,7 @@ export function SearchButton({ onClick, expanded, buttonRef }: SearchButtonProps
 			ref={buttonRef}
 			variant="ghost"
 			size="icon"
-			className="h-10 w-10 rounded-[3px] text-foreground hover:bg-(--sidebar-hover) md:hidden"
+			className="h-11 w-11 rounded-[3px] text-foreground hover:bg-(--sidebar-hover) md:hidden"
 			aria-label="Open search"
 			aria-expanded={expanded}
 			onClick={onClick}

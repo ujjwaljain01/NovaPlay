@@ -129,7 +129,7 @@ export default function WatchLaterPage() {
 				>
 					{isError || !playlist ? (
 						<QueryErrorState
-							icon={<ClockIcon size={40} />}
+							icon={<ClockIcon size={24} aria-hidden="true" />}
 							title="Unable to load Watch Later"
 							description="Please check your connection and try again."
 							isRetrying={isFetching}

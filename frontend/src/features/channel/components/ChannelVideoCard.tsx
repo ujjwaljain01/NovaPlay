@@ -21,7 +21,7 @@ export function ChannelVideoCard({ video }: ChannelVideoCardProps) {
 				}}
 			/>
 
-			<div className="mt-1 flex items-center gap-1 px-1 text-xs text-[var(--muted-foreground)]">
+			<div className="mt-1 flex items-center gap-1.5 px-2.5 text-xs text-[var(--muted-foreground)]">
 				<HeartIcon size={14} />
 				<span>
 					{video.likeCount} {video.likeCount === 1 ? 'like' : 'likes'}

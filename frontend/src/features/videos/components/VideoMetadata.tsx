@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { PrefetchLink } from '@/components/common/PrefetchLink';
 import { CheckCircleIcon } from '@/components/icons';
 import { formatViews } from '@/lib/format-views';
 import { formatUploadTime } from '@/lib/format-upload-time';
@@ -37,7 +37,7 @@ export function VideoMetadata({
 
 	return (
 		<div className={cn('flex min-w-0 flex-1 items-start gap-2.5', className)}>
-			<Link
+			<PrefetchLink
 				to={`/channel/${username}`}
 				className="shrink-0 pt-0.5"
 				onClick={(e) => e.stopPropagation()}
@@ -48,25 +48,25 @@ export function VideoMetadata({
 						{initials}
 					</AvatarFallback>
 				</Avatar>
-			</Link>
+			</PrefetchLink>
 
 			<div className="min-w-0 flex-1">
-				<Link
+				<PrefetchLink
 					to={`/watch/${id}`}
 					className="card-title text-foreground transition-colors hover:text-foreground/85"
 					title={title}
 				>
 					{title}
-				</Link>
+				</PrefetchLink>
 
 				<div className="metadata-text mt-1.5 flex items-center gap-1.5 text-[12px]">
-					<Link
+					<PrefetchLink
 						to={`/channel/${username}`}
 						className="truncate transition-colors hover:text-foreground"
 						onClick={(e) => e.stopPropagation()}
 					>
 						{fullName}
-					</Link>
+					</PrefetchLink>
 
 					{ownerObj?.isVerified && (
 						<CheckCircleIcon weight="fill" size={14} className="shrink-0 text-foreground" />

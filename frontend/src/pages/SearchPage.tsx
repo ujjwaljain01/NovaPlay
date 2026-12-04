@@ -96,7 +96,7 @@ export default function SearchPage() {
 					>
 						{isError ? (
 							<QueryErrorState
-								icon={<MagnifyingGlassIcon size={40} />}
+								icon={<MagnifyingGlassIcon size={24} aria-hidden="true" />}
 								title="Search failed"
 								description="Could not fetch results. Please try again."
 								isRetrying={isFetching}

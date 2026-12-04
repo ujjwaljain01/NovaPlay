@@ -1,6 +1,6 @@
 import type { KeyboardEvent, PointerEvent, Ref } from 'react';
-import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'motion/react';
+import { PrefetchLink } from '@/components/common/PrefetchLink';
 import { DotsSixVerticalIcon, TrashIcon } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { formatDuration } from '@/lib/format-duration';
@@ -73,7 +73,7 @@ export function PlaylistVideoRow({
 				</button>
 			) : null}
 
-			<Link
+			<PrefetchLink
 				to={`/watch/${_id}`}
 				draggable={false}
 				className="video-thumbnail relative aspect-video w-28 shrink-0 overflow-hidden rounded-[4px] bg-[var(--muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:ring-offset-1 focus-visible:ring-offset-[var(--card)] sm:w-36"
@@ -88,16 +88,16 @@ export function PlaylistVideoRow({
 				<span className="video-duration absolute right-1 bottom-1 z-[2] rounded-[2px] bg-[var(--background)]/85 px-1.5 py-0.5 text-[10px] font-semibold text-[var(--foreground)]">
 					{formatDuration(duration)}
 				</span>
-			</Link>
+			</PrefetchLink>
 
 			<div className="min-w-0 flex-1">
-				<Link
+				<PrefetchLink
 					to={`/watch/${_id}`}
 					draggable={false}
 					className="card-title rounded-[2px] text-[var(--foreground)] transition-colors hover:text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:ring-offset-1 focus-visible:ring-offset-[var(--card)]"
 				>
 					{title}
-				</Link>
+				</PrefetchLink>
 				{ownerName ? (
 					<p className="mt-1 truncate text-xs text-[var(--muted-foreground)]">
 						{ownerName}

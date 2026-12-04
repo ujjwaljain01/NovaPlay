@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { PrefetchLink } from '@/components/common/PrefetchLink';
 import { PlaylistIcon } from '@/components/icons';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { TweetCard } from '@/features/tweets/components/TweetCard';
@@ -17,7 +18,7 @@ export function SearchResultCard({ result }: SearchResultCardProps) {
 	if (result.contentType === 'video') {
 		return (
 			<article className="search-result-card surface-hover group flex flex-col gap-4 bg-card p-3 sm:flex-row">
-				<Link
+				<PrefetchLink
 					to={`/watch/${result._id}`}
 					className="video-thumbnail relative aspect-video w-full shrink-0 overflow-hidden rounded-sm bg-muted sm:w-72 md:w-80"
 				>
@@ -30,15 +31,15 @@ export function SearchResultCard({ result }: SearchResultCardProps) {
 					<span className="video-duration absolute right-2 bottom-2 z-2 rounded-xs bg-black/85 px-1.5 py-0.5 text-[11px] font-semibold text-white">
 						{formatDuration(result.duration)}
 					</span>
-				</Link>
+				</PrefetchLink>
 
 				<div className="flex min-w-0 flex-1 flex-col justify-start space-y-2 py-0.5">
-					<Link
+					<PrefetchLink
 						to={`/watch/${result._id}`}
 						className="card-title text-foreground"
 					>
 						{result.title}
-					</Link>
+					</PrefetchLink>
 
 					<p className="metadata-text tabular-numerics">
 						{formatViews(result.views)} views •{' '}
@@ -47,7 +48,7 @@ export function SearchResultCard({ result }: SearchResultCardProps) {
 						</span>
 					</p>
 
-					<Link
+					<PrefetchLink
 						to={`/channel/${result.owner.username}`}
 						className="metadata-text inline-flex w-fit items-center gap-2 py-0.5 font-medium transition-colors hover:text-foreground"
 					>
@@ -61,7 +62,7 @@ export function SearchResultCard({ result }: SearchResultCardProps) {
 							</AvatarFallback>
 						</Avatar>
 						<span className="truncate">{result.owner.fullName}</span>
-					</Link>
+					</PrefetchLink>
 
 					<p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground sm:text-sm">
 						{result.description}
@@ -73,7 +74,7 @@ export function SearchResultCard({ result }: SearchResultCardProps) {
 
 	if (result.contentType === 'channel') {
 		return (
-			<Link
+			<PrefetchLink
 				to={`/channel/${result.username}`}
 				className="search-result-card surface-hover flex items-center gap-4 bg-card p-4"
 			>
@@ -97,7 +98,7 @@ export function SearchResultCard({ result }: SearchResultCardProps) {
 				<span className="rounded-[3px] bg-muted px-3 py-1 text-xs font-medium text-muted-foreground">
 					Channel
 				</span>
-			</Link>
+			</PrefetchLink>
 		);
 	}
 

@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useAuthStore } from '@/features/auth/auth.store';
 import { useAddComment } from '../hooks/useAddComment';
 import { FormMessage } from '@/components/form/FormMessage';
@@ -45,6 +46,7 @@ export function CommentInput({
 	compact = false,
 }: CommentInputProps) {
 	const { user, isAuthenticated } = useAuthStore();
+	const shouldReduceMotion = useReducedMotion();
 	const addCommentMutation = useAddComment(targetId);
 	const textareaRef = useRef<HTMLTextAreaElement>(null);
 	const textareaId = useId();
@@ -72,12 +74,16 @@ export function CommentInput({
 
 	if (!isAuthenticated || !user) {
 		return (
-			<div className="flex items-center justify-between rounded-[3px] border border-[var(--border)]/60 bg-[var(--muted)]/30 p-3.5">
+			<div className="flex items-center justify-between gap-3 rounded-[3px] border border-[var(--border)]/60 bg-[var(--muted)]/30 p-3.5">
 				<p className="text-sm text-[var(--muted-foreground)]">
 					Sign in to add a comment
 				</p>
 				<Link to="/login">
-					<Button size="sm" variant="outline" className="rounded-[3px]">
+					<Button
+						size="sm"
+						variant="outline"
+						className="min-h-11 rounded-[3px] px-4 sm:min-h-8"
+					>
 						Sign In
 					</Button>
 				</Link>
@@ -171,45 +177,58 @@ export function CommentInput({
 					aria-invalid={Boolean(activeError)}
 					aria-describedby={activeError ? errorId : undefined}
 					className={cn(
-						'w-full resize-none rounded-[3px] border-[var(--border)] bg-[var(--muted)]/40 text-sm text-[var(--foreground)] transition-all focus-visible:border-border focus-visible:bg-[var(--background)]',
+						'w-full resize-none rounded-[3px] border-[var(--border)] bg-[var(--muted)]/40 text-base text-[var(--foreground)] transition-colors duration-150 focus-visible:border-ring focus-visible:bg-[var(--background)] focus-visible:ring-2 focus-visible:ring-ring/50 sm:text-sm',
 						compact ? 'p-2.5' : 'p-3',
 					)}
 				/>
 
-				{activeError ? (
-					<FormMessage id={errorId} className="text-xs text-[var(--destructive)]">
-						{activeError}
-					</FormMessage>
-				) : null}
+				<FormMessage id={errorId} message={activeError ?? undefined} className="text-xs" />
 
-				{isFocused && (
-					<div className="flex items-center justify-end gap-2 pt-1">
-						<Button
-							type="button"
-							variant="ghost"
-							size="sm"
-							disabled={isPending}
-							onClick={handleCancel}
-							className="rounded-[3px] text-xs"
+				<AnimatePresence initial={false}>
+					{isFocused ? (
+						<motion.div
+							key="comment-actions"
+							initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, height: 0 }}
+							animate={shouldReduceMotion ? { opacity: 1 } : { opacity: 1, height: 'auto' }}
+							exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, height: 0 }}
+							transition={{
+								duration: shouldReduceMotion ? 0 : 0.16,
+								ease: [0.22, 1, 0.36, 1],
+							}}
+							className="flex flex-wrap items-center justify-between gap-2 overflow-hidden pt-1"
 						>
-							Cancel
-						</Button>
-						<Button
-							type="submit"
-							size="sm"
-							disabled={!content.trim() || isPending}
-							aria-busy={isPending}
-							className="gap-1.5 rounded-[3px] px-4 text-xs font-semibold"
-						>
-							{isPending ? (
-								<LogoLoader size="xs" inline />
-							) : (
-								<PaperPlaneRightIcon size={14} weight="regular" />
-							)}
-							<span>{submitLabel}</span>
-						</Button>
-					</div>
-				)}
+							<span className="tabular-numerics text-[11px] text-[var(--muted-foreground)]">
+								{content.length}/320
+							</span>
+							<div className="flex items-center gap-2 ml-auto">
+								<Button
+									type="button"
+									variant="ghost"
+									size="sm"
+									disabled={isPending}
+									onClick={handleCancel}
+									className="min-h-11 rounded-[3px] px-4 text-xs sm:min-h-8 sm:px-3"
+								>
+									Cancel
+								</Button>
+								<Button
+									type="submit"
+									size="sm"
+									disabled={!content.trim() || isPending}
+									aria-busy={isPending}
+									className="min-h-11 gap-1.5 rounded-[3px] px-4 text-xs font-semibold transition-transform duration-150 active:scale-[0.98] sm:min-h-8"
+								>
+									{isPending ? (
+										<LogoLoader size="xs" inline />
+									) : (
+										<PaperPlaneRightIcon size={14} weight="regular" />
+									)}
+									<span>{submitLabel}</span>
+								</Button>
+							</div>
+						</motion.div>
+					) : null}
+				</AnimatePresence>
 			</div>
 		</form>
 	);

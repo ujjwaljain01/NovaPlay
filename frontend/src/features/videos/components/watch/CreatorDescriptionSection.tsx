@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { PrefetchLink } from '@/components/common/PrefetchLink';
 import {
 	CaretDownIcon,
 	CaretUpIcon,
@@ -55,7 +55,7 @@ export function CreatorDescriptionSection({
 	return (
 		<div className="surface-hover rounded-[4px] border border-[var(--border)] bg-[var(--muted)]/40 p-4">
 			<div className="flex items-center justify-between gap-3">
-				<Link
+				<PrefetchLink
 					to={`/channel/${username}`}
 					className="group flex min-w-0 items-center gap-3"
 				>
@@ -75,7 +75,7 @@ export function CreatorDescriptionSection({
 							{subscribersCount === 1 ? 'subscriber' : 'subscribers'}
 						</p>
 					</div>
-				</Link>
+				</PrefetchLink>
 
 				{!isOwnChannel ? (
 					<Button

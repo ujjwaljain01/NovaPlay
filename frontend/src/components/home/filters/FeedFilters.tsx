@@ -18,7 +18,7 @@ export function FeedFilters({ selected, onSelect }: FeedFiltersProps) {
 	}, [selected]);
 
 	return (
-		<div className="sticky top-16 z-20 -mx-6 bg-[var(--background)] pt-2 pb-3 xl:-mx-8">
+		<div className="sticky top-[calc(4rem+env(safe-area-inset-top))] z-20 -mx-6 bg-[var(--background)] pt-2 pb-3 xl:-mx-8">
 			<div className="relative">
 				{canScrollLeft && <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-0 z-10 w-12 bg-gradient-to-r from-[var(--background)] via-[var(--background)]/90 to-transparent" />}
 				{canScrollRight && <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 z-10 w-12 bg-gradient-to-l from-[var(--background)] via-[var(--background)]/90 to-transparent" />}
@@ -30,8 +30,8 @@ export function FeedFilters({ selected, onSelect }: FeedFiltersProps) {
 						}} />)}
 					</div>
 				</div>
-				{canScrollLeft && <button type="button" aria-label="Scroll filters left" onClick={() => scrollByPills(-1)} className="absolute left-1 top-1/2 z-20 flex size-8 -translate-y-1/2 items-center justify-center rounded-[3px] border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] shadow-none transition-colors hover:bg-[var(--muted)]"><CaretLeftIcon size={18} /></button>}
-				{canScrollRight && <button type="button" aria-label="Scroll filters right" onClick={() => scrollByPills(1)} className="absolute right-1 top-1/2 z-20 flex size-8 -translate-y-1/2 items-center justify-center rounded-[3px] border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] shadow-none transition-colors hover:bg-[var(--muted)]"><CaretRightIcon size={18} /></button>}
+				{canScrollLeft && <button type="button" aria-label="Scroll filters left" onClick={() => scrollByPills(-1)} className="absolute left-1 top-1/2 z-20 flex size-11 -translate-y-1/2 items-center justify-center rounded-[3px] border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] shadow-none transition-colors hover:bg-[var(--muted)] sm:size-8"><CaretLeftIcon size={18} /></button>}
+				{canScrollRight && <button type="button" aria-label="Scroll filters right" onClick={() => scrollByPills(1)} className="absolute right-1 top-1/2 z-20 flex size-11 -translate-y-1/2 items-center justify-center rounded-[3px] border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] shadow-none transition-colors hover:bg-[var(--muted)] sm:size-8"><CaretRightIcon size={18} /></button>}
 			</div>
 		</div>
 	);

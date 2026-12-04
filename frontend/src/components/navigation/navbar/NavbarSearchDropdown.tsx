@@ -93,7 +93,7 @@ export function NavbarSearchDropdown({
 					<div className="flex flex-col items-center gap-2 px-4 py-6 text-center" role="alert">
 						<p className="text-sm text-foreground">Search suggestions failed</p>
 						<p className="text-xs text-muted-foreground">{getErrorMessage(error)}</p>
-						<Button type="button" size="sm" variant="outline" onClick={onRetry}>
+						<Button type="button" size="sm" variant="outline" onClick={onRetry} className="min-h-11 px-4 md:min-h-0">
 							Retry
 						</Button>
 					</div>
@@ -130,7 +130,7 @@ export function NavbarSearchDropdown({
 													onClick={() => onSelect(item)}
 													variant="ghost"
 													className={cn(
-														'flex h-auto w-full items-center justify-between gap-3 rounded-[3px] px-3 py-2 text-left transition-colors',
+														'flex h-auto min-h-11 w-full items-center justify-between gap-3 rounded-[3px] px-3 py-2.5 text-left transition-colors md:min-h-0 md:py-2',
 														activeIndex === suggestionIndex
 															? 'bg-accent text-accent-foreground'
 															: 'text-foreground hover:bg-muted',
@@ -156,7 +156,7 @@ export function NavbarSearchDropdown({
 					<Button
 						type="button"
 						variant="ghost"
-						className="flex h-9 w-full justify-between rounded-[3px] px-3 text-left text-sm"
+						className="flex min-h-11 w-full justify-between rounded-[3px] px-3 text-left text-sm md:h-9 md:min-h-0"
 						onClick={onShowAllResults}
 					>
 						<span className="truncate">See all results for “{trimmedQuery}”</span>

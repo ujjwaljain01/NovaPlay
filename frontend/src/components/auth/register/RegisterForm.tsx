@@ -4,7 +4,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { FormProvider, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import {
 	CaretRightIcon,
 	CaretLeftIcon,
@@ -70,6 +70,7 @@ export function RegisterForm() {
 	const navigate = useNavigate();
 	const registerMutation = useRegister();
 	const stepper = useRegisterStepper();
+	const shouldReduceMotion = useReducedMotion();
 
 	const methods = useForm<RegisterFormValues>({
 		resolver: zodResolver(registerSchema),
@@ -149,10 +150,10 @@ export function RegisterForm() {
 						<AnimatePresence mode="wait">
 							<motion.div
 								key={stepper.currentStep}
-								variants={textVariants}
-								initial="initial"
+								variants={shouldReduceMotion ? undefined : textVariants}
+								initial={shouldReduceMotion ? false : 'initial'}
 								animate="animate"
-								exit="exit"
+								exit={shouldReduceMotion ? undefined : 'exit'}
 								className="space-y-4"
 							>
 								<h2 className="text-3xl font-extrabold tracking-tight">
@@ -185,10 +186,10 @@ export function RegisterForm() {
 									<motion.div
 										key={stepper.currentStep}
 										custom={stepper.direction}
-										variants={stepVariants}
-										initial="initial"
+										variants={shouldReduceMotion ? undefined : stepVariants}
+										initial={shouldReduceMotion ? false : 'initial'}
 										animate="animate"
-										exit="exit"
+										exit={shouldReduceMotion ? undefined : 'exit'}
 										className="w-full"
 									>
 										{stepper.currentStep ===
@@ -204,7 +205,7 @@ export function RegisterForm() {
 							</div>
 
 							{/* Navigation Buttons */}
-							<div className="flex items-center justify-between mt-8 pt-6 border-t border-border">
+							<div className="mt-8 flex items-center justify-between gap-3 border-t border-border pt-6">
 								<Button
 									type="button"
 									variant="ghost"
@@ -213,7 +214,7 @@ export function RegisterForm() {
 										stepper.isFirstStep ||
 										registerMutation.isPending
 									}
-									className="gap-2"
+									className="min-h-11 gap-2 px-4 sm:min-h-10"
 								>
 									<CaretLeftIcon weight="regular" /> Back
 								</Button>
@@ -222,7 +223,8 @@ export function RegisterForm() {
 									<Button
 										type="submit"
 										disabled={registerMutation.isPending}
-										className="shadow-none  min-w-[120px]"
+										aria-busy={registerMutation.isPending}
+										className="min-h-11 min-w-[132px] shadow-none sm:min-h-10"
 									>
 										{registerMutation.isPending
 											? 'Creating...'
@@ -232,7 +234,7 @@ export function RegisterForm() {
 									<Button
 										type="button"
 										onClick={handleNext}
-										className="gap-2 shadow-none  min-w-[120px]"
+										className="min-h-11 min-w-[120px] gap-2 shadow-none sm:min-h-10"
 									>
 										Next <CaretRightIcon weight="regular" />
 									</Button>

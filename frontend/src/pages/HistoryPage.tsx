@@ -32,7 +32,7 @@ export default function HistoryPage() {
 				>
 					{isError ? (
 						<QueryErrorState
-							icon={<ClockCounterClockwiseIcon size={40} />}
+							icon={<ClockCounterClockwiseIcon size={24} aria-hidden="true" />}
 							title="Unable to load watch history"
 							description="Please check your connection and try again."
 							isRetrying={isFetching}

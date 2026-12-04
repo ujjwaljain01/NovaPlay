@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { PrefetchLink } from '@/components/common/PrefetchLink';
 import { formatDuration } from '@/lib/format-duration';
 import { cn } from '@/lib/utils';
 
@@ -23,7 +23,7 @@ export function VideoThumbnail({
 	className,
 }: VideoThumbnailProps) {
 	return (
-		<Link
+		<PrefetchLink
 			to={`/watch/${id}`}
 			className={cn(
 				'video-thumbnail relative block aspect-video w-full overflow-hidden rounded-[4px] border border-border/60 bg-muted transition-colors duration-200 group-hover:border-border',
@@ -47,6 +47,6 @@ export function VideoThumbnail({
 			>
 				{formatDuration(duration)}
 			</div>
-		</Link>
+		</PrefetchLink>
 	);
 }

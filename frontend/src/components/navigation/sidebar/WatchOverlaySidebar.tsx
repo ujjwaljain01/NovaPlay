@@ -49,7 +49,7 @@ export function WatchOverlaySidebar() {
 						exit={{ opacity: 0 }}
 						transition={reduceMotion ? { duration: 0 } : { duration: 0.16 }}
 						onClick={close}
-						className="fixed inset-x-0 top-16 bottom-0 z-[55] bg-black/50"
+						className="fixed inset-x-0 top-[calc(4rem+env(safe-area-inset-top))] bottom-0 z-[55] bg-black/50"
 					/>
 					<motion.aside
 						aria-label="Watch navigation"
@@ -62,7 +62,7 @@ export function WatchOverlaySidebar() {
 								: { duration: 0.2, ease: [0.22, 1, 0.36, 1] }
 						}
 						style={{ width: SIDEBAR_WIDTH }}
-						className="fixed top-16 bottom-0 left-0 z-[55] flex flex-col border-r border-[var(--sidebar-border)] bg-[var(--sidebar)] text-[var(--sidebar-foreground)] shadow-none"
+						className="fixed top-[calc(4rem+env(safe-area-inset-top))] bottom-0 left-0 z-[55] flex flex-col border-r border-[var(--sidebar-border)] bg-[var(--sidebar)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] text-[var(--sidebar-foreground)] shadow-none"
 					>
 						<div className="flex-1 overflow-y-auto overflow-x-hidden py-2 scrollbar">
 							{navigation.map((section) => (

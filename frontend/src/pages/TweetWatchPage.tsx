@@ -30,9 +30,7 @@ export default function TweetWatchPage() {
 	useEffect(() => {
 		if (location.hash === '#comments' && tweet) {
 			commentsSectionRef.current?.scrollIntoView({ behavior: 'smooth' });
-			return;
 		}
-		window.scrollTo({ top: 0, behavior: 'smooth' });
 	}, [tweetId, location.hash, tweet]);
 
 	const handleBack = () => {
@@ -74,7 +72,7 @@ export default function TweetWatchPage() {
 				>
 					{isError ? (
 						<QueryErrorState
-							icon={<ChatTeardropTextIcon size={40} />}
+							icon={<ChatTeardropTextIcon size={24} aria-hidden="true" />}
 							title="Unable to load tweet"
 							description="Something went wrong while fetching this tweet. Please try again."
 							isRetrying={isFetching}

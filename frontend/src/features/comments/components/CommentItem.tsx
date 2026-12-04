@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { PrefetchLink } from '@/components/common/PrefetchLink';
 import {
 	CaretDownIcon,
 	CaretUpIcon,
@@ -179,7 +179,7 @@ export function CommentItem({
 
 	return (
 		<div className={cn('group flex gap-3', isReply ? 'py-2' : 'py-3')}>
-			<Link to={`/channel/${owner?.username}`} className="shrink-0">
+			<PrefetchLink to={`/channel/${owner?.username}`} className="shrink-0">
 				<Avatar
 					className={cn(
 						'ring-1 ring-[var(--border)]',
@@ -191,16 +191,16 @@ export function CommentItem({
 						{initials}
 					</AvatarFallback>
 				</Avatar>
-			</Link>
+			</PrefetchLink>
 
 			<div className="min-w-0 flex-1">
 				<div className="flex items-center gap-2">
-					<Link
+					<PrefetchLink
 						to={`/channel/${owner?.username}`}
 						className="text-xs font-semibold text-[var(--foreground)] transition-colors hover:text-foreground"
 					>
 						@{owner?.username}
-					</Link>
+					</PrefetchLink>
 					<span className="timestamp-text tabular-numerics">
 						{formatUploadTime(comment.createdAt)}
 					</span>
@@ -244,12 +244,12 @@ export function CommentItem({
 					<p className="mt-1 whitespace-pre-line break-words text-sm leading-relaxed text-[var(--foreground)]/90">
 						{mentionUsername ? (
 							<>
-								<Link
+								<PrefetchLink
 									to={`/channel/${mentionUsername}`}
 									className="font-medium text-foreground hover:underline"
 								>
 									{mentionToken}
-								</Link>
+								</PrefetchLink>
 								{rest}
 							</>
 						) : (

@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { PrefetchLink } from '@/components/common/PrefetchLink';
 import { formatUploadTime } from '@/lib/format-upload-time';
 import { getAvatarSrc } from '@/lib/media-fallback';
 import type { TweetOwner } from '../types/tweet.types';
@@ -24,7 +24,7 @@ export function TweetHeader({ owner, createdAt }: Props) {
 
 	return (
 		<div className="mb-3.5 flex items-start justify-between gap-3">
-			<Link
+			<PrefetchLink
 				to={`/channel/${username}`}
 				onClick={(e) => e.stopPropagation()}
 				className="group flex min-w-0 items-start gap-3"
@@ -44,7 +44,7 @@ export function TweetHeader({ owner, createdAt }: Props) {
 						@{username}
 					</p>
 				</div>
-			</Link>
+			</PrefetchLink>
 
 			<div className="flex items-center gap-1.5 shrink-0 text-muted-foreground">
 				<span className="timestamp-text tabular-numerics">

@@ -32,7 +32,7 @@ export default function LikedPage() {
 				>
 					{isError ? (
 						<QueryErrorState
-							icon={<ThumbsUpIcon size={40} />}
+							icon={<ThumbsUpIcon size={24} aria-hidden="true" />}
 							title="Unable to load liked videos"
 							description="Please check your connection and try again."
 							isRetrying={isFetching}

@@ -25,14 +25,10 @@ export function SecurityStep() {
                     className="h-11 bg-background transition-all duration-200 focus-visible:ring-2 focus-visible:ring-ring focus-visible:border-ring"
                     {...register('password')}
                 />
-                {errors.password && (
-                    <FormMessage
-                        id="register-password-error"
-                        className="text-[var(--destructive)] animate-in slide-in-from-top-1 fade-in"
-                    >
-                        {errors.password.message}
-                    </FormMessage>
-                )}
+                <FormMessage
+                    id="register-password-error"
+                    message={errors.password?.message}
+                />
             </div>
 
             <div className="space-y-2 group/input">
@@ -48,14 +44,10 @@ export function SecurityStep() {
                     className="h-11 bg-background transition-all duration-200 focus-visible:ring-2 focus-visible:ring-ring focus-visible:border-ring"
                     {...register('confirmPassword')}
                 />
-                {errors.confirmPassword && (
-                    <FormMessage
-                        id="register-confirmPassword-error"
-                        className="text-[var(--destructive)] animate-in slide-in-from-top-1 fade-in"
-                    >
-                        {errors.confirmPassword.message}
-                    </FormMessage>
-                )}
+                <FormMessage
+                    id="register-confirmPassword-error"
+                    message={errors.confirmPassword?.message}
+                />
             </div>
         </div>
     );

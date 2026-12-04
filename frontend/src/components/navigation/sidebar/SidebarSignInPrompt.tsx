@@ -57,7 +57,7 @@ export function SidebarSignInPrompt({
 			<Button
 				onClick={() => navigate(ROUTES.LOGIN)}
 				size="sm"
-				className="mt-3 w-full rounded-[3px]"
+				className="mt-3 min-h-11 w-full rounded-[3px] lg:min-h-0"
 				variant="default"
 			>
 				Sign In

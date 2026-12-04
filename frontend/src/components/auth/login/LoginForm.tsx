@@ -154,14 +154,10 @@ export function LoginForm() {
 									className="h-11 bg-background transition-all duration-200 focus-visible:ring-2 focus-visible:ring-ring focus-visible:border-ring"
 									disabled={login.isPending}
 								/>
-								{errors.email && (
-									<FormMessage
-										id="login-email-error"
-										className="text-[var(--destructive)] animate-in slide-in-from-top-1 fade-in duration-200"
-									>
-										{errors.email.message}
-									</FormMessage>
-								)}
+								<FormMessage
+									id="login-email-error"
+									message={errors.email?.message}
+								/>
 							</div>
 							<div className="space-y-2 group/input">
 								<div className="flex items-center justify-between">
@@ -173,7 +169,7 @@ export function LoginForm() {
 									</Label>
 									<Link
 										to="/forgot-password"
-										className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors hover:underline underline-offset-4"
+										className="inline-flex min-h-11 items-center text-sm font-medium text-muted-foreground transition-colors hover:text-foreground hover:underline underline-offset-4 sm:min-h-0"
 									>
 										Forgot password?
 									</Link>
@@ -188,14 +184,10 @@ export function LoginForm() {
 									className="h-11 bg-background transition-all duration-200 focus-visible:ring-2 focus-visible:ring-ring focus-visible:border-ring"
 									disabled={login.isPending}
 								/>
-								{errors.password && (
-									<FormMessage
-										id="login-password-error"
-										className="text-[var(--destructive)] animate-in slide-in-from-top-1 fade-in duration-200"
-									>
-										{errors.password.message}
-									</FormMessage>
-								)}
+								<FormMessage
+									id="login-password-error"
+									message={errors.password?.message}
+								/>
 							</div>
 
 							<Button

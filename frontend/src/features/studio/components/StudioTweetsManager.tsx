@@ -85,9 +85,10 @@ export function StudioTweetsManager({ userId }: StudioTweetsManagerProps) {
 			>
 				{isError ? (
 				<QueryErrorState
-					icon={<FeatherIcon size={40} />}
+					icon={<FeatherIcon size={24} aria-hidden="true" />}
 					title="Unable to load your tweets"
 					description="Please check your connection and try again."
+					compact
 					isRetrying={isFetching}
 					onRetry={() => void refetch()}
 				/>

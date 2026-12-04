@@ -47,7 +47,7 @@ export function ProfileCompletionBanner({
 						type="button"
 						size="sm"
 						variant="outline"
-						className="h-7 rounded-[3px] border-[var(--warning)]/50 bg-[var(--card)] px-3 text-xs font-semibold text-[var(--foreground)] hover:bg-[var(--warning)]/20"
+						className="relative h-8 rounded-[3px] border-[var(--warning)]/50 bg-[var(--card)] px-3 text-xs font-semibold text-[var(--foreground)] before:absolute before:-inset-y-1.5 before:inset-x-0 before:content-[''] hover:bg-[var(--warning)]/20 sm:h-7 sm:before:hidden"
 					>
 						Upload now
 					</Button>
@@ -56,7 +56,7 @@ export function ProfileCompletionBanner({
 					type="button"
 					onClick={onDismiss}
 					aria-label="Dismiss profile completion banner"
-					className="inline-flex h-7 w-7 items-center justify-center rounded-[3px] text-[var(--muted-foreground)] transition-colors hover:bg-[var(--warning)]/20 hover:text-[var(--foreground)]"
+					className="relative inline-flex h-8 w-8 items-center justify-center rounded-[3px] text-[var(--muted-foreground)] transition-colors before:absolute before:-inset-2 before:content-[''] hover:bg-[var(--warning)]/20 hover:text-[var(--foreground)] sm:h-7 sm:w-7 sm:before:hidden"
 				>
 					<XIcon size={14} weight="regular" />
 				</button>

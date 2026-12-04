@@ -21,7 +21,7 @@ export const PasswordInput = React.forwardRef<
                 {...props}
                 ref={ref}
                 type={showPassword ? 'text' : 'password'}
-                className={cn('pr-10', className)}
+                className={cn('pr-11', className)}
             />
 
             <Button
@@ -33,8 +33,7 @@ export const PasswordInput = React.forwardRef<
                     e.preventDefault();
                     setShowPassword((prev) => !prev);
                 }}
-                // Changed from "top-1/2 -translate-y-1/2" to "top-0 bottom-0 my-auto"
-                className="absolute right-1 top-0 bottom-0 my-auto h-8 w-8 hover:bg-transparent"
+                className="absolute right-0.5 top-0 bottom-0 my-auto h-10 w-10 text-muted-foreground hover:bg-transparent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
             >
                 {showPassword ? (
 					<EyeSlashIcon className="h-4 w-4" />

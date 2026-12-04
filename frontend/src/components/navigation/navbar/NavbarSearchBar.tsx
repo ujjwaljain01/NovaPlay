@@ -63,7 +63,7 @@ export function NavbarSearchBar({
 					onClick={onOpen}
 					onKeyDown={onKeyDown}
 					onChange={(event) => onChange(event.target.value)}
-					className="h-10 flex-1 rounded-[3px] border-0 bg-transparent pl-4 pr-1 text-sm text-[var(--foreground)] placeholder:text-[var(--muted-foreground)] focus-visible:border-transparent focus-visible:ring-0 dark:bg-transparent"
+					className="h-11 flex-1 rounded-[3px] border-0 bg-transparent pl-4 pr-1 text-sm text-[var(--foreground)] placeholder:text-[var(--muted-foreground)] focus-visible:border-transparent focus-visible:ring-0 md:h-10 dark:bg-transparent"
 				/>
 
 				{value.length === 0 ? (
@@ -77,7 +77,7 @@ export function NavbarSearchBar({
 						type="button"
 						onClick={onClear}
 						aria-label="Clear search"
-						className="mr-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-[3px] text-[var(--muted-foreground)] transition-colors hover:bg-[var(--muted)] hover:text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
+						className="relative mr-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-[3px] text-[var(--muted-foreground)] transition-colors before:absolute before:-inset-1 before:content-[''] hover:bg-[var(--muted)] hover:text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] md:h-7 md:w-7 md:before:hidden"
 					>
 						<XIcon size={16} weight="regular" />
 					</button>
@@ -87,7 +87,7 @@ export function NavbarSearchBar({
 					type="submit"
 					variant="secondary"
 					aria-label="Submit search"
-					className="h-10 shrink-0 rounded-[3px] border-l border-[var(--border)] px-4 text-[var(--foreground)] hover:bg-[var(--accent)]"
+					className="h-11 min-w-11 shrink-0 rounded-[3px] border-l border-[var(--border)] px-4 text-[var(--foreground)] hover:bg-[var(--accent)] md:h-10 md:min-w-0"
 				>
 					<MagnifyingGlassIcon size={20} />
 				</Button>

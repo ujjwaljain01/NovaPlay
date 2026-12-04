@@ -91,7 +91,7 @@ export default function SubscriptionsPage() {
 						</div>
 					) : isError ? (
 						<QueryErrorState
-							icon={<UsersThreeIcon size={40} />}
+							icon={<UsersThreeIcon size={24} aria-hidden="true" />}
 							title="Unable to load subscriptions feed"
 							description="Something went wrong while loading your feed."
 							isRetrying={isFetching}

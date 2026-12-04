@@ -21,7 +21,7 @@ export default function VideosPage() {
 
 				{isError ? (
 					<QueryErrorState
-						icon={<VideoCameraIcon size={40} />}
+						icon={<VideoCameraIcon size={24} aria-hidden="true" />}
 						title="Unable to load videos"
 						description="Please try again in a moment."
 						isRetrying={isFetching}

@@ -1,6 +1,6 @@
 // src/components/auth/RegisterStepper.tsx
 
-import { motion } from 'motion/react';
+import { motion, useReducedMotion } from 'motion/react';
 import { RegisterStep } from './register-steps';
 import { cn } from '@/lib/utils';
 
@@ -15,6 +15,7 @@ const STEPS_ORDER = [
 ];
 
 export function RegisterStepper({ currentStep }: RegisterStepperProps) {
+	const shouldReduceMotion = useReducedMotion();
 	// Find the index of the current step to calculate progress
 	const currentIndex = STEPS_ORDER.findIndex(
 		(step) => step.id === currentStep,
@@ -32,7 +33,10 @@ export function RegisterStepper({ currentStep }: RegisterStepperProps) {
 				animate={{
 					width: `${(currentIndex / (STEPS_ORDER.length - 1)) * 100}%`,
 				}}
-				transition={{ duration: 0.4, ease: 'easeInOut' }}
+				transition={{
+					duration: shouldReduceMotion ? 0 : 0.35,
+					ease: [0.22, 1, 0.36, 1],
+				}}
 			/>
 
 			{/* Step Indicators */}
@@ -48,8 +52,9 @@ export function RegisterStepper({ currentStep }: RegisterStepperProps) {
 						<motion.div
 							initial={false}
 							animate={{
-								scale: isActive ? 1.2 : 1,
+								scale: isActive && !shouldReduceMotion ? 1.12 : 1,
 							}}
+							transition={{ duration: shouldReduceMotion ? 0 : 0.2 }}
 							style={{
 								backgroundColor: isCompleted
 									? 'var(--success)'
@@ -62,7 +67,7 @@ export function RegisterStepper({ currentStep }: RegisterStepperProps) {
 										? 'var(--foreground)'
 										: 'var(--border)',
 								color: isCompleted
-									? '#ffffff'
+									? 'var(--primary-foreground)'
 									: isActive
 										? 'var(--background)'
 										: 'var(--muted-foreground)',

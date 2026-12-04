@@ -66,10 +66,6 @@ export default function WatchPage() {
 		}
 	}, [navigate]);
 
-	useEffect(() => {
-		window.scrollTo({ top: 0, behavior: 'smooth' });
-	}, [videoId]);
-
 	const ownerObj =
 		typeof video?.owner === 'object' && video.owner !== null
 			? video.owner

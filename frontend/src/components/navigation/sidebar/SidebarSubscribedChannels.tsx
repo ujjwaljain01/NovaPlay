@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { PrefetchLink } from '@/components/common/PrefetchLink';
 import { CaretDownIcon, CaretUpIcon } from '@/components/icons';
 import { LoadingTransition } from '@/components/common/LoadingTransition';
 import { LogoLoader } from '@/components/common/LogoLoader';
@@ -66,10 +66,10 @@ export function SidebarSubscribedChannels({
 								.toUpperCase();
 
 							return (
-								<Link
+								<PrefetchLink
 									key={channel._id}
 									to={`/channel/${channel.username}`}
-									className="flex items-center gap-2.5 rounded-[3px] px-2.5 py-1.5 text-sm text-foreground transition-colors hover:bg-accent/60"
+									className="flex min-h-11 items-center gap-2.5 rounded-[3px] px-2.5 py-2 text-sm text-foreground transition-colors hover:bg-accent/60 lg:min-h-0 lg:py-1.5"
 								>
 									<Avatar className="h-6 w-6 shrink-0 ring-1 ring-border/50">
 										<AvatarImage
@@ -83,7 +83,7 @@ export function SidebarSubscribedChannels({
 									<span className="min-w-0 flex-1 truncate text-xs font-medium">
 										{channel.username}
 									</span>
-								</Link>
+								</PrefetchLink>
 							);
 						})}
 
@@ -93,7 +93,7 @@ export function SidebarSubscribedChannels({
 								data-icon-draw-trigger="true"
 								onClick={() => void showMore()}
 								disabled={isFetchingNextPage}
-								className="flex w-full items-center gap-2.5 rounded-[3px] px-2.5 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent/60 hover:text-foreground disabled:opacity-50"
+								className="flex min-h-11 w-full items-center gap-2.5 rounded-[3px] px-2.5 py-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent/60 hover:text-foreground disabled:opacity-50 lg:min-h-0 lg:py-1.5"
 							>
 								{isFetchingNextPage ? (
 									<LogoLoader size="xs" inline />
@@ -111,7 +111,7 @@ export function SidebarSubscribedChannels({
 								type="button"
 								data-icon-draw-trigger="true"
 								onClick={showLess}
-								className="flex w-full items-center gap-2.5 rounded-[3px] px-2.5 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent/60 hover:text-foreground"
+								className="flex min-h-11 w-full items-center gap-2.5 rounded-[3px] px-2.5 py-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent/60 hover:text-foreground lg:min-h-0 lg:py-1.5"
 							>
 								<CaretUpIcon size={14} className="shrink-0" data-icon-draw="true" />
 								<span>Show less</span>

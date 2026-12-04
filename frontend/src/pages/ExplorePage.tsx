@@ -304,7 +304,7 @@ export default function ExplorePage() {
 				>
 					{isError ? (
 						<QueryErrorState
-							icon={<CategoryIcon size={40} />}
+							icon={<CategoryIcon size={24} aria-hidden="true" />}
 							title={`Unable to load ${meta.title} feed`}
 							description="Something went wrong while fetching explore content."
 							isRetrying={isFetching}
