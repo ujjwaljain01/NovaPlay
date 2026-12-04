@@ -66,7 +66,10 @@ export function PlaylistVisibilitySelector({
 								onChange={() => onChange(option.value)}
 								className="sr-only"
 							/>
-							<span className="mt-0.5 shrink-0 text-[var(--foreground)]">
+							<span
+								data-radio-indicator
+								className="mt-0.5 shrink-0 text-[var(--foreground)]"
+							>
 								{option.value === 'public' ? (
 									<GlobeIcon size={16} aria-hidden="true" />
 								) : (

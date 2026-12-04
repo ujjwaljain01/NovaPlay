@@ -128,6 +128,7 @@ export function SaveToPlaylistModal({
 													className="sr-only"
 												/>
 												<span
+													data-checkbox-indicator
 													aria-hidden="true"
 													className={cn(
 														'flex h-5 w-5 shrink-0 items-center justify-center rounded-[3px] border transition-colors',
@@ -136,9 +137,11 @@ export function SaveToPlaylistModal({
 															: 'border-input bg-[var(--card)]',
 													)}
 												>
-													{isSaved && (
-														<CheckIcon size={14} weight="fill" />
-													)}
+													<CheckIcon
+														data-checkbox-check
+														size={14}
+														weight="fill"
+													/>
 												</span>
 												<div className="min-w-0">
 													<p className="truncate text-sm font-medium text-foreground">

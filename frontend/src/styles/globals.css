@@ -130,6 +130,304 @@ button {
 	cursor: pointer;
 }
 
+:root {
+	--interaction-duration: 140ms;
+	--interaction-easing: cubic-bezier(0.2, 0, 0, 1);
+}
+
+:where(
+		button,
+		input[type='button'],
+		input[type='submit'],
+		input[type='reset'],
+		input[type='checkbox'],
+		input[type='radio'],
+		select,
+		[role='button'],
+		[role='tab'],
+		[role='switch'],
+		[role='radio'],
+		[role='checkbox'],
+		[role='menuitem'],
+		[role='menuitemcheckbox'],
+		[role='menuitemradio'],
+		[role='option'],
+		summary,
+		label:has(input[type='checkbox']:not(:disabled)),
+		label:has(input[type='radio']:not(:disabled))
+	) {
+	transition-property:
+		background-color, border-color, color, fill, stroke, opacity, transform,
+		translate, rotate, scale;
+	transition-duration: var(--interaction-duration);
+	transition-timing-function: var(--interaction-easing);
+}
+
+:where(
+		button,
+		input[type='button'],
+		input[type='submit'],
+		input[type='reset'],
+		select,
+		[role='button'],
+		[role='tab'],
+		[role='switch'],
+		[role='radio'],
+		[role='checkbox'],
+		[role='menuitem'],
+		[role='menuitemcheckbox'],
+		[role='menuitemradio'],
+		[role='option'],
+		summary
+	):not(:disabled):not([aria-disabled='true']):active {
+	scale: 0.96;
+	background-color: color-mix(in srgb, currentColor 8%, transparent);
+}
+
+:where(input[type='checkbox'], input[type='radio']):not(:disabled):active {
+	scale: 0.92;
+}
+
+:where(
+		label:has(input[type='checkbox']:not(:disabled)),
+		label:has(input[type='radio']:not(:disabled))
+	):active {
+	scale: 0.99;
+	background-color: color-mix(in srgb, currentColor 6%, transparent);
+}
+
+a[href] {
+	transition-property: color, background-color, opacity;
+	transition-duration: var(--interaction-duration);
+	transition-timing-function: var(--interaction-easing);
+}
+
+a[href]:active {
+	opacity: 0.82;
+}
+
+:where(.video-card, .playlist-card, .search-result-card, article[role='link'][tabindex]) {
+	transition-property: background-color, border-color, color, opacity, scale;
+	transition-duration: var(--interaction-duration);
+	transition-timing-function: var(--interaction-easing);
+}
+
+:where(
+		.video-card:has(a[href]:active),
+		.playlist-card:has(a[href]:active),
+		.search-result-card:has(a[href]:active),
+		a.search-result-card:active,
+		article[role='link'][tabindex]:active
+	) {
+	scale: 0.99;
+	background-color: var(--video-card-hover);
+}
+
+:where(button[aria-label], [role='button'][aria-label]) svg {
+	transition: scale var(--interaction-duration) var(--interaction-easing);
+}
+
+:where(button[aria-label], [role='button'][aria-label]):active svg {
+	scale: 0.9;
+}
+
+[role='switch'] > :first-child {
+	transition: scale var(--interaction-duration) var(--interaction-easing);
+}
+
+[role='switch']:active > :first-child {
+	scale: 1.08 1;
+}
+
+[data-slot='mobile-bottom-nav'] a:active svg {
+	scale: 0.88;
+	transition: scale var(--interaction-duration) var(--interaction-easing);
+}
+
+[data-checkbox-check] {
+	opacity: 0;
+	scale: 0.65;
+	transition:
+		opacity var(--interaction-duration) var(--interaction-easing),
+		scale var(--interaction-duration) var(--interaction-easing);
+}
+
+input[type='checkbox']:checked + [data-checkbox-indicator] [data-checkbox-check] {
+	opacity: 1;
+	scale: 1;
+}
+
+[data-radio-indicator] {
+	scale: 0.92;
+	transition: scale var(--interaction-duration) var(--interaction-easing);
+}
+
+label:has(input[type='radio']:checked) [data-radio-indicator] {
+	scale: 1;
+}
+
+[data-copy-feedback] {
+	animation: copy-feedback-pop var(--interaction-duration) var(--interaction-easing)
+		both;
+}
+
+@keyframes copy-feedback-pop {
+	0% {
+		opacity: 0;
+		transform: scale(0.7);
+	}
+
+	72% {
+		opacity: 1;
+		transform: scale(1.08);
+	}
+
+	100% {
+		opacity: 1;
+		transform: scale(1);
+	}
+}
+
+.nav-menu-toggle > span {
+	position: absolute;
+	left: 50%;
+	width: 18px;
+	height: 1.5px;
+	border-radius: 1px;
+	background: currentColor;
+	transform: translate(-50%, -50%);
+	transition:
+		transform var(--interaction-duration) var(--interaction-easing),
+		opacity var(--interaction-duration) var(--interaction-easing);
+}
+
+.nav-menu-toggle > span:first-child {
+	transform: translate(-50%, calc(-50% - 5px));
+}
+
+.nav-menu-toggle > span:last-child {
+	transform: translate(-50%, calc(-50% + 5px));
+}
+
+.nav-menu-toggle[aria-expanded='true'] > span:first-child,
+.nav-menu-toggle[aria-expanded='true'] > span:last-child {
+	transform: translate(-50%, -50%) rotate(45deg);
+}
+
+.nav-menu-toggle[aria-expanded='true'] > span:last-child {
+	transform: translate(-50%, -50%) rotate(-45deg);
+}
+
+.nav-menu-toggle[aria-expanded='true'] > span:nth-child(2) {
+	opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	:where(
+			button,
+			input[type='button'],
+			input[type='submit'],
+			input[type='reset'],
+			input[type='checkbox'],
+			input[type='radio'],
+			select,
+			[role='button'],
+			[role='tab'],
+			[role='switch'],
+			[role='radio'],
+			[role='checkbox'],
+			[role='menuitem'],
+			[role='menuitemcheckbox'],
+			[role='menuitemradio'],
+			[role='option'],
+			summary,
+			label:has(input[type='checkbox']),
+			label:has(input[type='radio']),
+			a[href],
+			.video-card,
+			.playlist-card,
+			.search-result-card,
+			article[role='link'][tabindex],
+			[role='switch'] > :first-child,
+			[data-checkbox-check],
+			[data-radio-indicator],
+			[data-slot='mobile-bottom-nav'] a:active svg
+		) {
+		transition-duration: 0.01ms !important;
+	}
+
+	:where(
+			button,
+			input[type='button'],
+			input[type='submit'],
+			input[type='reset'],
+			select,
+			[role='button'],
+			[role='tab'],
+			[role='switch'],
+			[role='radio'],
+			[role='checkbox'],
+			[role='menuitem'],
+			[role='menuitemcheckbox'],
+			[role='menuitemradio'],
+			[role='option'],
+			summary,
+			input[type='checkbox'],
+			input[type='radio'],
+			label:has(input[type='checkbox']),
+			label:has(input[type='radio']),
+			article[role='link'][tabindex]
+		):active {
+		scale: none;
+	}
+
+	:where(
+			.video-card:has(a[href]:active),
+			.playlist-card:has(a[href]:active),
+			.search-result-card:has(a[href]:active),
+			a.search-result-card:active
+		) {
+		scale: none;
+	}
+
+	a[href]:active {
+		opacity: 0.9;
+	}
+
+	:where(
+			button[aria-label] svg,
+			[role='button'][aria-label] svg,
+			[role='switch'] > :first-child,
+			[data-checkbox-check],
+			[data-radio-indicator],
+			[data-slot='mobile-bottom-nav'] a svg
+		) {
+		scale: none !important;
+	}
+
+	.nav-menu-toggle > span {
+		transition-duration: 0.01ms !important;
+	}
+
+	.nav-menu-toggle > span:first-child {
+		transform: translate(-50%, calc(-50% - 5px));
+	}
+
+	.nav-menu-toggle > span:nth-child(2) {
+		opacity: 1;
+	}
+
+	.nav-menu-toggle > span:last-child {
+		transform: translate(-50%, calc(-50% + 5px));
+	}
+
+	[data-copy-feedback] {
+		animation: none;
+		opacity: 1;
+		transform: none;
+	}
+}
+
 ::selection {
 	background: color-mix(in srgb, var(--foreground) 18%, transparent);
 	color: var(--foreground);

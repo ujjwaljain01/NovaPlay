@@ -49,7 +49,7 @@ export function CoverBannerImage({
 					setFallbackFailed(true);
 				}
 			}}
-			className={cn('h-full w-full object-cover', className)}
+			className={cn('h-full w-full bg-black object-contain', className)}
 		/>
 	);
 }

@@ -235,6 +235,7 @@ export function VideoMenu({
 						>
 							{copied ? (
 								<CheckIcon
+									data-copy-feedback
 									size={18}
 									className="text-[var(--success)]"
 									aria-hidden="true"
@@ -309,6 +310,7 @@ export function VideoMenu({
 				>
 					{copied ? (
 						<CheckIcon
+							data-copy-feedback
 							size={16}
 							className="text-[var(--success)]"
 							aria-hidden="true"

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useIsFetching } from '@tanstack/react-query';
-import { ArrowLeftIcon, MenuIcon } from '@/components/icons';
+import { ArrowLeftIcon } from '@/components/icons';
 import { LogoLoader } from '@/components/common/LogoLoader';
 import { ThemeToggle } from '@/components/theme';
 import { Button } from '@/components/ui/button';
@@ -275,10 +275,12 @@ export function Navbar() {
 					onClick={handleSidebarToggle}
 					aria-expanded={isMobile ? mobileSidebarOpen : undefined}
 					aria-controls={isMobile ? 'mobile-navigation-drawer' : undefined}
-					className="flex h-11 w-11 items-center justify-center rounded-[3px] text-foreground transition-colors duration-200 hover:bg-(--sidebar-hover) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none lg:h-10 lg:w-10"
+					className="nav-menu-toggle relative flex h-11 w-11 items-center justify-center rounded-[3px] text-foreground transition-colors duration-200 hover:bg-(--sidebar-hover) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none lg:h-10 lg:w-10"
 					aria-label={isMobile ? 'Open navigation menu' : 'Toggle Sidebar'}
 				>
-					<MenuIcon size={20} data-icon-draw="true" />
+					<span aria-hidden="true" />
+					<span aria-hidden="true" />
+					<span aria-hidden="true" />
 				</button>
 
 				<Link to="/" className="group flex min-h-11 items-center lg:min-h-0">
@@ -346,7 +348,7 @@ export function Navbar() {
 					</div>
 				)}
 
-				<ThemeToggle />
+				{!isMobile && <ThemeToggle />}
 
 				<div className="ml-0.5 border-l border-border pl-1.5 sm:ml-1 sm:pl-3">
 					<UserMenu />

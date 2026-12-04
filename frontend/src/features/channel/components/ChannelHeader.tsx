@@ -90,11 +90,11 @@ export function ChannelHeader({
 	return (
 		<section className="surface-hover overflow-hidden rounded-[4px] border border-[var(--border)] bg-[var(--card)] transition-colors duration-200">
 			{/* Cover Banner */}
-			<div className="relative h-36 w-full bg-[var(--muted)] sm:h-48 lg:h-56">
+			<div className="relative h-36 w-full bg-black sm:h-48 lg:h-56">
 				<CoverBannerImage
 					src={coverImage}
 					alt={`${fullName} banner`}
-					className="h-full w-full object-cover"
+					className="h-full w-full object-contain"
 				/>
 
 				{isOwnChannel && onUploadCoverImage && (

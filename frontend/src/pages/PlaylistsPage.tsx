@@ -77,7 +77,7 @@ export default function PlaylistsPage() {
 					<Button
 						onClick={() => setCreateOpen(true)}
 						size="sm"
-						className="gap-1.5 rounded-[3px]"
+						className="gap-1.5 rounded-[3px] active:!bg-[var(--background)] active:!text-[var(--foreground)]"
 					>
 						<PlusIcon size={16} />
 						<span>New playlist</span>
@@ -146,7 +146,7 @@ export default function PlaylistsPage() {
 								<Button
 									onClick={() => setCreateOpen(true)}
 									size="sm"
-									className="gap-1.5 rounded-[3px]"
+									className="gap-1.5 rounded-[3px] active:!bg-[var(--background)] active:!text-[var(--foreground)]"
 								>
 									<PlusIcon size={16} />
 									<span>Create playlist</span>

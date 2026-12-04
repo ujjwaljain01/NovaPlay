@@ -120,7 +120,7 @@ export function UserMenu() {
 					aria-label={`Account menu for ${user.fullName}`}
 					aria-expanded={sheetOpen}
 					aria-haspopup="dialog"
-					onClick={() => setSheetOpen(true)}
+					onClick={() => setSheetOpen((open) => !open)}
 					className="relative inline-flex h-11 w-11 items-center justify-center rounded-full outline-none ring-offset-background transition-colors focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
 				>
 					{avatarTriggerContent}

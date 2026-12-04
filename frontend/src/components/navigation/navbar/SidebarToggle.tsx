@@ -1,7 +1,7 @@
 // src/components/navigation/navbar/SidebarToggle.tsx
 
 import { ListIcon } from '@/components/icons';
-import { motion } from 'motion/react';
+import { motion, useReducedMotion } from 'motion/react';
 
 import { Button } from '@/components/ui/button';
 
@@ -14,6 +14,7 @@ export function SidebarToggle() {
 	const isMobile = useIsMobile();
 
 	const collapsed = useSidebarCollapsed();
+	const shouldReduceMotion = useReducedMotion();
 
 	const handleClick = useToggleAppSidebar();
 
@@ -27,17 +28,13 @@ export function SidebarToggle() {
 			<motion.div
 				initial={false}
 				animate={{
-					rotate: collapsed && !isMobile ? 180 : 0,
+					rotate: !shouldReduceMotion && collapsed && !isMobile ? 180 : 0,
 					scale: 1,
 				}}
-				whileHover={{
-					scale: 1.08,
-				}}
-				whileTap={{
-					scale: 0.9,
-				}}
+				whileHover={shouldReduceMotion ? undefined : { scale: 1.08 }}
+				whileTap={shouldReduceMotion ? undefined : { scale: 0.9 }}
 				transition={{
-					duration: 0.22,
+					duration: shouldReduceMotion ? 0 : 0.14,
 					ease: [0.22, 1, 0.36, 1],
 				}}
 			>

@@ -68,7 +68,15 @@ export function TweetActions({
 				onClick={handleShare}
 				className="rounded-[3px] px-2.5 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
 			>
-				{copied ? <CheckIcon size={14} className="text-[var(--success)]" /> : <ShareNetworkIcon size={18} />}
+				{copied ? (
+					<CheckIcon
+						data-copy-feedback
+						size={14}
+						className="text-[var(--success)]"
+					/>
+				) : (
+					<ShareNetworkIcon size={18} />
+				)}
 			</Button>
 		</div>
 	);
