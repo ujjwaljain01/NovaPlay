@@ -33,6 +33,7 @@ export function CoverBannerImage({
 				className={cn(
 					'h-full w-full bg-gradient-to-br from-[var(--muted)] via-[var(--card)] to-[var(--accent)]',
 					className,
+					
 				)}
 			/>
 		);
