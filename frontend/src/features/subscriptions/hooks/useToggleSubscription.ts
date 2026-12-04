@@ -4,6 +4,8 @@ import { toggleSubscription } from '../api/subscriptions.api';
 import { subscriptionsQueryKeys } from '../queries/subscriptions.query-keys';
 import { channelQueryKeys } from '@/features/channel/queries/channel.query-keys';
 import { videoQueryKeys } from '@/features/videos/queries/video.query-keys';
+import { assertOnlineForMutation } from '@/hooks/useNetworkStatus';
+import { isOfflineMutationError } from '@/lib/network-status';
 import type { ChannelProfile } from '@/features/channel/types/channel.schemas';
 import type { EnrichedVideo } from '@/features/videos/types/video.schemas';
 
@@ -21,6 +23,7 @@ export function useToggleSubscription() {
 			toggleSubscription(channelId),
 
 		onMutate: async ({ username, videoId }) => {
+			assertOnlineForMutation();
 			let previousProfile: ChannelProfile | undefined;
 			let previousVideo: EnrichedVideo | undefined;
 
@@ -87,10 +90,16 @@ export function useToggleSubscription() {
 					context.previousVideo,
 				);
 			}
+			if (isOfflineMutationError(err)) {
+				return;
+			}
 			toast.error(err.message || 'Failed to update subscription');
 		},
 
-		onSettled: (_data, _error, { username, videoId }) => {
+		onSettled: (_data, error, { username, videoId }) => {
+			if (isOfflineMutationError(error)) {
+				return;
+			}
 			queryClient.invalidateQueries({
 				queryKey: subscriptionsQueryKeys.all,
 			});

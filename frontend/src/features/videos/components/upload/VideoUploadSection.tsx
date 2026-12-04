@@ -1,10 +1,13 @@
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 
+import { DraftStatusBanner } from '@/components/common/DraftStatusBanner';
 import { LogoLoader } from '@/components/common/LogoLoader';
 import { Button } from '@/components/ui/button';
+import { useAuthStore } from '@/features/auth/auth.store';
+import { usePersistedDraft } from '@/hooks/usePersistedDraft';
 import { useVideoUpload } from '../../hooks/useVideoUpload';
 import {
 	videoUploadSchema,
@@ -17,14 +20,45 @@ interface VideoUploadSectionProps {
 	onBusyChange?: (busy: boolean) => void;
 }
 
+type VideoUploadDraft = Pick<
+	VideoUploadFormValues,
+	'title' | 'description' | 'isPublished'
+>;
+
 export function VideoUploadSection({ onBusyChange }: VideoUploadSectionProps) {
 	const shouldReduceMotion = useReducedMotion();
-	const form = useForm<VideoUploadFormValues>({
-		resolver: zodResolver(videoUploadSchema),
-		defaultValues: {
+	const userId = useAuthStore((s) => s.user?._id);
+	const initialDraft = useMemo<VideoUploadDraft>(
+		() => ({
 			title: '',
 			description: '',
 			isPublished: true,
+		}),
+		[],
+	);
+
+	const {
+		restoredDraft,
+		isRestored,
+		saveDraft,
+		clearDraft,
+		discardDraft,
+	} = usePersistedDraft<VideoUploadDraft>({
+		flow: 'video-upload',
+		entityId: 'new',
+		userId,
+		enabled: Boolean(userId),
+		initialData: initialDraft,
+		isEmpty: (d) =>
+			!d.title.trim() && !d.description.trim() && d.isPublished === true,
+	});
+
+	const form = useForm<VideoUploadFormValues>({
+		resolver: zodResolver(videoUploadSchema),
+		defaultValues: {
+			title: restoredDraft?.title ?? '',
+			description: restoredDraft?.description ?? '',
+			isPublished: restoredDraft?.isPublished ?? true,
 		},
 	});
 
@@ -45,13 +79,47 @@ export function VideoUploadSection({ onBusyChange }: VideoUploadSectionProps) {
 		control: form.control,
 		name: 'videoFile',
 	});
+	const draftTitle = useWatch({ control: form.control, name: 'title' }) ?? '';
+	const draftDescription =
+		useWatch({ control: form.control, name: 'description' }) ?? '';
+	const draftIsPublished =
+		useWatch({ control: form.control, name: 'isPublished' }) ?? true;
 	const fileSizeBytes = selectedVideoFile?.size ?? 0;
 
 	useEffect(() => {
 		onBusyChange?.(isBusy);
 	}, [isBusy, onBusyChange]);
 
+	useEffect(() => {
+		if (stage === 'success') {
+			clearDraft();
+			return;
+		}
+		saveDraft({
+			title: draftTitle,
+			description: draftDescription,
+			isPublished: draftIsPublished,
+		});
+	}, [
+		clearDraft,
+		draftDescription,
+		draftIsPublished,
+		draftTitle,
+		saveDraft,
+		stage,
+	]);
+
+	const handleDiscardDraft = () => {
+		discardDraft();
+		form.reset({
+			title: '',
+			description: '',
+			isPublished: true,
+		});
+	};
+
 	const handleResetForm = () => {
+		clearDraft();
 		form.reset({
 			title: '',
 			description: '',
@@ -96,6 +164,12 @@ export function VideoUploadSection({ onBusyChange }: VideoUploadSectionProps) {
 					/>
 				) : (
 					<>
+						<DraftStatusBanner
+							visible={isRestored}
+							note="Select your video and thumbnail files to upload."
+							onDiscard={handleDiscardDraft}
+							disabled={isBusy}
+						/>
 						<VideoMetadataForm
 							form={form}
 							disabled={isBusy}

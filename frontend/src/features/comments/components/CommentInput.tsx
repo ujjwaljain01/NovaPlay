@@ -1,6 +1,9 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { DraftStatusBanner } from '@/components/common/DraftStatusBanner';
 import { useAuthStore } from '@/features/auth/auth.store';
+import { usePersistedDraft } from '@/hooks/usePersistedDraft';
+import { isOfflineMutationError } from '@/lib/network-status';
 import { useAddComment } from '../hooks/useAddComment';
 import { FormMessage } from '@/components/form/FormMessage';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -15,6 +18,7 @@ import { cn } from '@/lib/utils';
 
 interface CommentInputProps {
 	targetId?: string;
+	draftKey?: { flow: string; entityId: string };
 	onSubmitContent?: (
 		content: string,
 		callbacks: { onSuccess: () => void },
@@ -33,6 +37,7 @@ interface CommentInputProps {
 
 export function CommentInput({
 	targetId = '',
+	draftKey,
 	onSubmitContent,
 	isPending: isPendingProp,
 	initialContent = '',
@@ -51,14 +56,55 @@ export function CommentInput({
 	const textareaRef = useRef<HTMLTextAreaElement>(null);
 	const textareaId = useId();
 	const errorId = useId();
+
+	const resolvedDraftKey = draftKey ?? {
+		flow: 'comment-create',
+		entityId: targetId || 'default',
+	};
+	const draftInitialData = useMemo(
+		() => ({ content: initialContent }),
+		[initialContent],
+	);
 	const [content, setContent] = useState(initialContent);
 	const [prevInitialContent, setPrevInitialContent] = useState(initialContent);
 	const [isFocused, setIsFocused] = useState(defaultExpanded);
 	const [validationError, setValidationError] = useState<string | null>(null);
 
+	const {
+		restoredDraft,
+		isRestored,
+		saveDraft,
+		clearDraft,
+		discardDraft,
+	} = usePersistedDraft<{ content: string }>({
+		flow: resolvedDraftKey.flow,
+		entityId: resolvedDraftKey.entityId,
+		userId: user?._id,
+		enabled: Boolean(
+			isAuthenticated && user && (draftKey !== undefined || targetId),
+		),
+		initialData: draftInitialData,
+		isEmpty: (d) => !d.content.trim(),
+		isEqual: (a, b) => a.content.trim() === b.content.trim(),
+		onDiscard: () => {
+			setContent(initialContent);
+			setValidationError(null);
+		},
+	});
+
+	const [hydratedDraftKey, setHydratedDraftKey] = useState<string | null>(null);
+	const draftHydrationToken = `${resolvedDraftKey.flow}:${resolvedDraftKey.entityId}:${user?._id ?? ''}`;
+	if (hydratedDraftKey !== draftHydrationToken) {
+		setHydratedDraftKey(draftHydrationToken);
+		if (restoredDraft?.content) {
+			setContent(restoredDraft.content);
+			setIsFocused(true);
+		}
+	}
+
 	if (initialContent !== prevInitialContent) {
 		setPrevInitialContent(initialContent);
-		setContent(initialContent);
+		setContent(restoredDraft?.content ?? initialContent);
 	}
 
 	useEffect(() => {
@@ -105,10 +151,13 @@ export function CommentInput({
 		errorMessage ??
 		validationError ??
 		(!onSubmitContent && addCommentMutation.isError
-			? 'Unable to post comment. Please try again.'
+			? isOfflineMutationError(addCommentMutation.error)
+				? addCommentMutation.error.message
+				: 'Unable to post comment. Please try again.'
 			: null);
 
 	const resetInput = () => {
+		clearDraft();
 		setContent('');
 		setIsFocused(false);
 		setValidationError(null);
@@ -155,6 +204,11 @@ export function CommentInput({
 			</Avatar>
 
 			<div className="flex-1 space-y-2">
+				<DraftStatusBanner
+					visible={isRestored}
+					onDiscard={discardDraft}
+					disabled={isPending}
+				/>
 				<Label htmlFor={textareaId} className="sr-only">
 					{accessibleLabel}
 				</Label>
@@ -166,8 +220,12 @@ export function CommentInput({
 					onChange={(e) => {
 						const nextValue = e.target.value;
 						setContent(nextValue);
+						saveDraft({ content: nextValue });
 						if (validationError && nextValue.trim()) {
 							setValidationError(null);
+						}
+						if (!onSubmitContent && addCommentMutation.isError) {
+							addCommentMutation.reset();
 						}
 					}}
 					onFocus={() => setIsFocused(true)}

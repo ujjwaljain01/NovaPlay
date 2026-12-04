@@ -174,6 +174,11 @@ export default function PlaylistDetailPage() {
 						setDraftVideos(previousDraft);
 					}
 				},
+				onUndo: () => {
+					if (isEditing) {
+						setDraftVideos(previousDraft);
+					}
+				},
 			},
 		);
 	};

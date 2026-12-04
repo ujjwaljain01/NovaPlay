@@ -21,6 +21,7 @@ export const EnrichedCommentSchema = z.object({
 	likeCount: z.number().optional().default(0),
 	isLiked: z.boolean().optional().default(false),
 	isEdited: z.boolean().optional(),
+	isPending: z.boolean().optional(),
 	owner: EnrichedCommentOwnerSchema,
 });
 

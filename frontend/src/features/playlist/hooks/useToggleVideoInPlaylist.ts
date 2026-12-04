@@ -1,5 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import { assertOnlineForMutation } from '@/hooks/useNetworkStatus';
+import { isOfflineMutationError } from '@/lib/network-status';
 import {
 	addVideoToPlaylist,
 	removeVideoFromPlaylist,
@@ -32,6 +34,7 @@ export function useToggleVideoInPlaylist(userId: string) {
 				: addVideoToPlaylist(videoId, playlistId),
 
 		onMutate: async ({ videoId, playlistId, isCurrentlySaved }) => {
+			assertOnlineForMutation();
 			if (!userId) return { previousPlaylists: undefined };
 
 			const listKey = playlistQueryKeys.list(userId);
@@ -78,6 +81,9 @@ export function useToggleVideoInPlaylist(userId: string) {
 					context.previousPlaylists,
 				);
 			}
+			if (isOfflineMutationError(err)) {
+				return;
+			}
 			toast.error(
 				err instanceof Error
 					? err.message
@@ -85,7 +91,10 @@ export function useToggleVideoInPlaylist(userId: string) {
 			);
 		},
 
-		onSettled: (_data, _error, { playlistId }) => {
+		onSettled: (_data, error, { playlistId }) => {
+			if (isOfflineMutationError(error)) {
+				return;
+			}
 			void queryClient.invalidateQueries({
 				queryKey: playlistQueryKeys.lists(),
 			});

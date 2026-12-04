@@ -3,6 +3,8 @@ import { toast } from 'sonner';
 import { uploadMediaFileToR2 } from '@/features/videos/api/video.api';
 import { videoQueryKeys } from '@/features/videos/queries/video.query-keys';
 import { channelQueryKeys } from '@/features/channel/queries/channel.query-keys';
+import { assertOnlineForMutation } from '@/hooks/useNetworkStatus';
+import { isOfflineMutationError } from '@/lib/network-status';
 import {
 	updateStudioVideo,
 	type UpdateStudioVideoPayload,
@@ -21,6 +23,9 @@ export function useUpdateStudioVideo() {
 	const queryClient = useQueryClient();
 
 	return useMutation({
+		onMutate: () => {
+			assertOnlineForMutation();
+		},
 		mutationFn: async ({
 			videoId,
 			title,
@@ -55,6 +60,9 @@ export function useUpdateStudioVideo() {
 			void queryClient.invalidateQueries({ queryKey: channelQueryKeys.all });
 		},
 		onError: (err: Error) => {
+			if (isOfflineMutationError(err)) {
+				return;
+			}
 			toast.error(err.message || 'Failed to update video');
 		},
 	});

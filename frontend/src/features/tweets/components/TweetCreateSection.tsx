@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -10,6 +10,7 @@ import {
 	WarningCircleIcon,
 } from '@/components/icons';
 
+import { DraftStatusBanner } from '@/components/common/DraftStatusBanner';
 import { LogoLoader } from '@/components/common/LogoLoader';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -17,6 +18,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { TWEET_MAX_LENGTH } from '@/constants/tweet';
 import { useAuthStore } from '@/features/auth/auth.store';
+import { usePersistedDraft } from '@/hooks/usePersistedDraft';
 import { getAvatarSrc } from '@/lib/media-fallback';
 import { cn } from '@/lib/utils';
 import { useCreateTweet } from '../hooks/useCreateTweet';
@@ -44,6 +46,22 @@ export function TweetCreateSection() {
 	const user = useAuthStore((s) => s.user);
 	const createTweetMutation = useCreateTweet();
 	const [publishedTweet, setPublishedTweet] = useState<Tweet | null>(null);
+	const initialDraft = useMemo(() => ({ content: '' }), []);
+
+	const {
+		restoredDraft,
+		isRestored,
+		saveDraft,
+		clearDraft,
+		discardDraft,
+	} = usePersistedDraft<TweetCreateFormValues>({
+		flow: 'tweet-create',
+		entityId: 'page',
+		userId: user?._id,
+		enabled: Boolean(user),
+		initialData: initialDraft,
+		isEmpty: (d) => !d.content.trim(),
+	});
 
 	const {
 		control,
@@ -53,12 +71,20 @@ export function TweetCreateSection() {
 		formState: { errors },
 	} = useForm<TweetCreateFormValues>({
 		resolver: zodResolver(tweetCreateSchema),
-		defaultValues: {
-			content: '',
-		},
+		defaultValues: restoredDraft ?? initialDraft,
 	});
 
 	const contentValue = useWatch({ control, name: 'content' }) ?? '';
+
+	useEffect(() => {
+		if (publishedTweet) return;
+		saveDraft({ content: contentValue });
+	}, [contentValue, publishedTweet, saveDraft]);
+
+	const handleDiscardDraft = () => {
+		discardDraft();
+		reset(initialDraft);
+	};
 	const characterCount = getTweetCharacterCount(contentValue);
 	const remaining = TWEET_MAX_LENGTH - characterCount;
 	const isOverLimit = remaining < 0;
@@ -74,6 +100,7 @@ export function TweetCreateSection() {
 	const submitTweet = (values: TweetCreateFormValues) => {
 		createTweetMutation.mutate(values.content, {
 			onSuccess: (created) => {
+				clearDraft();
 				setPublishedTweet(created);
 				reset({ content: '' });
 			},
@@ -81,6 +108,7 @@ export function TweetCreateSection() {
 	};
 
 	const handleCreateAnother = () => {
+		clearDraft();
 		createTweetMutation.reset();
 		setPublishedTweet(null);
 		reset({ content: '' });
@@ -140,6 +168,11 @@ export function TweetCreateSection() {
 				className="space-y-5"
 				noValidate
 			>
+				<DraftStatusBanner
+					visible={isRestored}
+					onDiscard={handleDiscardDraft}
+					disabled={createTweetMutation.isPending}
+				/>
 				{user && (
 					<div className="flex items-center gap-3 rounded-[3px] border border-border/60 bg-muted/30 px-3.5 py-2.5">
 						<Avatar className="h-9 w-9 shrink-0 ring-1 ring-border">
@@ -223,6 +256,7 @@ export function TweetCreateSection() {
 						variant="outline"
 						disabled={createTweetMutation.isPending || !contentValue}
 						onClick={() => {
+							clearDraft();
 							createTweetMutation.reset();
 							reset({ content: '' });
 						}}

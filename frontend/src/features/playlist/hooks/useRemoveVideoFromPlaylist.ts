@@ -1,89 +1,141 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { toast } from 'sonner';
+import { useCallback } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { API } from '@/api';
+import { useAuthStore } from '@/features/auth/auth.store';
+import {
+	dispatchKeepaliveDelete,
+	useUndoableDelete,
+} from '@/hooks/useUndoableDelete';
 import { removeVideoFromPlaylist } from '../api/playlist.api';
 import { playlistQueryKeys } from '../queries/playlist.query-keys';
-import type { PlaylistDetail } from '../types/playlist.schemas';
+import type { Playlist, PlaylistDetail } from '../types/playlist.schemas';
 
 export interface RemovePlaylistVideoInput {
 	videoId: string;
 	playlistId: string;
 }
 
+export interface RemovePlaylistVideoOptions {
+	onSuccess?: () => void;
+	onError?: (err: unknown) => void;
+	onUndo?: () => void;
+}
+
 export function useRemoveVideoFromPlaylist() {
 	const queryClient = useQueryClient();
+	const { scheduleDelete } = useUndoableDelete();
 
-	return useMutation({
-		mutationFn: ({ videoId, playlistId }: RemovePlaylistVideoInput) =>
-			removeVideoFromPlaylist(videoId, playlistId),
+	const mutate = useCallback(
+		(
+			{ videoId, playlistId }: RemovePlaylistVideoInput,
+			options?: RemovePlaylistVideoOptions,
+		) => {
+			if (!videoId || !playlistId) return;
 
-		onMutate: async ({ videoId, playlistId }) => {
-			await Promise.all([
-				queryClient.cancelQueries({
-					queryKey: playlistQueryKeys.detail(playlistId),
-				}),
-				queryClient.cancelQueries({
-					queryKey: playlistQueryKeys.watchLater(),
-				}),
-			]);
-			const previousDetail = queryClient.getQueryData<PlaylistDetail>(
-				playlistQueryKeys.detail(playlistId),
-			);
-			const previousWatchLater = queryClient.getQueryData<PlaylistDetail>(
-				playlistQueryKeys.watchLater(),
-			);
+			const userId = useAuthStore.getState().user?._id ?? '';
+			const detailKey = playlistQueryKeys.detail(playlistId);
+			const watchLaterKey = playlistQueryKeys.watchLater();
+			const listKey = userId ? playlistQueryKeys.list(userId) : null;
 
-			if (previousDetail) {
-				queryClient.setQueryData<PlaylistDetail>(
-					playlistQueryKeys.detail(playlistId),
-					{
-						...previousDetail,
-						videos: previousDetail.videos.filter((v) => v._id !== videoId),
-					},
-				);
-			}
+			let previousDetail: PlaylistDetail | undefined;
+			let previousWatchLater: PlaylistDetail | undefined;
+			let previousUserPlaylists: Playlist[] | undefined;
 
-			if (previousWatchLater && previousWatchLater._id === playlistId) {
-				queryClient.setQueryData<PlaylistDetail>(
-					playlistQueryKeys.watchLater(),
-					{
-						...previousWatchLater,
-						videos: previousWatchLater.videos.filter((v) => v._id !== videoId),
-					},
-				);
-			}
+			const scheduled = scheduleDelete({
+				key: `playlist-video:${playlistId}:${videoId}`,
+				toastMessage: 'Video removed from playlist',
+				undoToastMessage: 'Video restored to playlist',
+				errorToastMessage: 'Failed to remove video from playlist',
+				applyOptimistic: () => {
+					void queryClient.cancelQueries({ queryKey: detailKey });
+					void queryClient.cancelQueries({ queryKey: watchLaterKey });
+					if (listKey) {
+						void queryClient.cancelQueries({ queryKey: listKey });
+					}
 
-			return { previousDetail, previousWatchLater, playlistId };
-		},
+					previousDetail = queryClient.getQueryData<PlaylistDetail>(detailKey);
+					previousWatchLater =
+						queryClient.getQueryData<PlaylistDetail>(watchLaterKey);
+					previousUserPlaylists = listKey
+						? queryClient.getQueryData<Playlist[]>(listKey)
+						: undefined;
 
-		onSuccess: () => {
-			toast.success('Video removed from playlist');
-		},
+					if (previousDetail) {
+						queryClient.setQueryData<PlaylistDetail>(detailKey, {
+							...previousDetail,
+							videos: previousDetail.videos.filter((v) => v._id !== videoId),
+						});
+					}
 
-		onError: (err, _variables, context) => {
-			if (context?.previousDetail) {
-				queryClient.setQueryData(
-					playlistQueryKeys.detail(context.playlistId),
-					context.previousDetail,
-				);
-			}
-			if (context?.previousWatchLater) {
-				queryClient.setQueryData(
-					playlistQueryKeys.watchLater(),
-					context.previousWatchLater,
-				);
-			}
-			toast.error(err.message || 'Failed to remove video from playlist');
-		},
+					if (previousWatchLater && previousWatchLater._id === playlistId) {
+						queryClient.setQueryData<PlaylistDetail>(watchLaterKey, {
+							...previousWatchLater,
+							videos: previousWatchLater.videos.filter(
+								(v) => v._id !== videoId,
+							),
+						});
+					}
 
-		onSettled: (_data, _error, { playlistId }) => {
-			queryClient.invalidateQueries({ queryKey: playlistQueryKeys.lists() });
-			queryClient.invalidateQueries({ queryKey: playlistQueryKeys.channels() });
-			queryClient.invalidateQueries({
-				queryKey: playlistQueryKeys.detail(playlistId),
+					if (listKey && previousUserPlaylists) {
+						queryClient.setQueryData<Playlist[]>(
+							listKey,
+							previousUserPlaylists.map((playlist) => {
+								if (playlist._id !== playlistId) return playlist;
+								const nextVideos = (playlist.videos ?? []).filter(
+									(id) => id !== videoId,
+								);
+								return {
+									...playlist,
+									videos: nextVideos,
+									totalVideos: nextVideos.length,
+								};
+							}),
+						);
+					}
+				},
+				restore: () => {
+					if (previousDetail !== undefined) {
+						queryClient.setQueryData(detailKey, previousDetail);
+					}
+					if (previousWatchLater !== undefined) {
+						queryClient.setQueryData(watchLaterKey, previousWatchLater);
+					}
+					if (listKey && previousUserPlaylists !== undefined) {
+						queryClient.setQueryData(listKey, previousUserPlaylists);
+					}
+					options?.onError?.(new Error('Restored'));
+				},
+				onUndoRestore: () => {
+					options?.onUndo?.();
+				},
+				commit: () => removeVideoFromPlaylist(videoId, playlistId),
+				flushOnUnload: () => {
+					dispatchKeepaliveDelete(
+						API.playlist.removeVideo(videoId, playlistId),
+						'PATCH',
+					);
+				},
+				invalidate: () => {
+					void queryClient.invalidateQueries({
+						queryKey: playlistQueryKeys.lists(),
+					});
+					void queryClient.invalidateQueries({
+						queryKey: playlistQueryKeys.channels(),
+					});
+					void queryClient.invalidateQueries({ queryKey: detailKey });
+					void queryClient.invalidateQueries({ queryKey: watchLaterKey });
+				},
 			});
-			queryClient.invalidateQueries({
-				queryKey: playlistQueryKeys.watchLater(),
-			});
+
+			if (scheduled) {
+				options?.onSuccess?.();
+			}
 		},
-	});
+		[queryClient, scheduleDelete],
+	);
+
+	return {
+		mutate,
+		isPending: false,
+	};
 }

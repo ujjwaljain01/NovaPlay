@@ -34,6 +34,9 @@ export interface VideoMenuProps {
 	videoId?: string;
 	url?: string;
 	title?: string;
+	thumbnail?: string;
+	duration?: number;
+	ownerName?: string;
 	onOpenSaveModal?: () => void;
 	onShareSuccess?: (url: string) => void;
 	onShareError?: (url: string, message: string) => void;
@@ -51,6 +54,9 @@ export function VideoMenu({
 	videoId,
 	url,
 	title,
+	thumbnail,
+	duration,
+	ownerName,
 	onOpenSaveModal,
 	onShareSuccess,
 	onShareError,
@@ -134,7 +140,16 @@ export function VideoMenu({
 			return;
 		}
 
-		saveToWatchLaterMutation.mutate(videoId);
+		saveToWatchLaterMutation.mutate({
+			videoId,
+			video: {
+				_id: videoId,
+				title: title ?? 'Saved video',
+				thumbnail: thumbnail ?? '',
+				duration: duration ?? 0,
+				owner: ownerName ? { _id: '', fullName: ownerName } : undefined,
+			},
+		});
 	};
 
 	const handleShare = async (e: React.MouseEvent) => {

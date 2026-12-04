@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 
+import { assertOnlineForMutation } from '@/hooks/useNetworkStatus';
+import { isOfflineMutationError } from '@/lib/network-status';
 import {
 	publishVideo,
 	toggleVideoPublish,
@@ -115,6 +117,9 @@ export function useVideoUpload() {
 	}, []);
 
 	const uploadMutation = useMutation({
+		onMutate: () => {
+			assertOnlineForMutation();
+		},
 		mutationFn: async (values: VideoUploadFormValues) => {
 			abortControllerRef.current?.abort();
 			const controller = new AbortController();
@@ -195,6 +200,9 @@ export function useVideoUpload() {
 		},
 		onError: (error: unknown) => {
 			abortControllerRef.current = null;
+			if (isOfflineMutationError(error)) {
+				return;
+			}
 			if (error instanceof DOMException && error.name === 'AbortError') {
 				setStage('idle');
 				setProgress(0);

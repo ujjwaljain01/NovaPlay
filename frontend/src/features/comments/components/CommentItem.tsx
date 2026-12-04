@@ -1,5 +1,7 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
+import { DraftStatusBanner } from '@/components/common/DraftStatusBanner';
 import { PrefetchLink } from '@/components/common/PrefetchLink';
+import { usePersistedDraft } from '@/hooks/usePersistedDraft';
 import {
 	CaretDownIcon,
 	CaretUpIcon,
@@ -22,6 +24,7 @@ import { useCommentReplies } from '../hooks/useCommentReplies';
 import { useToggleCommentLike } from '../hooks/useToggleCommentLike';
 import { useUpdateComment } from '../hooks/useUpdateComment';
 import { isCommentEdited, parseLeadingMention } from '../utils/comment-helpers';
+import { isOptimisticCommentId } from '../utils/comment-optimistic';
 import { CommentInput } from './CommentInput';
 import type { EnrichedComment } from '../types/comment.schemas';
 import type { Comment } from '../types/comment.types';
@@ -82,6 +85,10 @@ export function CommentItem({
 	const initialLikeCount = getLikeCount(comment);
 	const replyCount = getReplyCount(comment);
 	const edited = isCommentEdited(comment);
+	const isOptimisticPending = Boolean(
+		('isPending' in comment && comment.isPending) ||
+			isOptimisticCommentId(comment._id),
+	);
 	const { mentionUsername, mentionToken, rest } = parseLeadingMention(
 		comment.content,
 	);
@@ -93,6 +100,20 @@ export function CommentItem({
 	);
 	const updateCommentMutation = useUpdateComment(targetId, parentCommentId);
 	const addReplyMutation = useAddReply(targetId, rootCommentId);
+	const editInitialData = useMemo(
+		() => ({ content: comment.content }),
+		[comment.content],
+	);
+	const editDraft = usePersistedDraft<{ content: string }>({
+		flow: 'comment-edit',
+		entityId: comment._id,
+		userId: user?._id,
+		enabled: Boolean(user?._id && user._id === comment.owner?._id && !isOptimisticPending),
+		initialData: editInitialData,
+		isEmpty: (d) => !d.content.trim(),
+		isEqual: (a, b) => a.content.trim() === b.content.trim(),
+		onDiscard: () => setDraftContent(comment.content),
+	});
 	const {
 		data: repliesData,
 		isLoading: repliesLoading,
@@ -110,6 +131,7 @@ export function CommentItem({
 		.toUpperCase();
 
 	const handleLike = () => {
+		if (isOptimisticPending) return;
 		if (!isAuthenticated) {
 			toast.info('Sign in to like this comment');
 			return;
@@ -118,6 +140,7 @@ export function CommentItem({
 	};
 
 	const handleToggleReply = () => {
+		if (isOptimisticPending) return;
 		if (!isAuthenticated) {
 			toast.info('Sign in to reply to this comment');
 			return;
@@ -126,8 +149,15 @@ export function CommentItem({
 	};
 
 	const handleStartEdit = () => {
-		setDraftContent(comment.content);
+		if (isOptimisticPending) return;
+		setDraftContent(editDraft.restoredDraft?.content ?? comment.content);
 		setIsEditing(true);
+	};
+
+	const handleCancelEdit = () => {
+		editDraft.clearDraft();
+		setDraftContent(comment.content);
+		setIsEditing(false);
 	};
 
 	const handleSaveEdit = () => {
@@ -138,7 +168,12 @@ export function CommentItem({
 		}
 		updateCommentMutation.mutate(
 			{ commentId: comment._id, content: trimmed },
-			{ onSuccess: () => setIsEditing(false) },
+			{
+				onSuccess: () => {
+					editDraft.clearDraft();
+					setIsEditing(false);
+				},
+			},
 		);
 	};
 
@@ -178,7 +213,14 @@ export function CommentItem({
 	};
 
 	return (
-		<div className={cn('group flex gap-3', isReply ? 'py-2' : 'py-3')}>
+		<div
+			className={cn(
+				'group flex gap-3',
+				isReply ? 'py-2' : 'py-3',
+				isOptimisticPending && 'opacity-75',
+			)}
+			aria-busy={isOptimisticPending || undefined}
+		>
 			<PrefetchLink to={`/channel/${owner?.username}`} className="shrink-0">
 				<Avatar
 					className={cn(
@@ -209,13 +251,27 @@ export function CommentItem({
 							(edited)
 						</span>
 					) : null}
+					{isOptimisticPending ? (
+						<span className="text-[11px] text-[var(--muted-foreground)]">
+							· Posting…
+						</span>
+					) : null}
 				</div>
 
 				{isEditing ? (
 					<div className="mt-2 space-y-2">
+						<DraftStatusBanner
+							visible={editDraft.isRestored}
+							onDiscard={editDraft.discardDraft}
+							disabled={updateCommentMutation.isPending}
+						/>
 						<Textarea
 							value={draftContent}
-							onChange={(e) => setDraftContent(e.target.value)}
+							onChange={(e) => {
+								const next = e.target.value;
+								setDraftContent(next);
+								editDraft.saveDraft({ content: next });
+							}}
 							maxLength={320}
 							rows={2}
 							className="text-sm"
@@ -234,7 +290,7 @@ export function CommentItem({
 								variant="ghost"
 								size="sm"
 								disabled={updateCommentMutation.isPending}
-								onClick={() => setIsEditing(false)}
+								onClick={handleCancelEdit}
 							>
 								Cancel
 							</Button>
@@ -263,6 +319,7 @@ export function CommentItem({
 						type="button"
 						variant="ghost"
 						size="sm"
+						disabled={isOptimisticPending}
 						onClick={handleLike}
 						className="h-7 gap-1 rounded-[3px] px-2 text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
 					>
@@ -279,6 +336,7 @@ export function CommentItem({
 							type="button"
 							variant="ghost"
 							size="sm"
+							disabled={isOptimisticPending}
 							onClick={handleToggleReply}
 							className="h-7 gap-1 rounded-[3px] px-2.5 text-xs font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
 						>
@@ -293,6 +351,7 @@ export function CommentItem({
 							variant="ghost"
 							size="sm"
 							aria-label="Edit comment"
+							disabled={isOptimisticPending}
 							onClick={handleStartEdit}
 							className="h-7 rounded-[3px] px-2 text-xs text-[var(--muted-foreground)] opacity-0 transition-opacity hover:text-[var(--foreground)] group-hover:opacity-100 focus-visible:opacity-100"
 						>
@@ -306,10 +365,12 @@ export function CommentItem({
 							variant="ghost"
 							size="sm"
 							aria-label="Delete comment"
+							disabled={isOptimisticPending}
 							className="h-7 rounded-[3px] px-2 text-xs text-[var(--muted-foreground)] opacity-0 transition-opacity hover:text-[var(--destructive)] group-hover:opacity-100 focus-visible:opacity-100"
-							onClick={() =>
-								onDelete(comment._id, parentCommentId, !isReply ? replyCount : 0)
-							}
+							onClick={() => {
+								if (isOptimisticPending) return;
+								onDelete(comment._id, parentCommentId, !isReply ? replyCount : 0);
+							}}
 						>
 							<TrashIcon size={14} />
 						</Button>
@@ -320,6 +381,7 @@ export function CommentItem({
 					<div className="mt-3">
 						<CommentInput
 							key={`${comment._id}:${owner?.username ?? ''}`}
+							draftKey={{ flow: 'comment-reply', entityId: comment._id }}
 							compact
 							autoFocus
 							defaultExpanded

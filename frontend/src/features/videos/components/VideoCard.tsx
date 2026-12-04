@@ -49,6 +49,9 @@ export function VideoCard({
 						<VideoMenu
 							videoId={video._id}
 							title={video.title}
+							thumbnail={video.thumbnail}
+							duration={video.duration}
+							ownerName={fullName}
 							triggerClassName="-mr-1 -mt-0.5 h-7 w-7 shrink-0"
 						/>
 					</div>
@@ -101,6 +104,13 @@ export function VideoCard({
 				<VideoMenu
 					videoId={video._id}
 					title={video.title}
+					thumbnail={video.thumbnail}
+					duration={video.duration}
+					ownerName={
+						typeof video.owner === 'object' && video.owner !== null
+							? video.owner.fullName
+							: undefined
+					}
 					triggerClassName="-mr-1 -mt-0.5 shrink-0"
 				/>
 			</div>

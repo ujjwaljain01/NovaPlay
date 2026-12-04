@@ -2,6 +2,7 @@ import { Suspense, useEffect, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { Toaster } from 'sonner';
 import { LogoLoader } from '@/components/common/LogoLoader';
+import { OfflineBanner } from '@/components/common/OfflineBanner';
 import { MobileBottomNav } from '@/components/navigation/mobile';
 import { Navbar } from '@/components/navigation/navbar';
 import { ProfileCompletionBanner } from '@/components/navigation/ProfileCompletionBanner';
@@ -66,6 +67,7 @@ export default function AppLayout() {
 						}
 						className="min-w-0 flex-1 overflow-x-clip pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] pb-[calc(var(--mobile-bottom-nav-height)+env(safe-area-inset-bottom))] lg:pl-0 lg:pr-0 lg:pb-0"
 					>
+						<OfflineBanner />
 						{showCompletionBanner && user && (
 							<ProfileCompletionBanner
 								username={user.username}

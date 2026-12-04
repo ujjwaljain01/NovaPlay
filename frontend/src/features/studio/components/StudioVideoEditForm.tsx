@@ -1,14 +1,17 @@
-import { useState } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { useEffect, useMemo, useState } from 'react';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { EyeIcon, EyeSlashIcon } from '@/components/icons';
+import { DraftStatusBanner } from '@/components/common/DraftStatusBanner';
 import { FormMessage } from '@/components/form/FormMessage';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { useAuthStore } from '@/features/auth/auth.store';
 import { VideoThumbnailPicker } from '@/features/videos/components/VideoThumbnailPicker';
 import type { EnrichedVideo } from '@/features/videos/types/video.schemas';
+import { usePersistedDraft } from '@/hooks/usePersistedDraft';
 import { cn } from '@/lib/utils';
 import {
 	studioVideoEditSchema,
@@ -23,7 +26,9 @@ type EditableVideo = Pick<
 interface StudioVideoEditFormProps {
 	video: EditableVideo;
 	isPending?: boolean;
-	onSubmit: (values: StudioVideoEditValues & { thumbnailFile?: File }) => void;
+	onSubmit: (
+		values: StudioVideoEditValues & { thumbnailFile?: File },
+	) => void | Promise<unknown>;
 	onCancel: () => void;
 }
 
@@ -33,28 +38,84 @@ export function StudioVideoEditForm({
 	onSubmit,
 	onCancel,
 }: StudioVideoEditFormProps) {
+	const userId = useAuthStore((s) => s.user?._id);
 	const [thumbnailFile, setThumbnailFile] = useState<File | null>(null);
+	const initialDraft = useMemo<StudioVideoEditValues>(
+		() => ({
+			title: video.title,
+			description: video.description,
+			isPublished: video.isPublished,
+		}),
+		[video.description, video.isPublished, video.title],
+	);
+
+	const {
+		restoredDraft,
+		isRestored,
+		saveDraft,
+		clearDraft,
+		discardDraft,
+	} = usePersistedDraft<StudioVideoEditValues>({
+		flow: 'studio-video-edit',
+		entityId: video._id,
+		userId,
+		enabled: Boolean(video._id),
+		initialData: initialDraft,
+	});
+
 	const {
 		register,
 		control,
 		handleSubmit,
+		reset,
 		formState: { errors },
 	} = useForm<StudioVideoEditValues>({
 		resolver: zodResolver(studioVideoEditSchema),
-		defaultValues: {
-			title: video.title,
-			description: video.description,
-			isPublished: video.isPublished,
-		},
+		defaultValues: restoredDraft ?? initialDraft,
 	});
+
+	const watchedTitle = useWatch({ control, name: 'title' }) ?? '';
+	const watchedDescription = useWatch({ control, name: 'description' }) ?? '';
+	const watchedIsPublished = useWatch({ control, name: 'isPublished' });
+
+	useEffect(() => {
+		saveDraft({
+			title: watchedTitle,
+			description: watchedDescription,
+			isPublished: watchedIsPublished,
+		});
+	}, [saveDraft, watchedDescription, watchedIsPublished, watchedTitle]);
+
+	const handleDiscardDraft = () => {
+		discardDraft();
+		reset(initialDraft);
+	};
+
+	const handleCancel = () => {
+		clearDraft();
+		onCancel();
+	};
 
 	return (
 		<form
-			onSubmit={handleSubmit((values) =>
-				onSubmit({ ...values, thumbnailFile: thumbnailFile ?? undefined }),
-			)}
+			onSubmit={handleSubmit(async (values) => {
+				try {
+					await onSubmit({
+						...values,
+						thumbnailFile: thumbnailFile ?? undefined,
+					});
+					clearDraft();
+				} catch {
+					// Keep persisted draft when update fails
+				}
+			})}
 			className="surface-hover space-y-5 rounded-[4px] border border-[var(--border)] bg-[var(--card)] p-6 text-[var(--foreground)]"
 		>
+			<DraftStatusBanner
+				visible={isRestored}
+				onDiscard={handleDiscardDraft}
+				disabled={isPending}
+			/>
 			<div className="space-y-1.5">
 				<Label htmlFor="studio-video-title">Title</Label>
 				<Input
@@ -144,7 +205,7 @@ export function StudioVideoEditForm({
 					type="button"
 					variant="outline"
 					disabled={isPending}
-					onClick={onCancel}
+					onClick={handleCancel}
 				>
 					Cancel
 				</Button>

@@ -98,12 +98,13 @@ export default function StudioVideoEditPage() {
 				video={video}
 				isPending={updateVideoMutation.isPending}
 				onCancel={returnToStudio}
-				onSubmit={(values) =>
-					updateVideoMutation.mutate(
-						{ videoId: video._id, ...values },
-						{ onSuccess: returnToStudio },
-					)
-				}
+				onSubmit={async (values) => {
+					await updateVideoMutation.mutateAsync({
+						videoId: video._id,
+						...values,
+					});
+					returnToStudio();
+				}}
 			/>
 		</div>
 	);

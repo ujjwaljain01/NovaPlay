@@ -2,6 +2,8 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 
 import { likedQueryKeys } from '@/features/liked/queries/liked.query-keys';
+import { assertOnlineForMutation } from '@/hooks/useNetworkStatus';
+import { isOfflineMutationError } from '@/lib/network-status';
 import { toggleVideoLike } from '../api/video.api';
 import { videoQueryKeys } from '../queries/video.query-keys';
 import type { EnrichedVideo } from '../types/video.schemas';
@@ -13,6 +15,7 @@ export function useVideoLike(videoId: string) {
 		mutationFn: () => toggleVideoLike(videoId),
 
 		onMutate: async () => {
+			assertOnlineForMutation();
 			if (!videoId) {
 				return { previousVideo: undefined };
 			}
@@ -49,10 +52,16 @@ export function useVideoLike(videoId: string) {
 					context.previousVideo,
 				);
 			}
+			if (isOfflineMutationError(err)) {
+				return;
+			}
 			toast.error(err.message || 'Failed to update like status');
 		},
 
-		onSettled: () => {
+		onSettled: (_data, error) => {
+			if (isOfflineMutationError(error)) {
+				return;
+			}
 			if (videoId) {
 				queryClient.invalidateQueries({
 					queryKey: videoQueryKeys.detail(videoId),

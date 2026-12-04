@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
 	ChatCircleIcon,
@@ -7,6 +7,7 @@ import {
 	PencilSimpleIcon,
 	TrashIcon,
 } from '@/components/icons';
+import { DraftStatusBanner } from '@/components/common/DraftStatusBanner';
 import { EmptyState } from '@/components/common/EmptyState';
 import { LoadingTransition } from '@/components/common/LoadingTransition';
 import { QueryErrorState } from '@/components/common/QueryErrorState';
@@ -26,6 +27,7 @@ import { useDeleteTweet } from '@/features/tweets/hooks/useDeleteTweet';
 import { useUpdateTweet } from '@/features/tweets/hooks/useUpdateTweet';
 import { useUserTweets } from '@/features/tweets/hooks/useUserTweets';
 import type { Tweet } from '@/features/tweets/types/tweet.types';
+import { usePersistedDraft } from '@/hooks/usePersistedDraft';
 import { formatUploadTime } from '@/lib/format-upload-time';
 import { StudioTweetsSkeleton } from './StudioSkeletons';
 
@@ -48,12 +50,41 @@ export function StudioTweetsManager({ userId }: StudioTweetsManagerProps) {
 	const [editContent, setEditContent] = useState('');
 	const [deletingTweet, setDeletingTweet] = useState<Tweet | null>(null);
 
+	const editingTweetOriginal = useMemo(
+		() => tweets.find((t) => t._id === editingTweetId)?.content ?? '',
+		[tweets, editingTweetId],
+	);
+	const editInitialData = useMemo(
+		() => ({ content: editingTweetOriginal }),
+		[editingTweetOriginal],
+	);
+
+	const tweetEditDraft = usePersistedDraft<{ content: string }>({
+		flow: 'tweet-edit',
+		entityId: editingTweetId ?? 'none',
+		userId,
+		enabled: Boolean(editingTweetId),
+		initialData: editInitialData,
+		isEmpty: (d) => !d.content.trim(),
+		isEqual: (a, b) => a.content.trim() === b.content.trim(),
+		onDiscard: () => setEditContent(editingTweetOriginal),
+	});
+
+	const [hydratedEditId, setHydratedEditId] = useState<string | null>(null);
+	if (editingTweetId !== hydratedEditId) {
+		setHydratedEditId(editingTweetId);
+		if (editingTweetId && tweetEditDraft.restoredDraft?.content) {
+			setEditContent(tweetEditDraft.restoredDraft.content);
+		}
+	}
+
 	const startEdit = (tweet: Tweet) => {
 		setEditingTweetId(tweet._id);
 		setEditContent(tweet.content);
 	};
 
 	const cancelEdit = () => {
+		tweetEditDraft.clearDraft();
 		setEditingTweetId(null);
 		setEditContent('');
 	};
@@ -66,7 +97,9 @@ export function StudioTweetsManager({ userId }: StudioTweetsManagerProps) {
 			{ tweetId, content: trimmed },
 			{
 				onSuccess: () => {
-					cancelEdit();
+					tweetEditDraft.clearDraft();
+					setEditingTweetId(null);
+					setEditContent('');
 				},
 			},
 		);
@@ -74,7 +107,10 @@ export function StudioTweetsManager({ userId }: StudioTweetsManagerProps) {
 
 	return (
 		<div className="space-y-6">
-			<TweetComposer placeholder="Share an update with your subscribers..." />
+			<TweetComposer
+				draftScope="studio"
+				placeholder="Share an update with your subscribers..."
+			/>
 
 			<LoadingTransition
 				isLoading={isLoading}
@@ -110,9 +146,18 @@ export function StudioTweetsManager({ userId }: StudioTweetsManagerProps) {
 							>
 								{isEditing ? (
 									<div className="space-y-3">
+										<DraftStatusBanner
+											visible={tweetEditDraft.isRestored}
+											onDiscard={tweetEditDraft.discardDraft}
+											disabled={updateTweetMutation.isPending}
+										/>
 										<Textarea
 											value={editContent}
-											onChange={(e) => setEditContent(e.target.value)}
+											onChange={(e) => {
+												const next = e.target.value;
+												setEditContent(next);
+												tweetEditDraft.saveDraft({ content: next });
+											}}
 											rows={3}
 											maxLength={TWEET_MAX_LENGTH}
 										/>

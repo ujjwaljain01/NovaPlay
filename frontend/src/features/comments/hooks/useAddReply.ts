@@ -1,6 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { AxiosError } from 'axios';
 import { toast } from 'sonner';
+import { assertOnlineForMutation } from '@/hooks/useNetworkStatus';
+import { isOfflineMutationError } from '@/lib/network-status';
 import { addComment } from '../api/comment.api';
 import { commentQueryKeys } from '../queries/comment.query-keys';
 import {
@@ -18,6 +20,9 @@ export function useAddReply(targetId: string, parentCommentId: string) {
 
 	return useMutation({
 		mutationFn: (content: string) => addComment(parentCommentId, content),
+		onMutate: () => {
+			assertOnlineForMutation();
+		},
 		onSuccess: (newReply: EnrichedComment) => {
 			toast.success('Reply added');
 
@@ -77,6 +82,9 @@ export function useAddReply(targetId: string, parentCommentId: string) {
 			}
 		},
 		onError: (err: AxiosError<{ message?: string }>) => {
+			if (isOfflineMutationError(err)) {
+				return;
+			}
 			toast.error(
 				err?.response?.data?.message || err.message || 'Failed to post reply',
 			);

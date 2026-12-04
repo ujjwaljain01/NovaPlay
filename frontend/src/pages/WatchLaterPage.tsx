@@ -102,6 +102,11 @@ export default function WatchLaterPage() {
 						setDraftVideos(previousDraft);
 					}
 				},
+				onUndo: () => {
+					if (isEditing) {
+						setDraftVideos(previousDraft);
+					}
+				},
 			},
 		);
 	};

@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 
+import { assertOnlineForMutation } from '@/hooks/useNetworkStatus';
+import { isOfflineMutationError } from '@/lib/network-status';
 import { toggleCommentLike } from '../api/comment.api';
 import { commentQueryKeys } from '../queries/comment.query-keys';
 
@@ -27,6 +29,7 @@ export function useToggleCommentLike(
 	const mutation = useMutation({
 		mutationFn: () => toggleCommentLike(commentId),
 		onMutate: () => {
+			assertOnlineForMutation();
 			const previousLiked = isLiked;
 			const previousCount = likesCount;
 			const nextLiked = !previousLiked;
@@ -43,9 +46,15 @@ export function useToggleCommentLike(
 				setIsLiked(context.previousLiked);
 				setLikesCount(context.previousCount);
 			}
+			if (isOfflineMutationError(err)) {
+				return;
+			}
 			toast.error(err.message || 'Failed to toggle comment like');
 		},
-		onSettled: () => {
+		onSettled: (_data, error) => {
+			if (isOfflineMutationError(error)) {
+				return;
+			}
 			queryClient.invalidateQueries({ queryKey: commentQueryKeys.all });
 		},
 	});
