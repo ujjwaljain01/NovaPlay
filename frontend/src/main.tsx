@@ -1,6 +1,7 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 
+import '@fontsource-variable/geist';
 import '@/styles/globals.css';
 
 import App from './App';

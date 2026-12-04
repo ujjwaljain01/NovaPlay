@@ -87,6 +87,7 @@ export const API = {
 
 	dashboard: {
 		stats: '/dashboard/stats',
+		analytics: '/dashboard/analytics',
 		videos: '/dashboard/videos',
 	},
 

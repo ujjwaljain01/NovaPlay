@@ -1,9 +1,13 @@
 import { API, apiClient } from '@/api';
 import type { ApiResponse } from '@/types/video.types';
 import {
+	StudioAnalyticsSchema,
 	StudioStatsSchema,
 	StudioVideoListSchema,
 	StudioVideoSchema,
+	type AnalyticsGranularity,
+	type AnalyticsRange,
+	type StudioAnalytics,
 	type StudioStats,
 	type StudioVideo,
 } from '../types/studio.schemas';
@@ -21,6 +25,24 @@ export const getStudioStats = async (): Promise<StudioStats> => {
 		API.dashboard.stats,
 	);
 	return StudioStatsSchema.parse(data.data);
+};
+
+export interface StudioAnalyticsParams {
+	range?: AnalyticsRange;
+	granularity?: AnalyticsGranularity;
+}
+
+export const getStudioAnalytics = async ({
+	range = '30d',
+	granularity = 'day',
+}: StudioAnalyticsParams = {}): Promise<StudioAnalytics> => {
+	const { data } = await apiClient.get<ApiResponse<unknown>>(
+		API.dashboard.analytics,
+		{
+			params: { range, granularity },
+		},
+	);
+	return StudioAnalyticsSchema.parse(data.data);
 };
 
 export const getMyVideos = async (): Promise<StudioVideo[]> => {

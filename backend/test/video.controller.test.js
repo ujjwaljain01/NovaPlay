@@ -4,6 +4,7 @@ import mongoose from "mongoose";
 import videoRouter from "../src/routes/video.routes.js";
 import {
   getAllVideos,
+  incrementViews,
   updateVideoAssets,
 } from "../src/controllers/video.controller.js";
 import {
@@ -11,6 +12,7 @@ import {
   verifyJWT,
 } from "../src/middlewares/auth.middleware.js";
 import { Video } from "../src/models/video.model.js";
+import { ChannelDailyMetric } from "../src/models/channelDailyMetric.model.js";
 import { User } from "../src/models/user.model.js";
 
 const oid = (hexSuffix) =>
@@ -232,4 +234,33 @@ test("updateVideoAssets supports JSON R2 asset updates and enforces ownership an
   assert.equal(okRes.statusCode, 200);
   assert.equal(saved, true);
   assert.equal(mockVideo.thumbnailPublicId, "videos/thumbnails/new.jpg");
+});
+
+test("incrementViews preserves scalar view response and upserts ChannelDailyMetric", async (t) => {
+  const ownerId = oid("801");
+  const videoId = oid("802");
+  let upsertArgs = null;
+
+  t.mock.method(Video, "findByIdAndUpdate", async () => ({
+    _id: videoId,
+    owner: ownerId,
+    views: 42,
+  }));
+  t.mock.method(ChannelDailyMetric, "updateOne", async (...args) => {
+    upsertArgs = args;
+    return { acknowledged: true };
+  });
+
+  const res = await invokeController(incrementViews, {
+    params: { videoId: videoId.toString() },
+  });
+
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.data, 42);
+  assert.ok(upsertArgs);
+  assert.equal(upsertArgs[0].owner.toString(), ownerId.toString());
+  assert.ok(upsertArgs[0].date instanceof Date);
+  assert.equal(upsertArgs[0].date.toISOString().endsWith("T00:00:00.000Z"), true);
+  assert.deepEqual(upsertArgs[1], { $inc: { views: 1 } });
+  assert.deepEqual(upsertArgs[2], { upsert: true });
 });

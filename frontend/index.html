@@ -1,9 +1,44 @@
 <!doctype html>
-<html lang="en" data-theme="light">
+<html lang="en" suppressHydrationWarning>
 	<head>
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 		<title>Novaplay</title>
+		<script>
+			(function () {
+				var key = 'NovaPlay-theme';
+				var allowed = ['light', 'dark', 'night', 'system'];
+				var raw = null;
+				try {
+					raw = window.localStorage.getItem(key);
+					if (raw && raw.charAt(0) === '{') {
+						var parsed = JSON.parse(raw);
+						var legacy = parsed && parsed.state && parsed.state.theme;
+						if (typeof legacy === 'string' && allowed.indexOf(legacy) !== -1) {
+							raw = legacy;
+							window.localStorage.setItem(key, legacy);
+						} else {
+							raw = 'system';
+							window.localStorage.removeItem(key);
+						}
+					}
+				} catch (e) {
+					raw = 'system';
+				}
+				var theme = allowed.indexOf(raw) !== -1 ? raw : 'system';
+				var resolved =
+					theme === 'system'
+						? window.matchMedia &&
+							window.matchMedia('(prefers-color-scheme: dark)').matches
+							? 'dark'
+							: 'light'
+						: theme;
+				var root = document.documentElement;
+				root.classList.remove('light', 'dark', 'night');
+				root.classList.add(resolved);
+				root.setAttribute('data-theme', resolved);
+			})();
+		</script>
 	</head>
 	<body>
 		<div id="root"></div>

@@ -2,12 +2,6 @@ export type Theme = 'light' | 'dark' | 'night' | 'system';
 
 export type ResolvedTheme = Exclude<Theme, 'system'>;
 
-export interface ThemeState {
-	theme: Theme;
+export const THEME_STORAGE_KEY = 'NovaPlay-theme';
 
-	resolvedTheme: ResolvedTheme;
-
-	setTheme: (theme: Theme) => void;
-
-	setResolvedTheme: (theme: ResolvedTheme) => void;
-}
+export const SUPPORTED_THEMES = ['light', 'dark', 'night'] as const;

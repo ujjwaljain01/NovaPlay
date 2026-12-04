@@ -1,15 +1,27 @@
-import { useThemeStore } from '@/store/theme.store';
+import { useTheme as useNextTheme } from 'next-themes';
+import type { ResolvedTheme, Theme } from '@/types/theme.types';
 
 export function useTheme() {
-	const store = useThemeStore();
+	const {
+		theme = 'system',
+		resolvedTheme = 'light',
+		setTheme,
+		systemTheme,
+		themes,
+	} = useNextTheme();
+
+	const activeTheme = (theme as Theme) || 'system';
+	const activeResolved = (resolvedTheme as ResolvedTheme) || 'light';
 
 	return {
-		...store,
-
-		isDark: store.resolvedTheme === 'dark',
-
-		isLight: store.resolvedTheme === 'light',
-
-		isSystem: store.theme === 'system',
+		theme: activeTheme,
+		resolvedTheme: activeResolved,
+		setTheme: (nextTheme: Theme) => setTheme(nextTheme),
+		systemTheme,
+		themes,
+		isDark: activeResolved === 'dark' || activeResolved === 'night',
+		isNight: activeResolved === 'night',
+		isLight: activeResolved === 'light',
+		isSystem: activeTheme === 'system',
 	};
 }

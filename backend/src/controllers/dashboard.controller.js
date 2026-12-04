@@ -1,9 +1,18 @@
 import mongoose from "mongoose";
 import { Video } from "../models/video.model.js";
 import { Subscription } from "../models/subscription.model.js";
+import { Like } from "../models/like.model.js";
+import { Comment } from "../models/comment.model.js";
+import { ChannelDailyMetric } from "../models/channelDailyMetric.model.js";
 import { ApiError } from "../utils/ApiError.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
 import { asyncHandler } from "../utils/asynchandler.js";
+import {
+  ANALYTICS_GRANULARITIES,
+  ANALYTICS_RANGES,
+  buildAnalyticsWindow,
+  mergeAnalyticsSeries,
+} from "../utils/analyticsDate.js";
 
 const getChannelStats = asyncHandler(async (req, res) => {
   const ownerId = req.user?._id;
@@ -166,5 +175,143 @@ const getChannelVideos = asyncHandler(async (req, res) => {
     );
 });
 
+const buildBucketExpression = (dateField, granularity) =>
+  granularity === "week"
+    ? {
+        $dateTrunc: {
+          date: `$${dateField}`,
+          unit: "week",
+          binSize: 1,
+          startOfWeek: "monday",
+        },
+      }
+    : {
+        $dateTrunc: {
+          date: `$${dateField}`,
+          unit: "day",
+        },
+      };
 
-export { getChannelStats, getChannelVideos };
+const aggregateMetricSeries = (Model, match, dateField, granularity, sumExpr = 1) =>
+  Model.aggregate([
+    { $match: match },
+    {
+      $group: {
+        _id: buildBucketExpression(dateField, granularity),
+        count: { $sum: sumExpr },
+      },
+    },
+    { $sort: { _id: 1 } },
+  ]);
+
+const getChannelAnalytics = asyncHandler(async (req, res) => {
+  const ownerId = req.user?._id;
+
+  if (!ownerId) {
+    throw new ApiError(401, "Unauthorized request");
+  }
+
+  const rawRange = req.query?.range;
+  const rawGranularity = req.query?.granularity;
+
+  const range =
+    rawRange === undefined || rawRange === ""
+      ? "30d"
+      : typeof rawRange === "string"
+        ? rawRange.trim()
+        : null;
+  if (!range || !ANALYTICS_RANGES.includes(range)) {
+    throw new ApiError(
+      400,
+      `Invalid analytics range. Expected one of: ${ANALYTICS_RANGES.join(", ")}`
+    );
+  }
+
+  const granularity =
+    rawGranularity === undefined || rawGranularity === ""
+      ? "day"
+      : typeof rawGranularity === "string"
+        ? rawGranularity.trim()
+        : null;
+  if (!granularity || !ANALYTICS_GRANULARITIES.includes(granularity)) {
+    throw new ApiError(
+      400,
+      `Invalid analytics granularity. Expected one of: ${ANALYTICS_GRANULARITIES.join(", ")}`
+    );
+  }
+
+  const ownerObjectId = new mongoose.Types.ObjectId(ownerId);
+  const windowConfig = buildAnalyticsWindow({ range, granularity });
+  const { startDate, endDate, queryEndDate, buckets } = windowConfig;
+
+  const ownedVideos = await Video.find({ owner: ownerObjectId })
+    .select("_id")
+    .lean();
+  const videoIds = ownedVideos.map((video) => video._id);
+
+  const createdRangeFilter = { $gte: startDate, $lte: queryEndDate };
+
+  const [viewRows, subscriberRows, likeRows, commentRows] = await Promise.all([
+    aggregateMetricSeries(
+      ChannelDailyMetric,
+      { owner: ownerObjectId, date: { $gte: startDate, $lte: endDate } },
+      "date",
+      granularity,
+      "$views"
+    ),
+    aggregateMetricSeries(
+      Subscription,
+      { channel: ownerObjectId, createdAt: createdRangeFilter },
+      "createdAt",
+      granularity
+    ),
+    videoIds.length > 0
+      ? aggregateMetricSeries(
+          Like,
+          {
+            targetType: "Video",
+            targetId: { $in: videoIds },
+            createdAt: createdRangeFilter,
+          },
+          "createdAt",
+          granularity
+        )
+      : Promise.resolve([]),
+    videoIds.length > 0
+      ? aggregateMetricSeries(
+          Comment,
+          {
+            targetType: "Video",
+            targetId: { $in: videoIds },
+            createdAt: createdRangeFilter,
+          },
+          "createdAt",
+          granularity
+        )
+      : Promise.resolve([]),
+  ]);
+
+  const { series, totals } = mergeAnalyticsSeries(buckets, {
+    viewRows,
+    subscriberRows,
+    likeRows,
+    commentRows,
+  });
+
+  return res.status(200).json(
+    new ApiResponse(
+      200,
+      {
+        range,
+        granularity,
+        startDate: startDate.toISOString(),
+        endDate: endDate.toISOString(),
+        totals,
+        series,
+      },
+      "Channel analytics retrieved successfully"
+    )
+  );
+});
+
+export { getChannelStats, getChannelVideos, getChannelAnalytics };

@@ -90,3 +90,45 @@ export function StudioTweetsSkeleton({ count = 3 }: { count?: number }) {
 		</div>
 	);
 }
+
+/**
+ * Time-series analytics skeleton matching StudioAnalyticsSection.
+ */
+export function StudioAnalyticsSkeleton() {
+	return (
+		<div
+			role="status"
+			aria-busy="true"
+			aria-label="Loading studio analytics"
+		>
+			<span className="sr-only">Loading studio analytics</span>
+			<div aria-hidden="true" className="space-y-4">
+				<div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+					<div className="space-y-1.5">
+						<Skeleton className="h-5 w-40 rounded-[3px] bg-[var(--skeleton)]" />
+						<Skeleton className="h-3.5 w-64 max-w-full rounded-[3px] bg-[var(--skeleton)]" />
+					</div>
+					<Skeleton className="h-11 w-full rounded-[3px] bg-[var(--skeleton)] sm:h-9 sm:w-52" />
+				</div>
+
+				<div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+					{Array.from({ length: 2 }).map((_, index) => (
+						<div
+							key={index}
+							className="min-w-0 rounded-[4px] border border-[var(--border)] bg-[var(--card)] p-5 space-y-4"
+						>
+							<div className="flex items-start justify-between gap-3">
+								<div className="space-y-1.5">
+									<Skeleton className="h-4 w-36 rounded-[3px] bg-[var(--skeleton)]" />
+									<Skeleton className="h-3 w-48 rounded-[3px] bg-[var(--skeleton)]" />
+								</div>
+								<Skeleton className="h-7 w-24 rounded-[3px] bg-[var(--skeleton)]" />
+							</div>
+							<Skeleton className="h-[260px] w-full rounded-[3px] bg-[var(--skeleton)]" />
+						</div>
+					))}
+				</div>
+			</div>
+		</div>
+	);
+}

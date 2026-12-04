@@ -2,8 +2,10 @@ import mongoose from "mongoose";
 import ffmpeg from "fluent-ffmpeg";
 import ffprobeInstaller from "@ffprobe-installer/ffprobe";
 import { Video } from "../models/video.model.js";
+import { ChannelDailyMetric } from "../models/channelDailyMetric.model.js";
 import { Playlist } from "../models/playlist.model.js";
 import { User } from "../models/user.model.js";
+import { getUtcDayStart } from "../utils/analyticsDate.js";
 import { ApiError } from "../utils/ApiError.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
 import { asyncHandler } from "../utils/asynchandler.js";
@@ -761,11 +763,23 @@ const incrementViews = asyncHandler(async (req, res) => {
   const updatedVideo = await Video.findByIdAndUpdate(
     videoId,
     { $inc: { views: 1 } },
-    { new: true, projection: { views: 1 } }
+    { new: true, projection: { views: 1, owner: 1 } }
   );
 
   if (!updatedVideo) {
     throw new ApiError(404, "Video not found");
+  }
+
+  if (updatedVideo.owner) {
+    try {
+      await ChannelDailyMetric.updateOne(
+        { owner: updatedVideo.owner, date: getUtcDayStart() },
+        { $inc: { views: 1 } },
+        { upsert: true }
+      );
+    } catch (metricError) {
+      console.error("Failed to record daily channel view metric:", metricError);
+    }
   }
 
   return res

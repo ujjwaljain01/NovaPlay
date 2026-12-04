@@ -4,11 +4,11 @@
    Theme 1: Light (Caramellatte)
    Theme 2: Dark (Daisy UI Black / YouTube)
    Theme 3: Night (Daisy UI Night)
-======================================================================== */
+   ======================================================================== */
 
 /* ==========================================================================
    THEME 1: LIGHT (Caramellatte)
-========================================================================== */
+   ========================================================================== */
 [data-theme="light"] {
     color-scheme: light;
 
@@ -23,8 +23,8 @@
     --popover-foreground: var(--foreground);
 
     /* Brand */
-    --primary: oklch(43% 0.12 42);
-    --primary-foreground: oklch(99% 0 0);
+    --primary: oklch(46% 0.13 42);
+    --primary-foreground: #FFFFFF;
     --secondary: #F1F2F4;
     --secondary-foreground: var(--foreground);
     --accent: #F1F2F4;
@@ -32,12 +32,12 @@
 
     /* Muted */
     --muted: #F1F2F4;
-    --muted-foreground: #626872;
+    --muted-foreground: #5A606A;
 
     /* Borders */
-    --border: rgba(0, 0, 0, 0.09);
-    --input: rgba(0, 0, 0, 0.09);
-    --ring: #626872;
+    --border: rgba(0, 0, 0, 0.11);
+    --input: rgba(0, 0, 0, 0.18);
+    --ring: #5A606A;
 
     /* Radius */
     --radius: 3px;
@@ -52,7 +52,7 @@
     --sidebar-accent-foreground: var(--foreground);
 
     /* Navbar */
-    --navbar: oklch(100% 0 0);
+    --navbar: #FFFFFF;
     --navbar-border: var(--border);
 
     /* Video Cards */
@@ -65,33 +65,33 @@
     --skeleton: #E9EAED;
 
     /* Scrollbar */
-    --scrollbar: oklch(96% 0.01 75);
-    --scrollbar-thumb: oklch(74% 0.02 75);
+    --scrollbar: #F4F5F7;
+    --scrollbar-thumb: #B4BAC4;
 
-    /* Semantic Colors */
-    --success: oklch(68% 0.18 145);
-    --warning: oklch(80% 0.17 85);
-    --destructive: oklch(63% 0.23 28);
-    --info: oklch(68% 0.17 240);
+    /* Semantic Colors (AA >= 4.5:1 on Light surfaces) */
+    --success: oklch(48% 0.16 145);
+    --warning: oklch(55% 0.15 70);
+    --destructive: oklch(50% 0.21 28);
+    --info: oklch(50% 0.17 240);
 
     /* YouTube Tokens */
     --youtube-red: #ff0033;
-    --verified-blue: #3ea6ff;
-    --live-red: #ff1744;
-    --premium-gold: #d6a21d;
-    --creator-purple: #8b5cf6;
+    --verified-blue: #1d74d4;
+    --live-red: #d91438;
+    --premium-gold: #a67806;
+    --creator-purple: #6d28d9;
 
     /* Charts */
-    --chart-1: oklch(70% 0.15 40);
-    --chart-2: oklch(65% 0.15 120);
-    --chart-3: oklch(60% 0.16 220);
-    --chart-4: oklch(75% 0.15 85);
-    --chart-5: oklch(68% 0.17 300);
+    --chart-1: oklch(62% 0.15 40);
+    --chart-2: oklch(56% 0.15 120);
+    --chart-3: oklch(52% 0.16 220);
+    --chart-4: oklch(64% 0.15 85);
+    --chart-5: oklch(58% 0.17 300);
 }
 
 /* ==========================================================================
    THEME 2: DARK (DaisyUI Black / YouTube)
-========================================================================== */
+   ========================================================================== */
 [data-theme="dark"] {
     color-scheme: dark;
 
@@ -101,40 +101,42 @@
 
     /* Surfaces */
     --card: #13161C;
-    --card-foreground: #F4F5F7;
+    --card-foreground: var(--foreground);
     --popover: #1B1F27;
-    --popover-foreground: #F4F5F7;
+    --popover-foreground: var(--foreground);
 
     /* Brand */
-    --primary: oklch(43% 0.12 42);
+    --primary: oklch(50% 0.14 42);
     --primary-foreground: #FFFFFF;
     --secondary: #1B1F27;
-    --secondary-foreground: #F4F5F7;
+    --secondary-foreground: var(--foreground);
     --accent: #1B1F27;
-    --accent-foreground: #F4F5F7;
+    --accent-foreground: var(--foreground);
 
     /* Muted */
     --muted: #13161C;
     --muted-foreground: #AEB4BE;
 
     /* Borders */
-    --border: rgba(255, 255, 255, 0.09);
-    --input: rgba(255, 255, 255, 0.09);
+    --border: rgba(255, 255, 255, 0.12);
+    --input: rgba(255, 255, 255, 0.18);
     --ring: #AEB4BE;
+
+    /* Radius */
     --radius: 3px;
 
     /* Sidebar */
     --sidebar: #13161C;
-    --sidebar-foreground: #F4F5F7;
-    --sidebar-border: rgba(255, 255, 255, 0.09);
+    --sidebar-foreground: var(--foreground);
+    --sidebar-border: var(--border);
     --sidebar-hover: #1B1F27;
     --sidebar-active: #1B1F27;
     --sidebar-accent: #1B1F27;
-    --sidebar-accent-foreground: #F4F5F7;
+    --sidebar-accent-foreground: var(--foreground);
 
     /* Navbar */
     --navbar: #0B0D10;
-    --navbar-border: rgba(255, 255, 255, 0.09);
+    --navbar-border: var(--border);
 
     /* Video Cards */
     --video-card: transparent;
@@ -149,18 +151,18 @@
     --scrollbar: #13161C;
     --scrollbar-thumb: #404650;
 
-    /* Semantic Colors */
-    --success: #22c55e;
-    --warning: #f59e0b;
-    --destructive: #ef4444;
-    --info: #3b82f6;
+    /* Semantic Colors (AA >= 4.5:1 on Dark surfaces & tinted badges) */
+    --success: #4ade80;
+    --warning: #fbbf24;
+    --destructive: #f87171;
+    --info: #60a5fa;
 
     /* YouTube Tokens */
     --youtube-red: #ff0033;
     --verified-blue: #3ea6ff;
-    --live-red: #ff1744;
-    --premium-gold: #d6a21d;
-    --creator-purple: #8b5cf6;
+    --live-red: #ff3b5c;
+    --premium-gold: #eab308;
+    --creator-purple: #a78bfa;
 
     /* Charts */
     --chart-1: #ff7a59;
@@ -172,78 +174,80 @@
 
 /* ==========================================================================
    THEME 3: NIGHT (DaisyUI Night)
-========================================================================== */
+   ========================================================================== */
 [data-theme="night"] {
     color-scheme: dark;
 
-    /* Core (base-100 & slate-50) */
-    --background: #0B0D10;
-    --foreground: #F4F5F7;
+    /* Core (Midnight Slate) */
+    --background: #0F172A;
+    --foreground: #F1F5F9;
 
-    /* Surfaces (neutral / base-200) */
-    --card: #13161C;
-    --card-foreground: #F4F5F7;
-    --popover: #1B1F27;
-    --popover-foreground: #F4F5F7;
+    /* Surfaces */
+    --card: #162033;
+    --card-foreground: var(--foreground);
+    --popover: #1E293B;
+    --popover-foreground: var(--foreground);
 
     /* Brand */
-    --primary: oklch(43% 0.12 42);
+    --primary: oklch(50% 0.14 42);
     --primary-foreground: #FFFFFF;
-    --secondary: #1B1F27;
-    --secondary-foreground: #F4F5F7;
-    --accent: #1B1F27;
-    --accent-foreground: #F4F5F7;
+    --secondary: #1E293B;
+    --secondary-foreground: var(--foreground);
+    --accent: #1E293B;
+    --accent-foreground: var(--foreground);
 
     /* Muted */
-    --muted: #13161C;
-    --muted-foreground: #AEB4BE;
+    --muted: #162033;
+    --muted-foreground: #A5B4C8;
 
     /* Borders */
-    --border: rgba(255, 255, 255, 0.09);
-    --input: rgba(255, 255, 255, 0.09);
-    --ring: #AEB4BE;
+    --border: rgba(148, 163, 184, 0.16);
+    --input: rgba(148, 163, 184, 0.22);
+    --ring: #94A3B8;
+
+    /* Radius */
     --radius: 3px;
 
     /* Sidebar */
-    --sidebar: #13161C;
-    --sidebar-foreground: #F4F5F7;
-    --sidebar-border: rgba(255, 255, 255, 0.09);
-    --sidebar-hover: #1B1F27;
-    --sidebar-active: #1B1F27;
-    --sidebar-accent: #1B1F27;
-    --sidebar-accent-foreground: #F4F5F7;
+    --sidebar: #162033;
+    --sidebar-foreground: var(--foreground);
+    --sidebar-border: var(--border);
+    --sidebar-hover: #1E293B;
+    --sidebar-active: #1E293B;
+    --sidebar-accent: #1E293B;
+    --sidebar-accent-foreground: var(--foreground);
 
     /* Navbar */
-    --navbar: #0B0D10;
-    --navbar-border: rgba(255, 255, 255, 0.09);
+    --navbar: #0F172A;
+    --navbar-border: var(--border);
 
     /* Video Cards */
     --video-card: transparent;
-    --video-card-hover: #1B1F27;
-    --surface-hover: #1B1F27;
+    --video-card-hover: #1E293B;
+    --surface-hover: #1E293B;
     --thumbnail-scrim: linear-gradient(to top, rgba(0, 0, 0, 0.82), transparent);
 
     /* Skeleton */
-    --skeleton: #1B1F27;
+    --skeleton: #1E293B;
 
     /* Scrollbar */
-    --scrollbar: #13161C;
-    --scrollbar-thumb: #404650;
+    --scrollbar: #162033;
+    --scrollbar-thumb: #3B4A62;
 
-    /* Semantic Colors */
+    /* Semantic Colors (AA >= 4.5:1 on Night slate surfaces) */
     --success: #2dd4bf;
     --warning: #f4bf50;
-    --destructive: #fb7085;
-    --info: #0ca5e9;
+    --destructive: #fb8596;
+    --info: #38bdf8;
 
-    /* YouTube Tokens (Retained for NovaPlay consistency) */
+    /* YouTube Tokens */
     --youtube-red: #ff0033;
     --verified-blue: #38bdf8;
     --live-red: #fb7085;
     --premium-gold: #f4bf50;
     --creator-purple: #818cf8;
 
-    /* Charts (Adapted to match Night's vibrant palette) */
+    /* Charts */
     --chart-1: #38bdf8;
     --chart-2: #818cf8;
     --chart-3: #f471b5;

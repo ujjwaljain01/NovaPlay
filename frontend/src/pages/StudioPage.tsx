@@ -4,6 +4,7 @@ import { FeatherIcon, VideoCameraIcon } from '@/components/icons';
 import { ErrorBoundary } from '@/components/common/ErrorBoundary';
 import { Button } from '@/components/ui/button';
 import { useAuthStore } from '@/features/auth/auth.store';
+import { StudioAnalyticsSection } from '@/features/studio/components/StudioAnalyticsSection';
 import { StudioStatsGrid } from '@/features/studio/components/StudioStatsGrid';
 import { StudioTweetsManager } from '@/features/studio/components/StudioTweetsManager';
 import { StudioVideoDeleteDialog } from '@/features/studio/components/StudioVideoDeleteDialog';
@@ -69,6 +70,10 @@ export default function StudioPage() {
 					isError={statsError}
 					isRetrying={statsFetching}
 					onRetry={() => void refetchStats()}
+				/>
+
+				<StudioAnalyticsSection
+					hasLifetimeViews={(stats?.totalViews ?? 0) > 0}
 				/>
 
 				<div className="flex items-center gap-2 border-b border-[var(--border)] pb-3">
