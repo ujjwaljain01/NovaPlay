@@ -25,6 +25,20 @@ const ensureNotSystemPlaylist = (playlist) => {
 
 const sanitizeText = (text) => (typeof text === "string" ? text.trim() : "");
 
+const ALLOWED_VISIBILITIES = new Set(["public", "private"]);
+
+const parseOptionalVisibility = (rawVisibility) => {
+  if (rawVisibility === undefined) return undefined;
+  if (typeof rawVisibility !== "string") {
+    throw new ApiError(400, "Visibility must be 'public' or 'private'");
+  }
+  const normalized = rawVisibility.trim();
+  if (!ALLOWED_VISIBILITIES.has(normalized)) {
+    throw new ApiError(400, "Visibility must be 'public' or 'private'");
+  }
+  return normalized;
+};
+
 const buildPopulatedPlaylistPipeline = (matchFilter) => [
   {
     $match: matchFilter,
@@ -131,6 +145,7 @@ const buildPopulatedPlaylistPipeline = (matchFilter) => [
       _id: 1,
       name: 1,
       description: 1,
+      visibility: { $ifNull: ["$visibility", "private"] },
       isSystem: 1,
       systemType: 1,
       videos: "$videoDetails",
@@ -147,6 +162,7 @@ const ensureWatchLaterPlaylist = async (ownerId) =>
         name: "Watch Later",
         description: "Saved videos to watch later",
         owner: ownerId,
+        visibility: "private",
         isSystem: true,
         systemType: "watch_later",
         videos: [],
@@ -163,6 +179,7 @@ const createPlaylist = asyncHandler(async (req, res) => {
 
   const name = sanitizeText(req.body?.name);
   const description = sanitizeText(req.body?.description);
+  const visibility = parseOptionalVisibility(req.body?.visibility) ?? "private";
 
   if (!name) {
     throw new ApiError(400, "Playlist name is required");
@@ -185,6 +202,7 @@ const createPlaylist = asyncHandler(async (req, res) => {
     name,
     description,
     owner: req.user._id,
+    visibility,
   });
 
   if (!playlist) {
@@ -260,11 +278,16 @@ const updatePlaylist = asyncHandler(async (req, res) => {
     req.body?.description !== undefined
       ? sanitizeText(req.body.description)
       : undefined;
+  const visibility = parseOptionalVisibility(req.body?.visibility);
 
-  if (name === undefined && description === undefined) {
+  if (
+    name === undefined &&
+    description === undefined &&
+    visibility === undefined
+  ) {
     throw new ApiError(
       400,
-      "At least one field (name or description) is required"
+      "At least one field (name, description, or visibility) is required"
     );
   }
 
@@ -292,6 +315,10 @@ const updatePlaylist = asyncHandler(async (req, res) => {
     }
 
     playlist.description = description;
+  }
+
+  if (visibility !== undefined) {
+    playlist.visibility = visibility;
   }
 
   const updatedPlaylist = await playlist.save();
@@ -469,37 +496,89 @@ const reorderPlaylistVideos = asyncHandler(async (req, res) => {
     );
 });
 
-//router.route("/user/:userId").get(getUserPlaylists);
-const getUserPlaylists = asyncHandler(async (req, res) => {
+const buildFirstVideoLookupStage = () => ({
+  $lookup: {
+    from: "videos",
+    let: { firstVideoId: { $arrayElemAt: ["$videos", 0] } },
+    pipeline: [
+      { $match: { $expr: { $eq: ["$_id", "$$firstVideoId"] } } },
+      { $project: { _id: 0, thumbnail: 1 } },
+    ],
+    as: "firstVideo",
+  },
+});
+
+//router.route("/channel/:userId").get(getChannelPublicPlaylists);
+const getChannelPublicPlaylists = asyncHandler(async (req, res) => {
   const { userId } = req.params;
   ensureValidObjectId(userId, "user id");
 
   const playlists = await Playlist.aggregate([
     {
-      $match: { owner: new mongoose.Types.ObjectId(userId) },
-    },
-    {
-      $lookup: {
-        from: "videos",
-        let: { firstVideoId: { $arrayElemAt: ["$videos", 0] } },
-        pipeline: [
-          { $match: { $expr: { $eq: ["$_id", "$$firstVideoId"] } } },
-          { $project: { _id: 0, thumbnail: 1 } },
-        ],
-        as: "firstVideo",
+      $match: {
+        owner: new mongoose.Types.ObjectId(userId),
+        visibility: "public",
+        isSystem: { $ne: true },
+        $or: [{ systemType: null }, { systemType: { $exists: false } }],
       },
     },
+    {
+      $sort: { updatedAt: -1 },
+    },
+    buildFirstVideoLookupStage(),
+    {
+      $project: {
+        _id: 1,
+        name: 1,
+        description: 1,
+        thumbnail: {
+          $ifNull: [{ $arrayElemAt: ["$firstVideo.thumbnail", 0] }, null],
+        },
+        videoCount: { $size: { $ifNull: ["$videos", []] } },
+        updatedAt: 1,
+      },
+    },
+  ]);
+
+  return res
+    .status(200)
+    .json(
+      new ApiResponse(
+        200,
+        playlists,
+        "Channel public playlists fetched successfully"
+      )
+    );
+});
+
+//router.route("/user/:userId").get(getUserPlaylists);
+const getUserPlaylists = asyncHandler(async (req, res) => {
+  const { userId } = req.params;
+  ensureValidObjectId(userId, "user id");
+
+  const normalizedUserId = new mongoose.Types.ObjectId(userId).toString();
+  if (!req.user?._id || req.user._id.toString() !== normalizedUserId) {
+    throw new ApiError(403, "You are not allowed to access these playlists");
+  }
+
+  const playlists = await Playlist.aggregate([
+    {
+      $match: { owner: new mongoose.Types.ObjectId(userId) },
+    },
+    buildFirstVideoLookupStage(),
     {
       $project: {
         _id: 1,
         name: 1,
         description: 1,
         owner: 1,
+        visibility: 1,
         isSystem: 1,
         systemType: 1,
         videos: 1,
         totalVideos: { $size: "$videos" },
         firstVideoThumbnail: { $arrayElemAt: ["$firstVideo.thumbnail", 0] },
+        updatedAt: 1,
       },
     },
   ]);
@@ -513,6 +592,7 @@ const getUserPlaylists = asyncHandler(async (req, res) => {
 
 export {
   createPlaylist,
+  getChannelPublicPlaylists,
   getPlaylistById,
   getWatchLaterPlaylist,
   updatePlaylist,

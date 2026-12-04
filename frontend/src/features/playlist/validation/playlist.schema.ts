@@ -14,3 +14,9 @@ export const playlistFormSchema = z.object({
 });
 
 export type PlaylistFormValues = z.infer<typeof playlistFormSchema>;
+
+export const playlistCreateFormSchema = playlistFormSchema.extend({
+	visibility: z.enum(['public', 'private']),
+});
+
+export type PlaylistCreateFormValues = z.infer<typeof playlistCreateFormSchema>;

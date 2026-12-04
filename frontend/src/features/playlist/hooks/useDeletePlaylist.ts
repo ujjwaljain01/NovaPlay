@@ -16,6 +16,7 @@ export function useDeletePlaylist() {
 		},
 		onSettled: () => {
 			queryClient.invalidateQueries({ queryKey: playlistQueryKeys.lists() });
+			queryClient.invalidateQueries({ queryKey: playlistQueryKeys.channels() });
 		},
 	});
 }

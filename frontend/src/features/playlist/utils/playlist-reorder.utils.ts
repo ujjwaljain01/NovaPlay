@@ -1,6 +1,7 @@
 import type {
 	PlaylistDetail,
 	PlaylistVideoStub,
+	PlaylistVisibility,
 } from '../types/playlist.schemas';
 
 export function haveSameVideoOrder(
@@ -60,8 +61,10 @@ export function buildPlaylistReorderAnnouncement(
 export interface PlaylistSaveChangesInput {
 	initialName: string;
 	initialDescription: string;
+	initialVisibility?: PlaylistVisibility;
 	draftName: string;
 	draftDescription: string;
+	draftVisibility?: PlaylistVisibility;
 	initialVideos: readonly Pick<PlaylistVideoStub, '_id'>[];
 	draftVideos: readonly Pick<PlaylistVideoStub, '_id'>[];
 	isSystem: boolean;
@@ -69,6 +72,7 @@ export interface PlaylistSaveChangesInput {
 
 export interface PlaylistSaveChangesResult {
 	metadataChanged: boolean;
+	visibilityChanged: boolean;
 	orderChanged: boolean;
 	normalizedName: string;
 	normalizedDescription: string;
@@ -77,22 +81,27 @@ export interface PlaylistSaveChangesResult {
 export function getPlaylistSaveChanges({
 	initialName,
 	initialDescription,
+	initialVisibility = 'private',
 	draftName,
 	draftDescription,
+	draftVisibility = initialVisibility,
 	initialVideos,
 	draftVideos,
 	isSystem,
 }: PlaylistSaveChangesInput): PlaylistSaveChangesResult {
 	const normalizedName = draftName.trim();
 	const normalizedDescription = draftDescription.trim();
+	const visibilityChanged = !isSystem && draftVisibility !== initialVisibility;
 	const metadataChanged =
 		!isSystem &&
 		(normalizedName !== initialName.trim() ||
-			normalizedDescription !== initialDescription.trim());
+			normalizedDescription !== initialDescription.trim() ||
+			visibilityChanged);
 	const orderChanged = !haveSameVideoOrder(initialVideos, draftVideos);
 
 	return {
 		metadataChanged,
+		visibilityChanged,
 		orderChanged,
 		normalizedName,
 		normalizedDescription,

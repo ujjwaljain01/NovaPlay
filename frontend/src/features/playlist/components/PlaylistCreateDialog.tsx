@@ -1,4 +1,4 @@
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
 	Dialog,
@@ -13,16 +13,17 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { FormMessage } from '@/components/form/FormMessage';
+import { PlaylistVisibilitySelector } from './PlaylistVisibilitySelector';
 import {
-	playlistFormSchema,
-	type PlaylistFormValues,
+	playlistCreateFormSchema,
+	type PlaylistCreateFormValues,
 } from '../validation/playlist.schema';
 
 interface PlaylistCreateDialogProps {
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
 	isPending?: boolean;
-	onSubmit: (values: PlaylistFormValues) => void;
+	onSubmit: (values: PlaylistCreateFormValues) => void;
 }
 
 export function PlaylistCreateDialog({
@@ -33,21 +34,36 @@ export function PlaylistCreateDialog({
 }: PlaylistCreateDialogProps) {
 	const {
 		register,
+		control,
+		setValue,
 		handleSubmit,
 		reset,
 		formState: { errors },
-	} = useForm<PlaylistFormValues>({
-		resolver: zodResolver(playlistFormSchema),
-		defaultValues: { name: '', description: '' },
+	} = useForm<PlaylistCreateFormValues>({
+		resolver: zodResolver(playlistCreateFormSchema),
+		defaultValues: { name: '', description: '', visibility: 'private' },
 	});
 
-	const handleFormSubmit = (values: PlaylistFormValues) => {
+	const selectedVisibility = useWatch({
+		control,
+		name: 'visibility',
+		defaultValue: 'private',
+	});
+
+	const handleFormSubmit = (values: PlaylistCreateFormValues) => {
 		onSubmit(values);
-		reset();
+		reset({ name: '', description: '', visibility: 'private' });
+	};
+
+	const handleDialogChange = (nextOpen: boolean) => {
+		if (!nextOpen) {
+			reset({ name: '', description: '', visibility: 'private' });
+		}
+		onOpenChange(nextOpen);
 	};
 
 	return (
-		<Dialog open={open} onOpenChange={onOpenChange}>
+		<Dialog open={open} onOpenChange={handleDialogChange}>
 			<DialogContent className="border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] sm:max-w-md">
 				<DialogHeader>
 					<DialogTitle>Create playlist</DialogTitle>
@@ -81,11 +97,24 @@ export function PlaylistCreateDialog({
 						<FormMessage message={errors.description?.message} />
 					</div>
 
+					<PlaylistVisibilitySelector
+						idPrefix="playlist-create-visibility"
+						value={selectedVisibility}
+						disabled={isPending}
+						error={errors.visibility?.message}
+						onChange={(nextVisibility) =>
+							setValue('visibility', nextVisibility, {
+								shouldDirty: true,
+								shouldValidate: true,
+							})
+						}
+					/>
+
 					<DialogFooter>
 						<Button
 							type="button"
 							variant="outline"
-							onClick={() => onOpenChange(false)}
+							onClick={() => handleDialogChange(false)}
 							disabled={isPending}
 						>
 							Cancel

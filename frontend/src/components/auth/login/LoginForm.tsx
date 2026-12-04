@@ -40,7 +40,7 @@ export function LoginForm() {
 
 			toast.success('Welcome back!');
 
-			navigate(ROUTES.STUDIO, {
+			navigate(ROUTES.HOME, {
 				replace: true,
 			});
 		} catch (error: unknown) {

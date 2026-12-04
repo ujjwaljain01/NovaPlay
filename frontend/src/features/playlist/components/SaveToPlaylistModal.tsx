@@ -20,6 +20,7 @@ import { cn } from '@/lib/utils';
 import { ROUTES } from '@/routes/route-paths';
 import { usePlaylists } from '../hooks/usePlaylists';
 import { useToggleVideoInPlaylist } from '../hooks/useToggleVideoInPlaylist';
+import { PlaylistVisibilityBadge } from './PlaylistVisibilityBadge';
 
 export interface SaveToPlaylistModalProps {
 	open: boolean;
@@ -152,17 +153,23 @@ export function SaveToPlaylistModal({
 												</div>
 											</div>
 
-											{isWatchLater ? (
-												<ClockIcon
-													size={16}
-													className="shrink-0 text-muted-foreground"
+											<div className="flex shrink-0 items-center gap-2">
+												<PlaylistVisibilityBadge
+													visibility={playlist.visibility}
+													compact
 												/>
-											) : (
-												<PlaylistIcon
-													size={16}
-													className="shrink-0 text-muted-foreground"
-												/>
-											)}
+												{isWatchLater ? (
+													<ClockIcon
+														size={16}
+														className="shrink-0 text-muted-foreground"
+													/>
+												) : (
+													<PlaylistIcon
+														size={16}
+														className="shrink-0 text-muted-foreground"
+													/>
+												)}
+											</div>
 										</label>
 									);
 								})}

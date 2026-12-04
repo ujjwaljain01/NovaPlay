@@ -3,6 +3,7 @@ import { motion, useReducedMotion } from 'motion/react';
 import { PlaylistIcon, TrashIcon } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import type { Playlist } from '../types/playlist.schemas';
+import { PlaylistVisibilityBadge } from './PlaylistVisibilityBadge';
 
 interface PlaylistCardProps {
 	_id: Playlist['_id'];
@@ -10,6 +11,7 @@ interface PlaylistCardProps {
 	description: Playlist['description'];
 	totalVideos: Playlist['totalVideos'];
 	firstVideoThumbnail?: Playlist['firstVideoThumbnail'];
+	visibility?: Playlist['visibility'];
 	isSystem?: boolean;
 	onDelete?: () => void;
 }
@@ -20,6 +22,7 @@ export function PlaylistCard({
 	description,
 	totalVideos,
 	firstVideoThumbnail,
+	visibility,
 	isSystem = false,
 	onDelete,
 }: PlaylistCardProps) {
@@ -64,13 +67,20 @@ export function PlaylistCard({
 			</Link>
 
 			<div className="flex flex-1 items-start justify-between gap-2 p-3.5">
-				<Link to={detailHref} className="min-w-0 flex-1 space-y-1">
-					<h3 className="card-title text-[var(--foreground)]">
-						{name}
-					</h3>
-					<p className="line-clamp-2 text-xs text-[var(--muted-foreground)]">
-						{description}
-					</p>
+				<Link to={detailHref} className="min-w-0 flex-1 space-y-1.5">
+					<div className="space-y-1">
+						<h3 className="card-title text-[var(--foreground)]">
+							{name}
+						</h3>
+						<p className="line-clamp-2 text-xs text-[var(--muted-foreground)]">
+							{description}
+						</p>
+					</div>
+					{visibility ? (
+						<div>
+							<PlaylistVisibilityBadge visibility={visibility} />
+						</div>
+					) : null}
 				</Link>
 
 				{!isSystem && onDelete ? (

@@ -19,6 +19,7 @@ export function useCreatePlaylist() {
 		},
 		onSettled: () => {
 			queryClient.invalidateQueries({ queryKey: playlistQueryKeys.lists() });
+			queryClient.invalidateQueries({ queryKey: playlistQueryKeys.channels() });
 		},
 	});
 }

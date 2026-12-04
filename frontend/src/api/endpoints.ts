@@ -50,6 +50,7 @@ export const API = {
 	playlist: {
 		create: '/playlist',
 		watchLater: '/playlist/watch-later',
+		channel: (userId: string) => `/playlist/channel/${userId}`,
 		list: (userId: string) => `/playlist/user/${userId}`,
 		detail: (playlistId: string) => `/playlist/${playlistId}`,
 		update: (playlistId: string) => `/playlist/${playlistId}`,

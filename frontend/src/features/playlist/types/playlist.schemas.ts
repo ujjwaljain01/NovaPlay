@@ -15,11 +15,16 @@ export const PlaylistVideoStubSchema = z.object({
 
 export type PlaylistVideoStub = z.infer<typeof PlaylistVideoStubSchema>;
 
+export const PlaylistVisibilitySchema = z.enum(['public', 'private']);
+
+export type PlaylistVisibility = z.infer<typeof PlaylistVisibilitySchema>;
+
 export const PlaylistSchema = z.object({
 	_id: z.string(),
 	name: z.string(),
 	description: z.string(),
 	owner: z.string().optional(),
+	visibility: PlaylistVisibilitySchema.optional().default('private'),
 	isSystem: z.boolean().optional().default(false),
 	systemType: z.enum(['watch_later']).nullable().optional(),
 	totalVideos: z.number().optional().default(0),
@@ -33,6 +38,23 @@ export type Playlist = z.infer<typeof PlaylistSchema>;
 
 export const PlaylistListSchema = z.array(PlaylistSchema);
 
+export const PublicChannelPlaylistSchema = z.object({
+	_id: z.string(),
+	name: z.string(),
+	description: z.string(),
+	thumbnail: z.string().nullable(),
+	videoCount: z.number(),
+	updatedAt: z.string(),
+});
+
+export type PublicChannelPlaylist = z.infer<
+	typeof PublicChannelPlaylistSchema
+>;
+
+export const PublicChannelPlaylistListSchema = z.array(
+	PublicChannelPlaylistSchema,
+);
+
 export const PlaylistDetailOwnerSchema = z.object({
 	_id: z.string(),
 	avatar: z.string().optional(),
@@ -43,6 +65,7 @@ export const PlaylistDetailSchema = z.object({
 	_id: z.string(),
 	name: z.string(),
 	description: z.string(),
+	visibility: PlaylistVisibilitySchema.optional().default('private'),
 	isSystem: z.boolean().optional().default(false),
 	systemType: z.enum(['watch_later']).nullable().optional(),
 	videos: z.array(PlaylistVideoStubSchema),

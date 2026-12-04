@@ -44,6 +44,7 @@ export const ensureWatchLaterPlaylist = async (
         name: "Watch Later",
         description: "Saved videos to watch later",
         owner: userId,
+        visibility: "private",
         isSystem: true,
         systemType: "watch_later",
         videos: [],

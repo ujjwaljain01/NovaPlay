@@ -4,18 +4,23 @@ import {
 	PlaylistDetailSchema,
 	PlaylistListSchema,
 	PlaylistSchema,
+	PublicChannelPlaylistListSchema,
 	type Playlist,
 	type PlaylistDetail,
+	type PlaylistVisibility,
+	type PublicChannelPlaylist,
 } from '../types/playlist.schemas';
 
 export interface CreatePlaylistPayload {
 	name: string;
 	description: string;
+	visibility?: PlaylistVisibility;
 }
 
 export interface UpdatePlaylistPayload {
 	name?: string;
 	description?: string;
+	visibility?: PlaylistVisibility;
 }
 
 export const createPlaylist = async (
@@ -35,6 +40,15 @@ export const getUserPlaylists = async (
 		API.playlist.list(userId),
 	);
 	return PlaylistListSchema.parse(data.data);
+};
+
+export const getChannelPlaylists = async (
+	userId: string,
+): Promise<PublicChannelPlaylist[]> => {
+	const { data } = await apiClient.get<ApiResponse<unknown>>(
+		API.playlist.channel(userId),
+	);
+	return PublicChannelPlaylistListSchema.parse(data.data);
 };
 
 export const getPlaylistById = async (

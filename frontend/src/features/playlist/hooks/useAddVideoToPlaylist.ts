@@ -22,6 +22,7 @@ export function useAddVideoToPlaylist() {
 		},
 		onSettled: (_data, _error, { playlistId }) => {
 			queryClient.invalidateQueries({ queryKey: playlistQueryKeys.lists() });
+			queryClient.invalidateQueries({ queryKey: playlistQueryKeys.channels() });
 			queryClient.invalidateQueries({
 				queryKey: playlistQueryKeys.detail(playlistId),
 			});

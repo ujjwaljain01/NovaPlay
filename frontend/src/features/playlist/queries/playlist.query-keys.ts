@@ -5,6 +5,11 @@ export const playlistQueryKeys = {
 
 	list: (userId: string) => [...playlistQueryKeys.lists(), userId] as const,
 
+	channels: () => [...playlistQueryKeys.all, 'channel'] as const,
+
+	channel: (userId: string) =>
+		[...playlistQueryKeys.channels(), userId] as const,
+
 	details: () => [...playlistQueryKeys.all, 'detail'] as const,
 
 	detail: (playlistId: string) =>

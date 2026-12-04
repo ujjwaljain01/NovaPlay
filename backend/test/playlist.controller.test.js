@@ -3,12 +3,17 @@ import assert from "node:assert/strict";
 import mongoose from "mongoose";
 import playlistRouter from "../src/routes/playlist.routes.js";
 import {
+  createPlaylist,
+  getChannelPublicPlaylists,
   getPlaylistById,
+  getUserPlaylists,
   getWatchLaterPlaylist,
   reorderPlaylistVideos,
+  updatePlaylist,
 } from "../src/controllers/playlist.controller.js";
 import { verifyJWT } from "../src/middlewares/auth.middleware.js";
 import { Playlist } from "../src/models/playlist.model.js";
+import { ensureWatchLaterPlaylist as ensureOnboardingWatchLater } from "../src/services/userOnboarding.service.js";
 
 const oid = (hexSuffix) =>
   new mongoose.Types.ObjectId(hexSuffix.padStart(24, "0"));
@@ -31,17 +36,53 @@ const invokeController = (handler, req) =>
     });
   });
 
-test("playlistRouter applies verifyJWT and mounts PATCH /:playlistId/reorder", () => {
-  const jwtLayer = playlistRouter.stack.find(
+test("playlistRouter mounts GET /channel/:userId publicly before /:playlistId and attaches verifyJWT to protected routes", () => {
+  const globalJwtLayer = playlistRouter.stack.find(
     (layer) => !layer.route && layer.handle === verifyJWT
   );
-  assert.ok(jwtLayer, "Expected verifyJWT middleware on playlistRouter");
+  assert.equal(globalJwtLayer, undefined, "Global router.use(verifyJWT) must not be mounted");
 
-  const reorderLayer = playlistRouter.stack.find(
-    (layer) => layer.route?.path === "/:playlistId/reorder"
+  const routeLayers = playlistRouter.stack.filter((layer) => layer.route);
+  const channelIndex = routeLayers.findIndex(
+    (layer) => layer.route.path === "/channel/:userId"
   );
-  assert.ok(reorderLayer, "Expected /:playlistId/reorder route");
+  const detailIndex = routeLayers.findIndex(
+    (layer) => layer.route.path === "/:playlistId"
+  );
 
+  assert.ok(channelIndex >= 0, "Expected /channel/:userId route");
+  assert.ok(detailIndex > channelIndex, "/channel/:userId must be registered before /:playlistId");
+
+  const channelHandles = routeLayers[channelIndex].route.stack
+    .filter((entry) => entry.method === "get")
+    .map((entry) => entry.handle);
+  assert.equal(channelHandles.includes(verifyJWT), false);
+  assert.equal(channelHandles.at(-1), getChannelPublicPlaylists);
+
+  const expectedProtectedPaths = [
+    { path: "/", method: "post" },
+    { path: "/watch-later", method: "get" },
+    { path: "/:playlistId", method: "get" },
+    { path: "/:playlistId", method: "patch" },
+    { path: "/:playlistId", method: "delete" },
+    { path: "/:playlistId/reorder", method: "patch" },
+    { path: "/add/:videoId/:playlistId", method: "patch" },
+    { path: "/remove/:videoId/:playlistId", method: "patch" },
+    { path: "/user/:userId", method: "get" },
+  ];
+
+  for (const { path, method } of expectedProtectedPaths) {
+    const layer = routeLayers.find((entry) => entry.route.path === path);
+    assert.ok(layer, `Expected route ${path}`);
+    const handles = layer.route.stack
+      .filter((entry) => entry.method === method)
+      .map((entry) => entry.handle);
+    assert.equal(handles[0], verifyJWT, `Expected verifyJWT on ${method.toUpperCase()} ${path}`);
+  }
+
+  const reorderLayer = routeLayers.find(
+    (layer) => layer.route.path === "/:playlistId/reorder"
+  );
   const patchHandles = reorderLayer.route.stack
     .filter((entry) => entry.method === "patch")
     .map((entry) => entry.handle);
@@ -112,6 +153,9 @@ test("getPlaylistById and getWatchLaterPlaylist preserve persisted $videos order
     assert.match(serialized, /"\$videos"/);
     assert.match(serialized, /"\$\$video\._id"/);
     assert.match(serialized, /"\$\$videoId"/);
+
+    const projectStage = pipeline.at(-1)?.$project;
+    assert.deepEqual(projectStage?.visibility, { $ifNull: ["$visibility", "private"] });
   }
 });
 
@@ -236,4 +280,327 @@ test("reorderPlaylistVideos validates inputs, ownership, and exact permutations"
     watchLaterDoc.videos.map((id) => id.toString()),
     [v2.toString(), v3.toString(), v1.toString()]
   );
+});
+
+test("Playlist schema defaults visibility to private, validates enum, and indexes public lookups", () => {
+  const ownerId = oid("101");
+  const defaultDoc = new Playlist({
+    name: "My List",
+    description: "Desc",
+    owner: ownerId,
+  });
+  assert.equal(defaultDoc.visibility, "private");
+  assert.equal(defaultDoc.validateSync(), undefined);
+
+  const publicDoc = new Playlist({
+    name: "Public List",
+    description: "Desc",
+    owner: ownerId,
+    visibility: "public",
+  });
+  assert.equal(publicDoc.validateSync(), undefined);
+
+  const invalidDoc = new Playlist({
+    name: "Invalid List",
+    description: "Desc",
+    owner: ownerId,
+    visibility: "unlisted",
+  });
+  const validationError = invalidDoc.validateSync();
+  assert.ok(validationError?.errors?.visibility, "Expected enum validation error for unlisted visibility");
+
+  const indexes = Playlist.schema.indexes();
+  assert.ok(
+    indexes.some(
+      ([fields]) =>
+        fields.owner === 1 &&
+        fields.visibility === 1 &&
+        fields.isSystem === 1 &&
+        fields.updatedAt === -1
+    ),
+    "Expected compound index for public channel playlist queries"
+  );
+});
+
+test("ensureWatchLaterPlaylist sets visibility to private during onboarding and lazy upsert", async (t) => {
+  const userId = oid("111");
+  const capturedUpdates = [];
+
+  const mockModel = {
+    async findOneAndUpdate(_filter, update) {
+      capturedUpdates.push(update);
+      return {
+        _id: oid("222"),
+        owner: userId,
+        isSystem: true,
+        systemType: "watch_later",
+        visibility: "private",
+        videos: [],
+      };
+    },
+  };
+
+  await ensureOnboardingWatchLater(userId, mockModel);
+  assert.equal(capturedUpdates[0].$setOnInsert.visibility, "private");
+
+  t.mock.method(Playlist, "findOneAndUpdate", async (_filter, update) => {
+    capturedUpdates.push(update);
+    return {
+      _id: oid("222"),
+      owner: userId,
+      isSystem: true,
+      systemType: "watch_later",
+      visibility: "private",
+      videos: [],
+    };
+  });
+  t.mock.method(Playlist, "aggregate", async () => []);
+
+  const result = await invokeController(getWatchLaterPlaylist, {
+    user: { _id: userId },
+  });
+  assert.equal(result.statusCode, 200);
+  assert.equal(capturedUpdates[1].$setOnInsert.visibility, "private");
+});
+
+test("getChannelPublicPlaylists validates userId, enforces public non-system match, and projects only guest-safe fields", async (t) => {
+  const channelOwnerId = oid("401");
+
+  const badId = await invokeController(getChannelPublicPlaylists, {
+    params: { userId: "bad-id" },
+  });
+  assert.equal(badId.statusCode, 400);
+
+  let capturedPipeline = null;
+  const updatedAt = new Date("2026-12-01T12:00:00Z");
+
+  // Simulate MongoDB filtering against mixed documents (public, private, Watch Later, legacy missing fields)
+  const sampleDocs = [
+    {
+      _id: oid("501"),
+      name: "Public Picks",
+      description: "Visible",
+      owner: channelOwnerId,
+      visibility: "public",
+      isSystem: false,
+      systemType: null,
+      videos: [oid("601"), oid("602")],
+      firstThumb: "https://cdn.example.com/1.jpg",
+      updatedAt,
+    },
+    {
+      _id: oid("502"),
+      name: "Secret List",
+      description: "Hidden",
+      owner: channelOwnerId,
+      visibility: "private",
+      isSystem: false,
+      systemType: null,
+      videos: [],
+      updatedAt,
+    },
+    {
+      _id: oid("503"),
+      name: "Watch Later",
+      description: "Saved",
+      owner: channelOwnerId,
+      visibility: "private",
+      isSystem: true,
+      systemType: "watch_later",
+      videos: [oid("601")],
+      updatedAt,
+    },
+    {
+      _id: oid("504"),
+      name: "Legacy No Visibility",
+      description: "Old doc",
+      owner: channelOwnerId,
+      videos: [],
+      updatedAt,
+    },
+    {
+      _id: oid("505"),
+      name: "Legacy Watch Later Without isSystem",
+      description: "Old WL",
+      owner: channelOwnerId,
+      visibility: "public",
+      systemType: "watch_later",
+      videos: [],
+      updatedAt,
+    },
+  ];
+
+  t.mock.method(Playlist, "aggregate", async (pipeline) => {
+    capturedPipeline = pipeline;
+    const match = pipeline.find((s) => s.$match)?.$match ?? {};
+    return sampleDocs
+      .filter(
+        (doc) =>
+          doc.owner.toString() === match.owner.toString() &&
+          doc.visibility === match.visibility &&
+          doc.isSystem !== true &&
+          (doc.systemType === null || doc.systemType === undefined)
+      )
+      .map((doc) => ({
+        _id: doc._id,
+        name: doc.name,
+        description: doc.description,
+        thumbnail: doc.firstThumb ?? null,
+        videoCount: doc.videos.length,
+        updatedAt: doc.updatedAt,
+      }));
+  });
+
+  const response = await invokeController(getChannelPublicPlaylists, {
+    params: { userId: channelOwnerId.toString() },
+  });
+
+  assert.equal(response.statusCode, 200);
+  assert.equal(response.body.data.length, 1);
+  assert.deepEqual(Object.keys(response.body.data[0]).sort(), [
+    "_id",
+    "description",
+    "name",
+    "thumbnail",
+    "updatedAt",
+    "videoCount",
+  ]);
+  assert.equal(response.body.data[0].name, "Public Picks");
+  assert.equal(response.body.data[0].videoCount, 2);
+
+  const matchStage = capturedPipeline.find((s) => s.$match)?.$match;
+  assert.equal(matchStage.visibility, "public");
+  assert.deepEqual(matchStage.isSystem, { $ne: true });
+  assert.deepEqual(matchStage.$or, [
+    { systemType: null },
+    { systemType: { $exists: false } },
+  ]);
+
+  const sortStage = capturedPipeline.find((s) => s.$sort)?.$sort;
+  assert.deepEqual(sortStage, { updatedAt: -1 });
+
+  const projectStage = capturedPipeline.find((s) => s.$project)?.$project;
+  assert.equal(projectStage.owner, undefined);
+  assert.equal(projectStage.videos, undefined);
+  assert.equal(projectStage.isSystem, undefined);
+  assert.equal(projectStage.systemType, undefined);
+  assert.equal(projectStage.visibility, undefined);
+});
+
+test("getUserPlaylists rejects non-owners with 403 and includes visibility and updatedAt for owner", async (t) => {
+  const ownerId = oid("701");
+  const otherId = oid("702");
+
+  const forbidden = await invokeController(getUserPlaylists, {
+    params: { userId: ownerId.toString() },
+    user: { _id: otherId },
+  });
+  assert.equal(forbidden.statusCode, 403);
+
+  let capturedPipeline = null;
+  t.mock.method(Playlist, "aggregate", async (pipeline) => {
+    capturedPipeline = pipeline;
+    return [
+      {
+        _id: oid("703"),
+        name: "Private List",
+        description: "Desc",
+        owner: ownerId,
+        visibility: "private",
+        isSystem: false,
+        systemType: null,
+        videos: [],
+        totalVideos: 0,
+        firstVideoThumbnail: null,
+        updatedAt: new Date("2026-12-01T12:00:00Z"),
+      },
+    ];
+  });
+
+  const ownerRes = await invokeController(getUserPlaylists, {
+    params: { userId: ownerId.toString() },
+    user: { _id: ownerId },
+  });
+  assert.equal(ownerRes.statusCode, 200);
+  const projectStage = capturedPipeline.find((s) => s.$project)?.$project;
+  assert.equal(projectStage.visibility, 1);
+  assert.equal(projectStage.updatedAt, 1);
+});
+
+test("createPlaylist and updatePlaylist validate optional visibility and preserve Watch Later protection", async (t) => {
+  const ownerId = oid("801");
+  const playlistId = oid("802");
+
+  // Invalid visibility on create -> 400
+  const invalidCreate = await invokeController(createPlaylist, {
+    body: { name: "Test", description: "Desc", visibility: "unlisted" },
+    user: { _id: ownerId },
+  });
+  assert.equal(invalidCreate.statusCode, 400);
+
+  // Default visibility on create -> private
+  let createdPayload = null;
+  t.mock.method(Playlist, "findOne", async () => null);
+  t.mock.method(Playlist, "create", async (doc) => {
+    createdPayload = doc;
+    return { _id: playlistId, ...doc };
+  });
+
+  const defaultCreate = await invokeController(createPlaylist, {
+    body: { name: "Default Private", description: "Desc" },
+    user: { _id: ownerId },
+  });
+  assert.equal(defaultCreate.statusCode, 201);
+  assert.equal(createdPayload.visibility, "private");
+
+  // Explicit public visibility on create -> public
+  const publicCreate = await invokeController(createPlaylist, {
+    body: { name: "Public Playlist", description: "Desc", visibility: "public" },
+    user: { _id: ownerId },
+  });
+  assert.equal(publicCreate.statusCode, 201);
+  assert.equal(createdPayload.visibility, "public");
+
+  // Update visibility on custom playlist -> 200
+  const customDoc = {
+    _id: playlistId,
+    owner: ownerId,
+    isSystem: false,
+    name: "Custom",
+    description: "Desc",
+    visibility: "private",
+    async save() {
+      return this;
+    },
+  };
+  t.mock.method(Playlist, "findById", async () => customDoc);
+
+  const invalidUpdate = await invokeController(updatePlaylist, {
+    params: { playlistId: playlistId.toString() },
+    body: { visibility: "friends" },
+    user: { _id: ownerId },
+  });
+  assert.equal(invalidUpdate.statusCode, 400);
+
+  const validUpdate = await invokeController(updatePlaylist, {
+    params: { playlistId: playlistId.toString() },
+    body: { visibility: "public" },
+    user: { _id: ownerId },
+  });
+  assert.equal(validUpdate.statusCode, 200);
+  assert.equal(customDoc.visibility, "public");
+
+  // Watch Later system playlist still blocked -> 403
+  t.mock.method(Playlist, "findById", async () => ({
+    _id: playlistId,
+    owner: ownerId,
+    isSystem: true,
+    visibility: "private",
+  }));
+  const systemBlocked = await invokeController(updatePlaylist, {
+    params: { playlistId: playlistId.toString() },
+    body: { visibility: "public" },
+    user: { _id: ownerId },
+  });
+  assert.equal(systemBlocked.statusCode, 403);
 });

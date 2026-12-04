@@ -99,6 +99,7 @@ test('getPlaylistSaveChanges detects metadata-only, reorder-only, both, none, an
 		}),
 		{
 			metadataChanged: false,
+			visibilityChanged: false,
 			orderChanged: false,
 			normalizedName: 'Favorites',
 			normalizedDescription: 'My playlist',
@@ -117,6 +118,7 @@ test('getPlaylistSaveChanges detects metadata-only, reorder-only, both, none, an
 		}),
 		{
 			metadataChanged: false,
+			visibilityChanged: false,
 			orderChanged: true,
 			normalizedName: 'Favorites',
 			normalizedDescription: 'My playlist',
@@ -135,6 +137,7 @@ test('getPlaylistSaveChanges detects metadata-only, reorder-only, both, none, an
 		}),
 		{
 			metadataChanged: true,
+			visibilityChanged: false,
 			orderChanged: false,
 			normalizedName: 'Updated Name',
 			normalizedDescription: 'Updated Desc',
@@ -143,16 +146,40 @@ test('getPlaylistSaveChanges detects metadata-only, reorder-only, both, none, an
 
 	assert.deepEqual(
 		getPlaylistSaveChanges({
+			initialName: 'Favorites',
+			initialDescription: 'My playlist',
+			initialVisibility: 'private',
+			draftName: 'Favorites',
+			draftDescription: 'My playlist',
+			draftVisibility: 'public',
+			initialVideos: sampleVideos,
+			draftVideos: [...sampleVideos],
+			isSystem: false,
+		}),
+		{
+			metadataChanged: true,
+			visibilityChanged: true,
+			orderChanged: false,
+			normalizedName: 'Favorites',
+			normalizedDescription: 'My playlist',
+		},
+	);
+
+	assert.deepEqual(
+		getPlaylistSaveChanges({
 			initialName: 'Watch Later',
 			initialDescription: 'Saved videos',
+			initialVisibility: 'private',
 			draftName: 'Hacked',
 			draftDescription: 'Hacked',
+			draftVisibility: 'public',
 			initialVideos: sampleVideos,
 			draftVideos: reordered,
 			isSystem: true,
 		}),
 		{
 			metadataChanged: false,
+			visibilityChanged: false,
 			orderChanged: true,
 			normalizedName: 'Hacked',
 			normalizedDescription: 'Hacked',

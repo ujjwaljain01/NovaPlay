@@ -588,9 +588,13 @@ test("getUserPlaylists projects videos array for membership checks", async () =>
       },
     };
 
-    await getUserPlaylists({ params: { userId: userId.toString() } }, res, (err) => {
-      if (err) throw err;
-    });
+    await getUserPlaylists(
+      { params: { userId: userId.toString() }, user: { _id: userId } },
+      res,
+      (err) => {
+        if (err) throw err;
+      }
+    );
 
     const projectStage = capturedPipeline.find((stage) => stage.$project);
     assert.equal(projectStage.$project.videos, 1);

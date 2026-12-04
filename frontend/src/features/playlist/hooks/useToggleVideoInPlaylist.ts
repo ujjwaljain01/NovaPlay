@@ -90,6 +90,9 @@ export function useToggleVideoInPlaylist(userId: string) {
 				queryKey: playlistQueryKeys.lists(),
 			});
 			void queryClient.invalidateQueries({
+				queryKey: playlistQueryKeys.channels(),
+			});
+			void queryClient.invalidateQueries({
 				queryKey: playlistQueryKeys.detail(playlistId),
 			});
 			void queryClient.invalidateQueries({

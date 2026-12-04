@@ -21,6 +21,11 @@ const playlistSchema = new Schema(
       ref: "User",
       required: true,
     },
+    visibility: {
+      type: String,
+      enum: ["public", "private"],
+      default: "private",
+    },
     isSystem: {
       type: Boolean,
       default: false,
@@ -45,5 +50,6 @@ playlistSchema.index(
 
 playlistSchema.index({ name: "text", description: "text" });
 playlistSchema.index({ createdAt: -1 });
+playlistSchema.index({ owner: 1, visibility: 1, isSystem: 1, updatedAt: -1 });
 
 export const Playlist = new mongoose.model("Playlist", playlistSchema);

@@ -17,11 +17,16 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useAuthStore } from '@/features/auth/auth.store';
 import { PlaylistVideoList } from '@/features/playlist/components/PlaylistVideoList';
+import { PlaylistVisibilityBadge } from '@/features/playlist/components/PlaylistVisibilityBadge';
+import { PlaylistVisibilitySelector } from '@/features/playlist/components/PlaylistVisibilitySelector';
 import { usePlaylistDetail } from '@/features/playlist/hooks/usePlaylistDetail';
 import { useRemoveVideoFromPlaylist } from '@/features/playlist/hooks/useRemoveVideoFromPlaylist';
 import { useReorderPlaylistVideos } from '@/features/playlist/hooks/useReorderPlaylistVideos';
 import { useUpdatePlaylist } from '@/features/playlist/hooks/useUpdatePlaylist';
-import type { PlaylistVideoStub } from '@/features/playlist/types/playlist.schemas';
+import type {
+	PlaylistVideoStub,
+	PlaylistVisibility,
+} from '@/features/playlist/types/playlist.schemas';
 import { getPlaylistSaveChanges } from '@/features/playlist/utils/playlist-reorder.utils';
 import { playlistFormSchema } from '@/features/playlist/validation/playlist.schema';
 import { ROUTES } from '@/routes/route-paths';
@@ -37,6 +42,8 @@ export default function PlaylistDetailPage() {
 	const [isEditing, setIsEditing] = useState(false);
 	const [draftName, setDraftName] = useState('');
 	const [draftDescription, setDraftDescription] = useState('');
+	const [draftVisibility, setDraftVisibility] =
+		useState<PlaylistVisibility>('private');
 	const [draftVideos, setDraftVideos] = useState<PlaylistVideoStub[]>([]);
 	const [metadataErrors, setMetadataErrors] = useState<{
 		name?: string;
@@ -55,6 +62,7 @@ export default function PlaylistDetailPage() {
 		if (!playlist) return;
 		setDraftName(playlist.name);
 		setDraftDescription(playlist.description);
+		setDraftVisibility(playlist.visibility ?? 'private');
 		setDraftVideos(playlist.videos);
 		setMetadataErrors({});
 		setIsEditing(true);
@@ -76,8 +84,10 @@ export default function PlaylistDetailPage() {
 		} = getPlaylistSaveChanges({
 			initialName: playlist.name,
 			initialDescription: playlist.description,
+			initialVisibility: playlist.visibility ?? 'private',
 			draftName,
 			draftDescription,
+			draftVisibility,
 			initialVideos: playlist.videos,
 			draftVideos,
 			isSystem: Boolean(playlist.isSystem),
@@ -114,6 +124,7 @@ export default function PlaylistDetailPage() {
 						payload: {
 							name: normalizedName,
 							description: normalizedDescription,
+							visibility: draftVisibility,
 						},
 					}),
 				);
@@ -219,6 +230,12 @@ export default function PlaylistDetailPage() {
 												/>
 												<FormMessage message={metadataErrors.description} />
 											</div>
+											<PlaylistVisibilitySelector
+												idPrefix="playlist-detail-visibility"
+												value={draftVisibility}
+												disabled={isSaving}
+												onChange={setDraftVisibility}
+											/>
 										</div>
 									) : (
 										<div className="space-y-1">
@@ -231,10 +248,17 @@ export default function PlaylistDetailPage() {
 										</div>
 									)}
 
-									<p className="pt-1 text-xs text-[var(--muted-foreground)]">
-										{displayedVideos.length}{' '}
-										{displayedVideos.length === 1 ? 'video' : 'videos'}
-									</p>
+									<div className="flex flex-wrap items-center gap-2 pt-1">
+										<p className="text-xs text-[var(--muted-foreground)]">
+											{displayedVideos.length}{' '}
+											{displayedVideos.length === 1 ? 'video' : 'videos'}
+										</p>
+										{!canEditMetadata ? (
+											<PlaylistVisibilityBadge
+												visibility={playlist.visibility}
+											/>
+										) : null}
+									</div>
 								</div>
 
 								{isOwner ? (

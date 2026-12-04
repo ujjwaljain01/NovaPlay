@@ -3,6 +3,7 @@ import {
   addVideoToPlaylist,
   createPlaylist,
   deletePlaylist,
+  getChannelPublicPlaylists,
   getPlaylistById,
   getUserPlaylists,
   getWatchLaterPlaylist,
@@ -14,22 +15,24 @@ import { verifyJWT } from "../middlewares/auth.middleware.js";
 
 const router = Router();
 
-router.use(verifyJWT); // Apply verifyJWT middleware to all routes in this file
+router.route("/channel/:userId").get(getChannelPublicPlaylists);
 
-router.route("/").post(createPlaylist);
-router.route("/watch-later").get(getWatchLaterPlaylist);
+router.route("/").post(verifyJWT, createPlaylist);
+router.route("/watch-later").get(verifyJWT, getWatchLaterPlaylist);
 
 router
   .route("/:playlistId")
-  .get(getPlaylistById)
-  .patch(updatePlaylist)
-  .delete(deletePlaylist);
+  .get(verifyJWT, getPlaylistById)
+  .patch(verifyJWT, updatePlaylist)
+  .delete(verifyJWT, deletePlaylist);
 
-router.route("/:playlistId/reorder").patch(reorderPlaylistVideos);
+router.route("/:playlistId/reorder").patch(verifyJWT, reorderPlaylistVideos);
 
-router.route("/add/:videoId/:playlistId").patch(addVideoToPlaylist);
-router.route("/remove/:videoId/:playlistId").patch(removeVideoFromPlaylist);
+router.route("/add/:videoId/:playlistId").patch(verifyJWT, addVideoToPlaylist);
+router
+  .route("/remove/:videoId/:playlistId")
+  .patch(verifyJWT, removeVideoFromPlaylist);
 
-router.route("/user/:userId").get(getUserPlaylists);
+router.route("/user/:userId").get(verifyJWT, getUserPlaylists);
 
 export default router;
