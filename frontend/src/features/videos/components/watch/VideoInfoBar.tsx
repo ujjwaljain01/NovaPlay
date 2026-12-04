@@ -1,10 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
 	ThumbsUpIcon,
-	ThumbsDownIcon,
 	ShareNetworkIcon,
 	BookmarkSimpleIcon,
-	DotsThreeIcon,
 	CheckIcon,
 } from '@/components/icons';
 import { toast } from 'sonner';
@@ -15,10 +13,13 @@ import {
 	TooltipContent,
 	TooltipTrigger,
 } from '@/components/ui/tooltip';
+import { VideoMenu } from '@/features/videos/components/VideoMenu';
+import { shareLink } from '@/lib/share';
 import { formatViews } from '@/lib/format-views';
 import { formatUploadTime } from '@/lib/format-upload-time';
 
 export interface VideoInfoBarProps {
+	videoId?: string;
 	title: string;
 	views: number;
 	createdAt: string;
@@ -30,7 +31,12 @@ export interface VideoInfoBarProps {
 	onOpenSaveModal?: () => void;
 }
 
+const COPIED_RESET_DELAY_MS = 2000;
+const CLIPBOARD_ERROR_MESSAGE =
+	'Unable to copy link. Please copy the URL from your browser address bar.';
+
 export function VideoInfoBar({
+	videoId,
 	title,
 	views,
 	createdAt,
@@ -41,35 +47,54 @@ export function VideoInfoBar({
 	onToggleLike,
 	onOpenSaveModal,
 }: VideoInfoBarProps) {
-	const [disliked, setDisliked] = useState(false);
 	const [copied, setCopied] = useState(false);
+	const copiedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+	useEffect(() => {
+		return () => {
+			if (copiedTimerRef.current !== null) {
+				clearTimeout(copiedTimerRef.current);
+			}
+		};
+	}, []);
+
+	const shareUrl =
+		typeof window !== 'undefined'
+			? videoId
+				? `${window.location.origin}/watch/${videoId}`
+				: window.location.href
+			: '';
 
 	const handleLike = () => {
 		if (!isAuthenticated) {
 			toast.info('Sign in to like this video');
 			return;
 		}
-		if (disliked) setDisliked(false);
 		onToggleLike();
 	};
 
-	const handleDislike = () => {
-		if (!isAuthenticated) {
-			toast.info('Sign in to dislike this video');
+	const handleShare = async () => {
+		if (!shareUrl) return;
+		const result = await shareLink({ title, url: shareUrl });
+
+		if (result.status === 'shared' || result.status === 'aborted') {
 			return;
 		}
-		const nextDisliked = !disliked;
-		setDisliked(nextDisliked);
-		if (nextDisliked && isLiked) {
-			onToggleLike();
-		}
-	};
 
-	const handleShare = () => {
-		navigator.clipboard.writeText(window.location.href);
-		setCopied(true);
-		toast.success('Link copied!');
-		setTimeout(() => setCopied(false), 2000);
+		if (result.status === 'copied') {
+			if (copiedTimerRef.current !== null) {
+				clearTimeout(copiedTimerRef.current);
+			}
+			setCopied(true);
+			toast.success('Link copied!');
+			copiedTimerRef.current = setTimeout(() => {
+				setCopied(false);
+				copiedTimerRef.current = null;
+			}, COPIED_RESET_DELAY_MS);
+			return;
+		}
+
+		toast.error(CLIPBOARD_ERROR_MESSAGE);
 	};
 
 	const handleSave = () => {
@@ -104,38 +129,32 @@ export function VideoInfoBar({
 				</div>
 
 				<div className="flex items-center gap-1.5">
-					<div className="flex items-center overflow-hidden rounded-[3px] border border-border/60 bg-muted/50">
-						<Button
-							variant="ghost"
-							size="sm"
-							onClick={handleLike}
-							disabled={isLikePending}
-							aria-pressed={isLiked}
-							className={`action-cluster gap-1.5 rounded-[3px] border-r border-border/40 px-3.5 py-2 text-xs font-semibold transition-colors ${
-								isLiked ? 'bg-muted/40 text-foreground' : 'text-foreground'
-							}`}
-						>
-							<ThumbsUpIcon size={18} weight={isLiked ? 'fill' : 'regular'} />
-							<span className="tabular-numerics">{likeCount > 0 ? likeCount : 'Like'}</span>
-						</Button>
-						<Button
-							variant="ghost"
-							size="sm"
-							onClick={handleDislike}
-							aria-pressed={disliked}
-							className={`action-cluster rounded-[3px] px-3 py-2 text-xs transition-colors ${
-								disliked ? 'bg-muted text-foreground' : 'text-foreground'
-							}`}
-						>
-							<ThumbsDownIcon size={18} weight={disliked ? 'fill' : 'regular'} />
-						</Button>
-					</div>
+					<Button
+						variant={isLiked ? 'default' : 'secondary'}
+						size="sm"
+						onClick={handleLike}
+						disabled={isLikePending}
+						aria-pressed={isLiked}
+						aria-label={
+							isLiked
+								? `Unlike video, ${likeCount} ${likeCount === 1 ? 'like' : 'likes'}`
+								: likeCount > 0
+									? `Like video, ${likeCount} ${likeCount === 1 ? 'like' : 'likes'}`
+									: 'Like video'
+						}
+						className="action-cluster min-h-11 gap-1.5 rounded-[3px] px-4 text-xs font-semibold transition-colors sm:min-h-9 sm:px-3.5"
+					>
+						<ThumbsUpIcon size={18} weight={isLiked ? 'fill' : 'regular'} />
+						<span className="tabular-numerics">{likeCount > 0 ? likeCount : 'Like'}</span>
+					</Button>
 
 					<Button
 						variant="secondary"
 						size="sm"
-						onClick={handleShare}
-						className="gap-1.5 rounded-[3px] px-4 text-xs font-semibold"
+						onClick={() => {
+							void handleShare();
+						}}
+						className="hidden h-9 gap-1.5 rounded-[3px] px-4 text-xs font-semibold sm:inline-flex"
 					>
 						{copied ? (
 							<CheckIcon size={14} className="text-[var(--success)]" />
@@ -153,7 +172,7 @@ export function VideoInfoBar({
 									size="sm"
 									onClick={handleSave}
 									aria-label="Save to playlist"
-									className="gap-1.5 rounded-[3px] px-4 text-xs font-semibold"
+									className="hidden h-9 gap-1.5 rounded-[3px] px-4 text-xs font-semibold sm:inline-flex"
 								/>
 							}
 						>
@@ -163,13 +182,16 @@ export function VideoInfoBar({
 						<TooltipContent>Save to</TooltipContent>
 					</Tooltip>
 
-					<Button
-						variant="secondary"
-						size="icon"
-						className="h-8 w-8 rounded-[3px] sm:hidden"
-					>
-						<DotsThreeIcon size={18} />
-					</Button>
+					<VideoMenu
+						videoId={videoId}
+						url={shareUrl}
+						title={title}
+						onOpenSaveModal={onOpenSaveModal}
+						triggerAriaLabel="More video actions"
+						triggerVariant="secondary"
+						triggerIcon="horizontal"
+						triggerClassName="min-h-11 min-w-11 text-foreground sm:hidden"
+					/>
 				</div>
 			</div>
 		</div>

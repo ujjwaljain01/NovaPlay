@@ -1,0 +1,404 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { PointerEvent as ReactPointerEvent, RefObject } from 'react';
+import type { MediaPlayerInstance } from '@vidstack/react';
+import {
+	advanceSeekAccumulation,
+	classifyGestureZone,
+	computeClampedSeekTime,
+	exceedsMoveTolerance,
+	isInteractivePlayerTarget,
+	PLAYER_HOLD_DELAY_MS,
+	PLAYER_HOLD_SPEED_RATE,
+	PLAYER_SEEK_ACCUMULATION_WINDOW_MS,
+	PLAYER_TAP_DISAMBIGUATION_MS,
+	type PlayerGestureZone,
+	type PlayerSeekDirection,
+	type SeekAccumulationState,
+} from '@/features/videos/utils/player-gestures';
+
+export interface SpeedBoostFeedback {
+	active: boolean;
+	rate: number;
+}
+
+export interface SeekFeedback {
+	direction: PlayerSeekDirection;
+	seconds: number;
+	key: number;
+}
+
+export interface UsePlayerGesturesOptions {
+	playerRef: RefObject<MediaPlayerInstance | null>;
+	surfaceRef?: RefObject<HTMLElement | null>;
+	onTogglePlayPause: () => void;
+	onToggleTouchControls: () => void;
+	onToggleFullscreen: () => void;
+	onActivity: () => void;
+}
+
+interface ActivePointerState {
+	pointerId: number;
+	startX: number;
+	startY: number;
+	pointerType: string;
+	dragged: boolean;
+	holdActivated: boolean;
+}
+
+const INITIAL_ACCUMULATION: SeekAccumulationState = {
+	zone: null,
+	seconds: 0,
+	lastSeekAt: 0,
+};
+
+export function usePlayerGestures({
+	playerRef,
+	surfaceRef,
+	onTogglePlayPause,
+	onToggleTouchControls,
+	onToggleFullscreen,
+	onActivity,
+}: UsePlayerGesturesOptions) {
+	const [speedBoost, setSpeedBoost] = useState<SpeedBoostFeedback>({
+		active: false,
+		rate: PLAYER_HOLD_SPEED_RATE,
+	});
+	const [seekFeedback, setSeekFeedback] = useState<SeekFeedback | null>(null);
+
+	const activePointerRef = useRef<ActivePointerState | null>(null);
+	const holdTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+	const priorPlaybackRateRef = useRef<number | null>(null);
+	const pendingSingleTapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
+		null,
+	);
+	const lastTapRef = useRef<{ zone: PlayerGestureZone; timestamp: number } | null>(
+		null,
+	);
+	const seekAccumulationRef =
+		useRef<SeekAccumulationState>(INITIAL_ACCUMULATION);
+	const seekResetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+	const seekFeedbackSeqRef = useRef(0);
+
+	const clearHoldTimer = useCallback(() => {
+		if (holdTimerRef.current !== null) {
+			clearTimeout(holdTimerRef.current);
+			holdTimerRef.current = null;
+		}
+	}, []);
+
+	const clearPendingSingleTap = useCallback(() => {
+		if (pendingSingleTapTimerRef.current !== null) {
+			clearTimeout(pendingSingleTapTimerRef.current);
+			pendingSingleTapTimerRef.current = null;
+		}
+	}, []);
+
+	const clearSeekResetTimer = useCallback(() => {
+		if (seekResetTimerRef.current !== null) {
+			clearTimeout(seekResetTimerRef.current);
+			seekResetTimerRef.current = null;
+		}
+	}, []);
+
+	const resetSeekAccumulation = useCallback(() => {
+		clearSeekResetTimer();
+		seekAccumulationRef.current = INITIAL_ACCUMULATION;
+		setSeekFeedback(null);
+	}, [clearSeekResetTimer]);
+
+	const restoreSpeedBoost = useCallback(() => {
+		clearHoldTimer();
+		if (priorPlaybackRateRef.current !== null) {
+			const player = playerRef.current;
+			if (player) {
+				player.playbackRate = priorPlaybackRateRef.current;
+			}
+			priorPlaybackRateRef.current = null;
+		}
+		setSpeedBoost((prev) =>
+			prev.active ? { active: false, rate: PLAYER_HOLD_SPEED_RATE } : prev,
+		);
+	}, [clearHoldTimer, playerRef]);
+
+	const resetGestures = useCallback(() => {
+		activePointerRef.current = null;
+		lastTapRef.current = null;
+		clearPendingSingleTap();
+		restoreSpeedBoost();
+		resetSeekAccumulation();
+	}, [clearPendingSingleTap, resetSeekAccumulation, restoreSpeedBoost]);
+
+	useEffect(() => {
+		const player = playerRef.current;
+		const handleWindowBlur = () => {
+			if (activePointerRef.current?.holdActivated || priorPlaybackRateRef.current !== null) {
+				activePointerRef.current = null;
+				restoreSpeedBoost();
+			}
+		};
+
+		const handleVisibilityChange = () => {
+			if (document.visibilityState !== 'visible') {
+				handleWindowBlur();
+			}
+		};
+
+		window.addEventListener('blur', handleWindowBlur);
+		document.addEventListener('visibilitychange', handleVisibilityChange);
+		return () => {
+			window.removeEventListener('blur', handleWindowBlur);
+			document.removeEventListener('visibilitychange', handleVisibilityChange);
+			clearHoldTimer();
+			clearPendingSingleTap();
+			clearSeekResetTimer();
+			if (priorPlaybackRateRef.current !== null && player) {
+				player.playbackRate = priorPlaybackRateRef.current;
+				priorPlaybackRateRef.current = null;
+			}
+		};
+	}, [clearHoldTimer, clearPendingSingleTap, clearSeekResetTimer, playerRef, restoreSpeedBoost]);
+
+	const triggerZoneSeek = useCallback(
+		(zone: 'left' | 'right', nowMs: number) => {
+			const player = playerRef.current;
+			if (!player) return;
+
+			const nextState = advanceSeekAccumulation(
+				seekAccumulationRef.current,
+				zone,
+				nowMs,
+			);
+			seekAccumulationRef.current = {
+				zone: nextState.zone,
+				seconds: nextState.seconds,
+				lastSeekAt: nextState.lastSeekAt,
+			};
+
+			player.currentTime = computeClampedSeekTime(
+				player.currentTime,
+				nextState.deltaSeconds,
+				player.duration,
+			);
+
+			seekFeedbackSeqRef.current += 1;
+			setSeekFeedback({
+				direction: nextState.direction,
+				seconds: nextState.seconds,
+				key: seekFeedbackSeqRef.current,
+			});
+
+			clearSeekResetTimer();
+			seekResetTimerRef.current = setTimeout(() => {
+				seekAccumulationRef.current = INITIAL_ACCUMULATION;
+				seekResetTimerRef.current = null;
+				setSeekFeedback(null);
+			}, PLAYER_SEEK_ACCUMULATION_WINDOW_MS);
+		},
+		[clearSeekResetTimer, playerRef],
+	);
+
+	const onPointerDown = useCallback(
+		(event: ReactPointerEvent<HTMLElement>) => {
+			if (event.pointerType === 'mouse' && event.button !== 0) {
+				return;
+			}
+			if (isInteractivePlayerTarget(event.target)) {
+				return;
+			}
+			// Multi-touch safety: cancel any active single-pointer hold when a second pointer touches down.
+			if (
+				activePointerRef.current &&
+				activePointerRef.current.pointerId !== event.pointerId
+			) {
+				activePointerRef.current = null;
+				restoreSpeedBoost();
+				return;
+			}
+
+			const pointerId = event.pointerId;
+			activePointerRef.current = {
+				pointerId,
+				startX: event.clientX,
+				startY: event.clientY,
+				pointerType: event.pointerType,
+				dragged: false,
+				holdActivated: false,
+			};
+
+			clearHoldTimer();
+			holdTimerRef.current = setTimeout(() => {
+				holdTimerRef.current = null;
+				const active = activePointerRef.current;
+				if (!active || active.pointerId !== pointerId || active.dragged) {
+					return;
+				}
+				const player = playerRef.current;
+				if (!player) return;
+
+				if (priorPlaybackRateRef.current === null) {
+					const currentRate = player.playbackRate;
+					priorPlaybackRateRef.current =
+						Number.isFinite(currentRate) && currentRate > 0 ? currentRate : 1;
+				}
+				player.playbackRate = PLAYER_HOLD_SPEED_RATE;
+				active.holdActivated = true;
+				lastTapRef.current = null;
+				clearPendingSingleTap();
+				setSpeedBoost({ active: true, rate: PLAYER_HOLD_SPEED_RATE });
+				onActivity();
+			}, PLAYER_HOLD_DELAY_MS);
+		},
+		[clearHoldTimer, clearPendingSingleTap, onActivity, playerRef, restoreSpeedBoost],
+	);
+
+	const onPointerMove = useCallback(
+		(event: ReactPointerEvent<HTMLElement>) => {
+			const active = activePointerRef.current;
+			if (!active || active.pointerId !== event.pointerId) return;
+
+			if (
+				!active.holdActivated &&
+				!active.dragged &&
+				exceedsMoveTolerance(
+					active.startX,
+					active.startY,
+					event.clientX,
+					event.clientY,
+				)
+			) {
+				active.dragged = true;
+				clearHoldTimer();
+			}
+		},
+		[clearHoldTimer],
+	);
+
+	const onPointerUp = useCallback(
+		(event: ReactPointerEvent<HTMLElement>) => {
+			const active = activePointerRef.current;
+			if (!active || active.pointerId !== event.pointerId) return;
+
+			activePointerRef.current = null;
+			clearHoldTimer();
+
+			if (active.holdActivated) {
+				restoreSpeedBoost();
+				return;
+			}
+
+			if (active.dragged || isInteractivePlayerTarget(event.target)) {
+				lastTapRef.current = null;
+				return;
+			}
+
+			const rect =
+				surfaceRef?.current?.getBoundingClientRect() ??
+				playerRef.current?.el?.getBoundingClientRect() ??
+				event.currentTarget.getBoundingClientRect();
+			const zone = classifyGestureZone(event.clientX, rect.left, rect.width);
+			const nowMs = Date.now();
+
+			// Continuation taps during an active seek window immediately accumulate without toggling playback.
+			if (
+				zone !== 'center' &&
+				seekAccumulationRef.current.zone === zone &&
+				nowMs - seekAccumulationRef.current.lastSeekAt <=
+					PLAYER_SEEK_ACCUMULATION_WINDOW_MS
+			) {
+				clearPendingSingleTap();
+				lastTapRef.current = null;
+				triggerZoneSeek(zone, nowMs);
+				onActivity();
+				return;
+			}
+
+			const lastTap = lastTapRef.current;
+			if (
+				lastTap &&
+				lastTap.zone === zone &&
+				nowMs - lastTap.timestamp <= PLAYER_TAP_DISAMBIGUATION_MS
+			) {
+				clearPendingSingleTap();
+				lastTapRef.current = null;
+
+				if (zone === 'center') {
+					resetSeekAccumulation();
+					onToggleFullscreen();
+				} else {
+					triggerZoneSeek(zone, nowMs);
+				}
+				onActivity();
+				return;
+			}
+
+			if (
+				seekAccumulationRef.current.zone !== null &&
+				seekAccumulationRef.current.zone !== zone
+			) {
+				resetSeekAccumulation();
+			}
+
+			lastTapRef.current = { zone, timestamp: nowMs };
+			clearPendingSingleTap();
+			const pointerType = active.pointerType;
+			pendingSingleTapTimerRef.current = setTimeout(() => {
+				pendingSingleTapTimerRef.current = null;
+				lastTapRef.current = null;
+				if (pointerType === 'mouse') {
+					onTogglePlayPause();
+				} else {
+					onToggleTouchControls();
+				}
+			}, PLAYER_TAP_DISAMBIGUATION_MS);
+		},
+		[
+			clearHoldTimer,
+			clearPendingSingleTap,
+			onActivity,
+			onToggleFullscreen,
+			onTogglePlayPause,
+			onToggleTouchControls,
+			resetSeekAccumulation,
+			restoreSpeedBoost,
+			playerRef,
+			surfaceRef,
+			triggerZoneSeek,
+		],
+	);
+
+	const onPointerCancel = useCallback(
+		(event: ReactPointerEvent<HTMLElement>) => {
+			const active = activePointerRef.current;
+			if (!active || active.pointerId !== event.pointerId) return;
+			activePointerRef.current = null;
+			clearHoldTimer();
+			if (active.holdActivated) {
+				restoreSpeedBoost();
+			}
+		},
+		[clearHoldTimer, restoreSpeedBoost],
+	);
+
+	const onPointerLeave = useCallback(() => {
+		const active = activePointerRef.current;
+		if (!active) return;
+		activePointerRef.current = null;
+		clearHoldTimer();
+		if (active.holdActivated) {
+			restoreSpeedBoost();
+		}
+	}, [clearHoldTimer, restoreSpeedBoost]);
+
+	return {
+		speedBoost,
+		seekFeedback,
+		resetGestures,
+		gestureHandlers: {
+			onPointerDown,
+			onPointerMove,
+			onPointerUp,
+			onPointerCancel,
+			onPointerLeave,
+		},
+	};
+}

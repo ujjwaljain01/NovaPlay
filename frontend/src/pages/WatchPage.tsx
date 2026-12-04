@@ -148,6 +148,7 @@ export default function WatchPage() {
 							/>
 
 							<VideoInfoBar
+								videoId={video._id}
 								title={video.title}
 								views={video.views}
 								createdAt={video.createdAt}

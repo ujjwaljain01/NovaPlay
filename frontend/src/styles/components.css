@@ -291,6 +291,27 @@
 		}
 	} */
 
+	@keyframes player-gesture-pop {
+		from {
+			opacity: 0.72;
+			transform: scale(0.94);
+		}
+		to {
+			opacity: 1;
+			transform: scale(1);
+		}
+	}
+
+	.player-gesture-hud {
+		background: rgb(0 0 0 / 0.8);
+		color: #ffffff;
+		border: 1px solid rgb(255 255 255 / 0.16);
+	}
+
+	.player-gesture-seek-pulse {
+		animation: player-gesture-pop 160ms cubic-bezier(0.22, 1, 0.36, 1) both;
+	}
+
 	@media (prefers-reduced-motion: reduce) {
 		.surface-hover,
 		.video-card-home-outline,
@@ -300,6 +321,10 @@
 
 		.primary-action:active {
 			transform: none;
+		}
+
+		.player-gesture-seek-pulse {
+			animation: none;
 		}
 	}
 

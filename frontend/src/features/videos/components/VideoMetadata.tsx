@@ -4,6 +4,7 @@ import { formatViews } from '@/lib/format-views';
 import { formatUploadTime } from '@/lib/format-upload-time';
 import { getAvatarSrc } from '@/lib/media-fallback';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { cn } from '@/lib/utils';
 import type { VideoOwner } from '@/types/video.types';
 
 interface VideoMetadataProps {
@@ -12,6 +13,7 @@ interface VideoMetadataProps {
 	owner?: VideoOwner | string;
 	views: number;
 	createdAt: string;
+	className?: string;
 }
 
 export function VideoMetadata({
@@ -20,6 +22,7 @@ export function VideoMetadata({
 	owner,
 	views,
 	createdAt,
+	className,
 }: VideoMetadataProps) {
 	const ownerObj = typeof owner === 'object' && owner !== null ? owner : null;
 	const fullName = ownerObj?.fullName || 'Nova Creator';
@@ -33,10 +36,10 @@ export function VideoMetadata({
 		.toUpperCase();
 
 	return (
-		<div className="mt-3 flex gap-3">
+		<div className={cn('flex min-w-0 flex-1 items-start gap-2.5', className)}>
 			<Link
 				to={`/channel/${username}`}
-				className="group shrink-0"
+				className="shrink-0 pt-0.5"
 				onClick={(e) => e.stopPropagation()}
 			>
 				<Avatar className="h-9 w-9 ring-1 ring-border/50">
@@ -50,13 +53,13 @@ export function VideoMetadata({
 			<div className="min-w-0 flex-1">
 				<Link
 					to={`/watch/${id}`}
-					className="card-title text-foreground transition-colors"
+					className="card-title text-foreground transition-colors hover:text-foreground/85"
 					title={title}
 				>
 					{title}
 				</Link>
 
-				<div className="metadata-text mt-1 flex items-center gap-1.5">
+				<div className="metadata-text mt-1.5 flex items-center gap-1.5 text-[12px]">
 					<Link
 						to={`/channel/${username}`}
 						className="truncate transition-colors hover:text-foreground"
@@ -66,13 +69,13 @@ export function VideoMetadata({
 					</Link>
 
 					{ownerObj?.isVerified && (
-						<CheckCircleIcon weight="fill" size={14} className="text-foreground shrink-0" />
+						<CheckCircleIcon weight="fill" size={14} className="shrink-0 text-foreground" />
 					)}
 				</div>
 
-				<p className="tabular-numerics mt-0.5 text-[13px] text-muted-foreground">
+				<p className="tabular-numerics mt-0.5 truncate text-[12px] text-muted-foreground">
 					{formatViews(views)} •{' '}
-					<span className="timestamp-text">
+					<span className="timestamp-text text-[12px]">
 						{formatUploadTime(createdAt)}
 					</span>
 				</p>

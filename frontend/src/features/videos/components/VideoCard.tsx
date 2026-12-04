@@ -4,7 +4,6 @@ import { VideoMetadata } from './VideoMetadata';
 import { VideoMenu } from './VideoMenu';
 import { Link } from 'react-router-dom';
 import { cn } from '@/lib/utils';
-import { formatDuration } from '@/lib/format-duration';
 import { formatViews } from '@/lib/format-views';
 import { formatUploadTime } from '@/lib/format-upload-time';
 
@@ -20,53 +19,67 @@ export function VideoCard({
 	variant = 'default',
 }: VideoCardProps) {
 	if (layout === 'horizontal') {
-		const ownerObj = typeof video.owner === 'object' && video.owner !== null ? video.owner : null;
+		const ownerObj =
+			typeof video.owner === 'object' && video.owner !== null
+				? video.owner
+				: null;
 		const fullName = ownerObj?.fullName || 'Nova Creator';
+		const username = ownerObj?.username || 'creator';
 
 		return (
-			<div className="group surface-hover grid grid-cols-[minmax(0,65fr)_minmax(0,35fr)] items-start gap-3 overflow-hidden rounded-sm p-1.5">
-				<Link
-					to={`/watch/${video._id}`}
-					className="video-thumbnail relative aspect-video w-full overflow-hidden rounded-sm bg-muted"
-				>
-					<img
-						src={video.thumbnail || 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=800&auto=format&fit=crop&q=60'}
-						alt={video.title}
-						className="h-full w-full object-cover"
-						loading="lazy"
-					/>
-					<div className="video-duration absolute right-1.5 bottom-1.5 z-2 rounded-xs bg-black/85 px-1.5 py-0.5 text-[11px] font-semibold text-white">
-						{formatDuration(video.duration)}
-					</div>
-				</Link>
+			<article className="group grid grid-cols-[minmax(0,55fr)_minmax(0,45fr)] items-stretch gap-3 rounded-[4px] border border-border/50 bg-card/40 p-1.5 transition-colors duration-200 hover:border-border hover:bg-[var(--video-card-hover)] sm:gap-3.5 sm:p-2">
+				<VideoThumbnail
+					id={video._id}
+					title={video.title}
+					thumbnail={video.thumbnail}
+					duration={video.duration}
+					compact
+				/>
 
-				<div className="flex min-w-0 flex-col justify-start pt-0.5">
-					<Link
-						to={`/watch/${video._id}`}
-						title={video.title}
-						className="card-title wrap-break-word text-foreground transition-colors hover:text-foreground"
-					>
-						{video.title}
-					</Link>
-					<p className="metadata-text mt-1.5 truncate">
-						{fullName}
-					</p>
-					<p className="tabular-numerics mt-0.5 truncate text-[13px] leading-snug text-muted-foreground">
-						{formatViews(video.views)} •{' '}
-						<span className="timestamp-text">
-							{formatUploadTime(video.createdAt)}
-						</span>
-					</p>
+				<div className="flex min-w-0 flex-col py-0.5">
+					<div className="flex items-start justify-between gap-1">
+						<Link
+							to={`/watch/${video._id}`}
+							title={video.title}
+							className="line-clamp-2 min-w-0 flex-1 text-[13px] leading-[1.35] font-medium wrap-break-word text-foreground transition-colors hover:text-foreground/85 sm:text-[14px]"
+						>
+							{video.title}
+						</Link>
+
+						<VideoMenu
+							videoId={video._id}
+							title={video.title}
+							triggerClassName="-mr-1 -mt-0.5 h-7 w-7 shrink-0"
+						/>
+					</div>
+
+					<div className="min-w-0 space-y-0.5">
+						<Link
+							to={`/channel/${username}`}
+							onClick={(e) => e.stopPropagation()}
+							className="block truncate text-[12px] font-medium text-muted-foreground transition-colors hover:text-foreground"
+						>
+							{fullName}
+						</Link>
+						<p className="tabular-numerics truncate text-[12px] leading-snug text-muted-foreground">
+							{formatViews(video.views)} •{' '}
+							<span className="timestamp-text text-[11px]">
+								{formatUploadTime(video.createdAt)}
+							</span>
+						</p>
+					</div>
 				</div>
-			</div>
+			</article>
 		);
 	}
 
 	return (
 		<article
 			className={cn(
-				'video-card group surface-hover flex flex-col rounded-sm',
-				variant === 'home' && 'video-card-home-outline',
+				'video-card group flex flex-col rounded-[4px] border p-2.5 transition-colors duration-200 hover:bg-[var(--video-card-hover)]',
+				variant === 'home'
+					? 'border-border/55 bg-card/40 hover:border-border'
+					: 'border-transparent hover:border-border/60',
 			)}
 		>
 			<VideoThumbnail
@@ -76,7 +89,7 @@ export function VideoCard({
 				duration={video.duration}
 			/>
 
-			<div className="flex items-start justify-between gap-1">
+			<div className="mt-3 flex items-start justify-between gap-1.5 pt-1.5">
 				<VideoMetadata
 					id={video._id}
 					title={video.title}
@@ -85,9 +98,11 @@ export function VideoCard({
 					createdAt={video.createdAt}
 				/>
 
-				<div className="mt-2.5">
-					<VideoMenu videoId={video._id} />
-				</div>
+				<VideoMenu
+					videoId={video._id}
+					title={video.title}
+					triggerClassName="-mr-1 -mt-0.5 shrink-0"
+				/>
 			</div>
 		</article>
 	);

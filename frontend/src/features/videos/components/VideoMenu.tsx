@@ -1,9 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
+	BookmarkSimpleIcon,
 	CheckIcon,
 	ClockIcon,
 	CopyIcon,
+	DotsThreeIcon,
 	DotsThreeVerticalIcon,
 	ShareNetworkIcon,
 } from '@/components/icons';
@@ -13,32 +15,96 @@ import {
 	DropdownMenu,
 	DropdownMenuContent,
 	DropdownMenuItem,
+	DropdownMenuSeparator,
 	DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useAuthStore } from '@/features/auth/auth.store';
 import { useSaveToWatchLater } from '@/features/playlist/hooks/useSaveToWatchLater';
+import { copyToClipboard, shareLink } from '@/lib/share';
+import { cn } from '@/lib/utils';
 import { ROUTES } from '@/routes/route-paths';
 
-interface VideoMenuProps {
+export interface VideoMenuProps {
 	videoId?: string;
+	url?: string;
+	title?: string;
+	onOpenSaveModal?: () => void;
+	triggerAriaLabel?: string;
+	triggerVariant?: 'ghost' | 'secondary' | 'outline';
+	triggerClassName?: string;
+	triggerIcon?: 'vertical' | 'horizontal';
 }
 
-export function VideoMenu({ videoId }: VideoMenuProps) {
+const COPIED_RESET_DELAY_MS = 2000;
+const CLIPBOARD_ERROR_MESSAGE =
+	'Unable to copy link. Please copy the URL from your browser address bar.';
+
+export function VideoMenu({
+	videoId,
+	url,
+	title,
+	onOpenSaveModal,
+	triggerAriaLabel = 'Video options',
+	triggerVariant = 'ghost',
+	triggerClassName,
+	triggerIcon = 'vertical',
+}: VideoMenuProps) {
 	const [copied, setCopied] = useState(false);
+	const copiedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 	const navigate = useNavigate();
 	const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
 	const saveToWatchLaterMutation = useSaveToWatchLater();
 
-	const handleCopy = (e: React.MouseEvent) => {
-		e.stopPropagation();
-		if (videoId) {
-			void navigator.clipboard.writeText(
-				`${window.location.origin}/watch/${videoId}`,
-			);
-			setCopied(true);
-			toast.success('Link copied to clipboard');
-			setTimeout(() => setCopied(false), 2000);
+	useEffect(() => {
+		return () => {
+			if (copiedTimerRef.current !== null) {
+				clearTimeout(copiedTimerRef.current);
+			}
+		};
+	}, []);
+
+	const resolveTargetUrl = () => {
+		if (url) return url;
+		if (videoId && typeof window !== 'undefined') {
+			return `${window.location.origin}/watch/${videoId}`;
 		}
+		return typeof window !== 'undefined' ? window.location.href : '';
+	};
+
+	const markCopied = () => {
+		if (copiedTimerRef.current !== null) {
+			clearTimeout(copiedTimerRef.current);
+		}
+		setCopied(true);
+		copiedTimerRef.current = setTimeout(() => {
+			setCopied(false);
+			copiedTimerRef.current = null;
+		}, COPIED_RESET_DELAY_MS);
+	};
+
+	const handleCopy = async (e: React.MouseEvent) => {
+		e.stopPropagation();
+		const targetUrl = resolveTargetUrl();
+		if (!targetUrl) return;
+
+		const result = await copyToClipboard(targetUrl);
+		if (result.status === 'copied') {
+			markCopied();
+			toast.success('Link copied to clipboard');
+			return;
+		}
+		toast.error(CLIPBOARD_ERROR_MESSAGE);
+	};
+
+	const handleSaveToPlaylist = (e: React.MouseEvent) => {
+		e.stopPropagation();
+		if (!onOpenSaveModal) return;
+
+		if (!isAuthenticated) {
+			toast.info('Sign in to save to playlist');
+			return;
+		}
+		onOpenSaveModal();
 	};
 
 	const handleSaveToWatchLater = (e: React.MouseEvent) => {
@@ -56,20 +122,19 @@ export function VideoMenu({ videoId }: VideoMenuProps) {
 
 	const handleShare = async (e: React.MouseEvent) => {
 		e.stopPropagation();
-		if (!videoId) return;
-		const url = `${window.location.origin}/watch/${videoId}`;
+		const targetUrl = resolveTargetUrl();
+		if (!targetUrl) return;
 
-		if (navigator.share) {
-			try {
-				await navigator.share({ url });
-				return;
-			} catch {
-				// Ignore user cancel or fall back to clipboard
-			}
+		const result = await shareLink({ title, url: targetUrl });
+		if (result.status === 'shared' || result.status === 'aborted') {
+			return;
 		}
-
-		await navigator.clipboard.writeText(url);
-		toast.success('Video link copied to share');
+		if (result.status === 'copied') {
+			markCopied();
+			toast.success('Video link copied to share');
+			return;
+		}
+		toast.error(CLIPBOARD_ERROR_MESSAGE);
 	};
 
 	return (
@@ -78,27 +143,53 @@ export function VideoMenu({ videoId }: VideoMenuProps) {
 				render={
 					<Button
 						size="icon"
-						variant="ghost"
-						aria-label="Video options"
-						className="h-8 w-8 shrink-0 rounded-[3px] text-muted-foreground transition-colors hover:bg-muted/80 hover:text-foreground"
+						variant={triggerVariant}
+						aria-label={triggerAriaLabel}
+						className={cn(
+							'h-8 w-8 shrink-0 rounded-[3px] text-muted-foreground transition-colors hover:bg-muted/80 hover:text-foreground',
+							triggerClassName,
+						)}
 						onClick={(e) => e.stopPropagation()}
 					/>
 				}
 			>
-				<DotsThreeVerticalIcon size={18} weight="regular" />
+				{triggerIcon === 'horizontal' ? (
+					<DotsThreeIcon size={18} weight="regular" />
+				) : (
+					<DotsThreeVerticalIcon size={18} weight="regular" />
+				)}
 			</DropdownMenuTrigger>
-			<DropdownMenuContent align="end" className="w-52 rounded-[3px] border border-[var(--border)] bg-[var(--popover)] p-1 text-[var(--popover-foreground)] shadow-none">
+			<DropdownMenuContent
+				align="end"
+				className="w-56 rounded-[3px] border border-[var(--border)] bg-[var(--popover)] p-1 text-[var(--popover-foreground)] shadow-none"
+			>
+				{onOpenSaveModal && (
+					<>
+						<DropdownMenuItem
+							onClick={handleSaveToPlaylist}
+							className="min-h-11 cursor-pointer gap-2.5 rounded-[3px] py-2 sm:min-h-9"
+						>
+							<BookmarkSimpleIcon size={16} />
+							<span>Save to playlist</span>
+						</DropdownMenuItem>
+					</>
+				)}
+				{videoId && (
+					<DropdownMenuItem
+						onClick={handleSaveToWatchLater}
+						disabled={saveToWatchLaterMutation.isPending}
+						className="min-h-11 cursor-pointer gap-2.5 rounded-[3px] py-2 sm:min-h-9"
+					>
+						<ClockIcon size={16} />
+						<span>Save to Watch Later</span>
+					</DropdownMenuItem>
+				)}
+				{(onOpenSaveModal || videoId) && <DropdownMenuSeparator />}
 				<DropdownMenuItem
-					onClick={handleSaveToWatchLater}
-					disabled={saveToWatchLaterMutation.isPending}
-					className="cursor-pointer gap-2.5 rounded-[3px] py-2"
-				>
-					<ClockIcon size={16} />
-					<span>Save to Watch Later</span>
-				</DropdownMenuItem>
-				<DropdownMenuItem
-					onClick={handleCopy}
-					className="cursor-pointer gap-2.5 rounded-[3px] py-2"
+					onClick={(e) => {
+						void handleCopy(e);
+					}}
+					className="min-h-11 cursor-pointer gap-2.5 rounded-[3px] py-2 sm:min-h-9"
 				>
 					{copied ? (
 						<CheckIcon size={16} className="text-[var(--success)]" />
@@ -108,8 +199,10 @@ export function VideoMenu({ videoId }: VideoMenuProps) {
 					<span>{copied ? 'Link Copied!' : 'Copy Link'}</span>
 				</DropdownMenuItem>
 				<DropdownMenuItem
-					onClick={handleShare}
-					className="cursor-pointer gap-2.5 rounded-[3px] py-2"
+					onClick={(e) => {
+						void handleShare(e);
+					}}
+					className="min-h-11 cursor-pointer gap-2.5 rounded-[3px] py-2 sm:min-h-9"
 				>
 					<ShareNetworkIcon size={16} />
 					<span>Share</span>
