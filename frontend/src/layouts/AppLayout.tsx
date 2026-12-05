@@ -49,11 +49,19 @@ export default function AppLayout() {
 	return (
 		<div className="flex min-h-screen flex-col bg-background">
 			<TooltipProvider>
+				<a
+					href="#main-content"
+					className="sr-only focus:not-sr-only focus:fixed focus:top-[max(0.75rem,env(safe-area-inset-top))] focus:left-[max(0.75rem,env(safe-area-inset-left))] focus:z-[120] focus:rounded-[3px] focus:bg-[var(--popover)] focus:px-3.5 focus:py-2 focus:text-sm focus:font-semibold focus:text-[var(--foreground)] focus:outline-2 focus:outline-[var(--ring)]"
+				>
+					Skip to main content
+				</a>
 				<Navbar />
 				<div className="flex min-w-0 flex-1">
 					<Sidebar />
 
 					<main
+						id="main-content"
+						tabIndex={-1}
 						data-sidebar-state={
 							isWatchPage
 								? watchOverlayOpen
@@ -65,7 +73,7 @@ export default function AppLayout() {
 										? 'collapsed'
 										: 'expanded'
 						}
-						className="min-w-0 flex-1 overflow-x-clip pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] pb-[calc(var(--mobile-bottom-nav-height)+env(safe-area-inset-bottom))] lg:pl-0 lg:pr-0 lg:pb-0"
+						className="min-w-0 flex-1 overflow-x-clip pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] pb-[calc(var(--mobile-bottom-nav-height)+env(safe-area-inset-bottom))] outline-none lg:pl-0 lg:pr-0 lg:pb-0"
 					>
 						<OfflineBanner />
 						{showCompletionBanner && user && (
@@ -88,6 +96,15 @@ export default function AppLayout() {
 				<Toaster
 					position="bottom-right"
 					closeButton
+					offset={
+						isMobile
+							? {
+									bottom: 'calc(var(--mobile-bottom-nav-height) + env(safe-area-inset-bottom) + 0.75rem)',
+									left: 'max(1rem, env(safe-area-inset-left))',
+									right: 'max(1rem, env(safe-area-inset-right))',
+								}
+							: undefined
+					}
 					mobileOffset={{
 						bottom: 'calc(var(--mobile-bottom-nav-height) + env(safe-area-inset-bottom) + 0.75rem)',
 						left: 'max(1rem, env(safe-area-inset-left))',

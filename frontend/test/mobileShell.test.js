@@ -151,3 +151,24 @@ test('BottomSheet and responsive mobile menus support drag handle, safe area, an
 		assert.match(content, /BottomSheet/, `${file} should render BottomSheet on mobile`);
 	}
 });
+
+test('sheet close control, mobile drawer focus rings, reduced motion, and layout skip link meet accessibility polish invariants', () => {
+	const sheet = readFrontendFile('src/components/ui/sheet.tsx');
+	assert.match(sheet, /size-11\s+touch-manipulation/);
+	assert.match(sheet, /lg:size-8/);
+	assert.match(sheet, /\[@media\(pointer:coarse\)\]:size-11/);
+	assert.match(sheet, /focus-visible:outline-2\s+focus-visible:-outline-offset-2\s+focus-visible:outline-\[var\(--ring\)\]/);
+	assert.match(sheet, /motion-reduce:transition-none/);
+	assert.match(sheet, /motion-reduce:data-starting-style:opacity-100/);
+
+	const drawer = readFrontendFile('src/components/navigation/sidebar/MobileSidebar.tsx');
+	assert.match(drawer, /\[&_a:focus-visible\]:outline-2/);
+	assert.match(drawer, /\[&_button:focus-visible\]:outline-2/);
+	assert.match(drawer, /motion-reduce:\[&_\*\]:transition-none/);
+	assert.match(drawer, /touch-manipulation/);
+
+	const layout = readFrontendFile('src/layouts/AppLayout.tsx');
+	assert.match(layout, /href="#main-content"/);
+	assert.match(layout, /id="main-content"/);
+	assert.match(layout, /offset=\{/);
+});
