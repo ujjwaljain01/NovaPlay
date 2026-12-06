@@ -20,6 +20,7 @@ app.use(express.urlencoded({ extended: true, limit: "16kb" }));
 app.use(express.static("public"));
 app.use(cookieParser());
 app.use(passport.initialize());
+app.use("trust proxy", 1); // Trust first proxy for secure cookies
 
 //routes import
 import userRouter from "./routes/user.routes.js";
