@@ -27,7 +27,7 @@ const VIDEO_MIME_TYPES = new Set([
 ]);
 
 export const MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
-export const MAX_VIDEO_SIZE_BYTES = 500 * 1024 * 1024; // 500 MB
+export const MAX_VIDEO_SIZE_BYTES = 1000 * 1024 * 1024; // 1000 MB
 export const PRESIGNED_URL_TTL_SECONDS = 900; // 15 minutes
 const MULTIPART_PART_SIZE_BYTES = 15 * 1024 * 1024; // 15 MB
 
@@ -67,9 +67,7 @@ const isNonEmptyString = (value) =>
 export const getR2Config = (env = process.env) => {
   const accountId = isNonEmptyString(env.R2_ACCOUNT_ID)
     ? env.R2_ACCOUNT_ID.trim()
-    : isNonEmptyString(env.CLOUDFLARE_ACCOUNT_ID)
-      ? env.CLOUDFLARE_ACCOUNT_ID.trim()
-      : "";
+    : "";
   const accessKeyId = isNonEmptyString(env.R2_ACCESS_KEY_ID)
     ? env.R2_ACCESS_KEY_ID.trim()
     : "";
@@ -164,7 +162,10 @@ export const normalizeMimeType = (fileType) => {
 };
 
 const resolveSafeExtension = (fileName, normalizedMimeType) => {
-  const extFromName = path.extname(fileName || "").replace(/^\./, "").toLowerCase();
+  const extFromName = path
+    .extname(fileName || "")
+    .replace(/^\./, "")
+    .toLowerCase();
   if (/^[a-z0-9]{1,10}$/.test(extFromName)) {
     return extFromName;
   }
