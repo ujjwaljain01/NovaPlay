@@ -8,6 +8,8 @@ import {
   ensureR2Config,
   resolveR2PublicUrl,
   validateUploadMetadata,
+  buildRawVideoObjectKey,
+  createRawVideoPresignedUrl,
   generateUploadUrl,
   uploadToR2,
   uploadLargeToR2,
@@ -309,4 +311,64 @@ test("deleteFromR2 skips empty keys or unconfigured env and deletes when configu
   });
 
   assert.equal(deletedKey, "user/avatars/a.png");
+});
+
+test("buildRawVideoObjectKey normalizes filenames and rejects traversal or empty inputs", () => {
+  assert.equal(
+    buildRawVideoObjectKey({
+      videoId: "65f000000000000000000123",
+      fileName: "../../folder/clip.mp4",
+    }),
+    "raw/65f000000000000000000123/clip.mp4"
+  );
+  assert.throws(
+    () => buildRawVideoObjectKey({ videoId: "", fileName: "clip.mp4" }),
+    (err) => err.statusCode === 400
+  );
+});
+
+test("createRawVideoPresignedUrl signs PUT URL targeting R2_BUCKET_NAME at raw/<videoId>/<fileName>", async () => {
+  let capturedCommand = null;
+  let capturedOptions = null;
+
+  const result = await createRawVideoPresignedUrl(
+    {
+      videoId: "65f000000000000000000999",
+      fileName: "demo.mp4",
+      fileType: "video/mp4",
+      fileSize: 1024 * 1024,
+    },
+    {
+      env: validEnv,
+      getR2Client: (env) => ({ client: {}, config: getR2Config(env) }),
+      getSignedUrl: async (_client, command, options) => {
+        capturedCommand = command;
+        capturedOptions = options;
+        return `https://signed.example/${command.input.Bucket}/${command.input.Key}`;
+      },
+    }
+  );
+
+  assert.equal(result.r2Key, "raw/65f000000000000000000999/demo.mp4");
+  assert.equal(
+    result.uploadUrl,
+    "https://signed.example/novaplay-media/raw/65f000000000000000000999/demo.mp4"
+  );
+  assert.equal(capturedCommand.input.Bucket, "novaplay-media");
+  assert.equal(capturedCommand.input.Key, "raw/65f000000000000000000999/demo.mp4");
+  assert.equal(capturedCommand.input.ContentType, "video/mp4");
+  assert.equal(capturedOptions.expiresIn, 900);
+
+  await assert.rejects(
+    () =>
+      createRawVideoPresignedUrl(
+        {
+          videoId: "65f000000000000000000999",
+          fileName: "bad.exe",
+          fileType: "application/x-msdownload",
+        },
+        { env: validEnv }
+      ),
+    (err) => err.statusCode === 400
+  );
 });

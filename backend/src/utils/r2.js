@@ -164,7 +164,10 @@ export const normalizeMimeType = (fileType) => {
 };
 
 const resolveSafeExtension = (fileName, normalizedMimeType) => {
-  const extFromName = path.extname(fileName || "").replace(/^\./, "").toLowerCase();
+  const extFromName = path
+    .extname(fileName || "")
+    .replace(/^\./, "")
+    .toLowerCase();
   if (/^[a-z0-9]{1,10}$/.test(extFromName)) {
     return extFromName;
   }
@@ -226,6 +229,66 @@ export const validateUploadMetadata = ({
     rule,
     normalizedMime,
     safeFileName: path.basename(fileName.trim()),
+  };
+};
+
+export const buildRawVideoObjectKey = ({ videoId, fileName } = {}) => {
+  const normalizedVideoId = isNonEmptyString(String(videoId ?? ""))
+    ? String(videoId).trim()
+    : "";
+  if (!normalizedVideoId) {
+    throw new ApiError(400, "videoId is required for raw R2 key");
+  }
+
+  const normalizedName = isNonEmptyString(fileName)
+    ? path.posix.basename(fileName.trim().replace(/\\/g, "/"))
+    : "";
+  if (!normalizedName || normalizedName === "." || normalizedName === "..") {
+    throw new ApiError(400, "fileName is required for raw R2 key");
+  }
+
+  return `raw/${normalizedVideoId}/${normalizedName}`;
+};
+
+/**
+ * Generates a short-lived presigned PUT URL targeting R2_BUCKET_NAME for raw/<videoId>/<fileName>.
+ */
+export const createRawVideoPresignedUrl = async (
+  { videoId, fileName, fileType, fileSize } = {},
+  deps = {}
+) => {
+  const validated = validateUploadMetadata({
+    uploadType: "video",
+    fileName,
+    fileType,
+    fileSize,
+  });
+
+  const r2Key = buildRawVideoObjectKey({
+    videoId,
+    fileName: validated.safeFileName,
+  });
+
+  const env = deps.env || process.env;
+  const { client, config } = deps.getR2Client
+    ? deps.getR2Client(env)
+    : getR2Client(env);
+  const signUrl = deps.getSignedUrl || getSignedUrl;
+
+  const command = new PutObjectCommand({
+    Bucket: config.bucketName,
+    Key: r2Key,
+    ContentType: validated.normalizedMime,
+  });
+
+  const uploadUrl = await signUrl(client, command, {
+    expiresIn: PRESIGNED_URL_TTL_SECONDS,
+    signableHeaders: new Set(["content-type"]),
+  });
+
+  return {
+    r2Key,
+    uploadUrl,
   };
 };
 

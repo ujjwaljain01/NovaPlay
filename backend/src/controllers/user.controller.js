@@ -369,6 +369,7 @@ const getUserChannelVideos = asyncHandler(async (req, res) => {
   const matchFilter = {
     owner: channelUser._id,
     isPublished: true,
+    status: { $nin: ["uploading", "queued", "processing", "failed"] },
   };
 
   if (nextCursor) {

@@ -1,6 +1,8 @@
 import { Router } from "express";
 import {
   deleteVideo,
+  enqueueVideoTranscode,
+  generateRawVideoUploadUrl,
   getAllVideos,
   getMyVideos,
   getVideoById,
@@ -21,7 +23,11 @@ router
   .get(optionalVerifyJWT, getAllVideos)
   .post(verifyJWT, publishVideo);
 
+router.route("/upload-url").post(verifyJWT, generateRawVideoUploadUrl);
+
 router.route("/my-videos").get(verifyJWT, getMyVideos);
+
+router.route("/:videoId/enqueue").post(verifyJWT, enqueueVideoTranscode);
 
 router
   .route("/:videoId")

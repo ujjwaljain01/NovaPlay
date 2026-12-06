@@ -15,7 +15,9 @@ import {
   uploadLargeToR2,
   validateUploadMetadata,
   cleanupTempFile,
+  createRawVideoPresignedUrl,
 } from "../utils/r2.js";
+import { enqueueVideoTranscodeJob } from "../queues/videoTranscode.queue.js";
 import {
   emptyFeedPage,
   normalizeFeedFilter,
@@ -37,6 +39,10 @@ const probeVideoDuration = (filePath) =>
     });
   });
 
+const PUBLIC_VIDEO_STATUS_FILTER = {
+  $nin: ["uploading", "queued", "processing", "failed"],
+};
+
 const ensureValidVideoId = (id) => {
   if (!mongoose.isValidObjectId(id)) {
     throw new ApiError(400, "Invalid video id");
@@ -48,6 +54,192 @@ const ensureOwner = (video, userId) => {
     throw new ApiError(403, "You are not allowed to modify this video");
   }
 };
+
+// router.route("/upload-url").post(verifyJWT, generateRawVideoUploadUrl)
+const createRawVideoUploadUrlHandler = (deps = {}) =>
+  asyncHandler(async (req, res) => {
+    if (!req.user?._id) {
+      throw new ApiError(401, "Authentication required");
+    }
+
+    const signRawVideoUrl =
+      deps.createRawVideoPresignedUrl || createRawVideoPresignedUrl;
+
+    const { fileName, fileType, fileSize, videoId, title, description } =
+      req.body || {};
+
+    validateUploadMetadata({
+      uploadType: "video",
+      fileName,
+      fileType,
+      fileSize,
+    });
+
+    const hasVideoId =
+      videoId !== undefined && videoId !== null && String(videoId).trim() !== "";
+
+    if (hasVideoId) {
+      ensureValidVideoId(videoId);
+      const existingVideo = await Video.findById(videoId);
+      if (!existingVideo) {
+        throw new ApiError(404, "Video not found");
+      }
+      ensureOwner(existingVideo, req.user._id);
+
+      const { r2Key, uploadUrl } = await signRawVideoUrl({
+        videoId: existingVideo._id.toString(),
+        fileName,
+        fileType,
+        fileSize,
+      });
+
+      existingVideo.status = "uploading";
+      existingVideo.rawR2Key = r2Key;
+      existingVideo.errorMessage = null;
+      if (typeof title === "string" && title.trim() !== "") {
+        existingVideo.title = title.trim();
+      }
+      if (typeof description === "string" && description.trim() !== "") {
+        existingVideo.description = description.trim();
+      }
+      await existingVideo.save();
+
+      return res.status(200).json(
+        new ApiResponse(
+          200,
+          {
+            videoId: existingVideo._id.toString(),
+            r2Key,
+            uploadUrl,
+          },
+          "Raw video upload URL generated successfully"
+        )
+      );
+    }
+
+    const newVideoId = new mongoose.Types.ObjectId();
+    const { r2Key, uploadUrl } = await signRawVideoUrl({
+      videoId: newVideoId.toString(),
+      fileName,
+      fileType,
+      fileSize,
+    });
+
+    const draftPayload = {
+      _id: newVideoId,
+      owner: req.user._id,
+      status: "uploading",
+      rawR2Key: r2Key,
+      errorMessage: null,
+    };
+    if (typeof title === "string" && title.trim() !== "") {
+      draftPayload.title = title.trim();
+    }
+    if (typeof description === "string" && description.trim() !== "") {
+      draftPayload.description = description.trim();
+    }
+
+    const video = await Video.create(draftPayload);
+
+    return res.status(200).json(
+      new ApiResponse(
+        200,
+        {
+          videoId: video._id.toString(),
+          r2Key,
+          uploadUrl,
+        },
+        "Raw video upload URL generated successfully"
+      )
+    );
+  });
+
+const generateRawVideoUploadUrl = createRawVideoUploadUrlHandler();
+
+// router.route("/:videoId/enqueue").post(verifyJWT, enqueueVideoTranscode)
+const createEnqueueVideoTranscodeHandler = (deps = {}) =>
+  asyncHandler(async (req, res) => {
+    if (!req.user?._id) {
+      throw new ApiError(401, "Authentication required");
+    }
+
+    const enqueueJob =
+      deps.enqueueVideoTranscodeJob || enqueueVideoTranscodeJob;
+
+    const { videoId } = req.params;
+    ensureValidVideoId(videoId);
+
+    const video = await Video.findById(videoId);
+    if (!video) {
+      throw new ApiError(404, "Video not found");
+    }
+    ensureOwner(video, req.user._id);
+
+    const expectedPrefix = `raw/${video._id.toString()}/`;
+    const bodyR2Key =
+      typeof req.body?.r2Key === "string" && req.body.r2Key.trim() !== ""
+        ? req.body.r2Key.trim()
+        : "";
+
+    if (
+      bodyR2Key &&
+      (!bodyR2Key.startsWith(expectedPrefix) ||
+        bodyR2Key.length <= expectedPrefix.length ||
+        bodyR2Key.includes(".."))
+    ) {
+      throw new ApiError(400, "Invalid r2Key for this video");
+    }
+
+    if (bodyR2Key && video.rawR2Key && video.rawR2Key !== bodyR2Key) {
+      throw new ApiError(400, "r2Key does not match video rawR2Key");
+    }
+
+    const r2Key = video.rawR2Key || bodyR2Key;
+    if (
+      typeof r2Key !== "string" ||
+      !r2Key.startsWith(expectedPrefix) ||
+      r2Key.length <= expectedPrefix.length
+    ) {
+      throw new ApiError(400, "Video is missing rawR2Key");
+    }
+
+    const previousStatus = video.status;
+    const previousErrorMessage = video.errorMessage;
+    const previousRawR2Key = video.rawR2Key;
+
+    video.rawR2Key = r2Key;
+    video.status = "queued";
+    video.errorMessage = null;
+    await video.save();
+
+    try {
+      const job = await enqueueJob({
+        videoId: video._id.toString(),
+        r2Key,
+      });
+
+      return res.status(202).json(
+        new ApiResponse(
+          202,
+          {
+            videoId: video._id.toString(),
+            r2Key,
+            status: video.status,
+            jobId: job?.id ?? null,
+          },
+          "Video transcoding job queued"
+        )
+      );
+    } catch (error) {
+      video.status = previousStatus;
+      video.errorMessage = previousErrorMessage;
+      video.rawR2Key = previousRawR2Key;
+      await video.save().catch(() => {});
+      throw error;
+    }
+  });
+
+const enqueueVideoTranscode = createEnqueueVideoTranscodeHandler();
 
 // router.route("/").post(verifyJWT, publishVideo)
 // Reads from req.body — files are uploaded to R2 by the client before this call.
@@ -245,6 +437,7 @@ const getAllVideos = asyncHandler(async (req, res) => {
       const publishedVideos = await Video.find({
         _id: { $in: rawWatchedIds },
         isPublished: true,
+        status: PUBLIC_VIDEO_STATUS_FILTER,
       })
         .select("_id")
         .lean();
@@ -266,7 +459,10 @@ const getAllVideos = asyncHandler(async (req, res) => {
   }
 
   // 1. Build a clean, dynamic match filter first
-  const matchFilter = { isPublished: true };
+  const matchFilter = {
+    isPublished: true,
+    status: PUBLIC_VIDEO_STATUS_FILTER,
+  };
   if (filter === "watched") {
     matchFilter._id = { $in: watchedIds.slice(0, limit + 1) };
   } else {
@@ -276,7 +472,13 @@ const getAllVideos = asyncHandler(async (req, res) => {
     }
     if (nextCursor) {
       if (filter === "recently_uploaded") {
-        const cursorVideo = await Video.findOne({ _id: nextCursor, isPublished: true }).select("createdAt").lean();
+        const cursorVideo = await Video.findOne({
+          _id: nextCursor,
+          isPublished: true,
+          status: PUBLIC_VIDEO_STATUS_FILTER,
+        })
+          .select("createdAt")
+          .lean();
         if (!cursorVideo) throw new ApiError(400, "Invalid cursor");
         matchFilter.$or = [
           { createdAt: { $lt: cursorVideo.createdAt } },
@@ -314,6 +516,8 @@ const getAllVideos = asyncHandler(async (req, res) => {
     {
       $project: {
         videoFile: 1,
+        hlsUrl: 1,
+        status: 1,
         thumbnail: 1,
         title: 1,
         description: 1,
@@ -795,6 +999,10 @@ const incrementViews = asyncHandler(async (req, res) => {
 
 export {
   publishVideo,
+  createRawVideoUploadUrlHandler,
+  createEnqueueVideoTranscodeHandler,
+  generateRawVideoUploadUrl,
+  enqueueVideoTranscode,
   getVideoById,
   getAllVideos,
   getMyVideos,

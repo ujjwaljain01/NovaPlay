@@ -3,6 +3,10 @@ import assert from "node:assert/strict";
 import mongoose from "mongoose";
 import videoRouter from "../src/routes/video.routes.js";
 import {
+  createRawVideoUploadUrlHandler,
+  createEnqueueVideoTranscodeHandler,
+  enqueueVideoTranscode,
+  generateRawVideoUploadUrl,
   getAllVideos,
   incrementViews,
   updateVideoAssets,
@@ -263,4 +267,245 @@ test("incrementViews preserves scalar view response and upserts ChannelDailyMetr
   assert.equal(upsertArgs[0].date.toISOString().endsWith("T00:00:00.000Z"), true);
   assert.deepEqual(upsertArgs[1], { $inc: { views: 1 } });
   assert.deepEqual(upsertArgs[2], { upsert: true });
+});
+
+test("Video schema allows draft uploading documents without videoFile/thumbnail/title/description/duration while requiring them for legacy and ready documents", () => {
+  const ownerId = oid("901");
+  const draft = new Video({
+    owner: ownerId,
+    status: "uploading",
+    rawR2Key: "raw/123/clip.mp4",
+  });
+  assert.equal(draft.validateSync(), undefined);
+
+  const legacyMissing = new Video({ owner: ownerId });
+  const legacyErr = legacyMissing.validateSync();
+  assert.ok(legacyErr?.errors?.videoFile);
+  assert.ok(legacyErr?.errors?.thumbnail);
+  assert.ok(legacyErr?.errors?.title);
+  assert.ok(legacyErr?.errors?.description);
+  assert.ok(legacyErr?.errors?.duration);
+
+  const readyMissing = new Video({ owner: ownerId, status: "ready" });
+  const readyErr = readyMissing.validateSync();
+  assert.ok(readyErr?.errors?.videoFile);
+});
+
+test("videoRouter wires /upload-url before /:videoId and /:videoId/enqueue with verifyJWT", () => {
+  const uploadUrlIndex = videoRouter.stack.findIndex(
+    (layer) => layer.route?.path === "/upload-url"
+  );
+  const byIdIndex = videoRouter.stack.findIndex(
+    (layer) => layer.route?.path === "/:videoId"
+  );
+  const enqueueLayer = videoRouter.stack.find(
+    (layer) => layer.route?.path === "/:videoId/enqueue"
+  );
+
+  assert.ok(uploadUrlIndex >= 0 && byIdIndex >= 0);
+  assert.ok(uploadUrlIndex < byIdIndex);
+  assert.ok(enqueueLayer);
+
+  const uploadUrlLayer = videoRouter.stack[uploadUrlIndex];
+  const uploadHandles = uploadUrlLayer.route.stack
+    .filter((entry) => entry.method === "post")
+    .map((entry) => entry.handle);
+  assert.equal(uploadHandles[0], verifyJWT);
+  assert.equal(uploadHandles.at(-1), generateRawVideoUploadUrl);
+
+  const enqueueHandles = enqueueLayer.route.stack
+    .filter((entry) => entry.method === "post")
+    .map((entry) => entry.handle);
+  assert.equal(enqueueHandles[0], verifyJWT);
+  assert.equal(enqueueHandles.at(-1), enqueueVideoTranscode);
+});
+
+test("generateRawVideoUploadUrl validates auth, metadata, ownership, and creates uploading draft with raw/<videoId>/<fileName>", async (t) => {
+  const ownerId = oid("910");
+  const otherId = oid("911");
+  const existingVideoId = oid("912");
+
+  const handler = createRawVideoUploadUrlHandler({
+    createRawVideoPresignedUrl: async ({ videoId, fileName }) => ({
+      r2Key: `raw/${videoId}/${fileName}`,
+      uploadUrl: `https://r2.raw.example/raw/${videoId}/${fileName}`,
+    }),
+  });
+
+  const unauthRes = await invokeController(handler, { body: {} });
+  assert.equal(unauthRes.error.statusCode, 401);
+
+  const badMimeRes = await invokeController(handler, {
+    user: { _id: ownerId },
+    body: { fileName: "clip.exe", fileType: "application/x-msdownload" },
+  });
+  assert.equal(badMimeRes.error.statusCode, 400);
+
+  let createdPayload = null;
+  t.mock.method(Video, "create", async (payload) => {
+    createdPayload = payload;
+    return payload;
+  });
+
+  const okRes = await invokeController(handler, {
+    user: { _id: ownerId },
+    body: {
+      fileName: "demo.mp4",
+      fileType: "video/mp4",
+      fileSize: 1024 * 1024,
+      title: "  My Raw Video  ",
+    },
+  });
+
+  assert.equal(okRes.statusCode, 200);
+  assert.equal(createdPayload.status, "uploading");
+  assert.equal(createdPayload.owner.toString(), ownerId.toString());
+  assert.equal(createdPayload.title, "My Raw Video");
+  assert.equal(
+    okRes.body.data.r2Key,
+    `raw/${okRes.body.data.videoId}/demo.mp4`
+  );
+  assert.equal(
+    okRes.body.data.uploadUrl,
+    `https://r2.raw.example/raw/${okRes.body.data.videoId}/demo.mp4`
+  );
+
+  // Ownership check when existing videoId is passed
+  t.mock.method(Video, "findById", async () => ({
+    _id: existingVideoId,
+    owner: otherId,
+  }));
+
+  const forbiddenRes = await invokeController(handler, {
+    user: { _id: ownerId },
+    body: {
+      videoId: existingVideoId.toString(),
+      fileName: "demo.mp4",
+      fileType: "video/mp4",
+    },
+  });
+  assert.equal(forbiddenRes.error.statusCode, 403);
+});
+
+test("enqueueVideoTranscode enforces ownership, rawR2Key presence, sets status=queued, and returns 202", async (t) => {
+  const ownerId = oid("920");
+  const otherId = oid("921");
+  const videoId = oid("922");
+
+  const enqueuedPayloads = [];
+  const handler = createEnqueueVideoTranscodeHandler({
+    enqueueVideoTranscodeJob: async (payload) => {
+      enqueuedPayloads.push(payload);
+      return { id: "bull-job-1" };
+    },
+  });
+
+  const unauthRes = await invokeController(handler, {
+    params: { videoId: videoId.toString() },
+  });
+  assert.equal(unauthRes.error.statusCode, 401);
+
+  const badIdRes = await invokeController(handler, {
+    user: { _id: ownerId },
+    params: { videoId: "not-an-id" },
+  });
+  assert.equal(badIdRes.error.statusCode, 400);
+
+  t.mock.method(Video, "findById", async () => null);
+  const notFoundRes = await invokeController(handler, {
+    user: { _id: ownerId },
+    params: { videoId: videoId.toString() },
+  });
+  assert.equal(notFoundRes.error.statusCode, 404);
+
+  t.mock.method(Video, "findById", async () => ({
+    _id: videoId,
+    owner: otherId,
+    rawR2Key: `raw/${videoId.toString()}/clip.mp4`,
+  }));
+  const forbiddenRes = await invokeController(handler, {
+    user: { _id: ownerId },
+    params: { videoId: videoId.toString() },
+  });
+  assert.equal(forbiddenRes.error.statusCode, 403);
+
+  t.mock.method(Video, "findById", async () => ({
+    _id: videoId,
+    owner: ownerId,
+    status: "uploading",
+    rawR2Key: "",
+  }));
+  const missingKeyRes = await invokeController(handler, {
+    user: { _id: ownerId },
+    params: { videoId: videoId.toString() },
+  });
+  assert.equal(missingKeyRes.error.statusCode, 400);
+
+  const ownedVideo = {
+    _id: videoId,
+    owner: ownerId,
+    status: "uploading",
+    rawR2Key: `raw/${videoId.toString()}/clip.mp4`,
+    errorMessage: "stale error",
+    saveCalls: 0,
+    async save() {
+      this.saveCalls += 1;
+    },
+  };
+  t.mock.method(Video, "findById", async () => ownedVideo);
+
+  const okRes = await invokeController(handler, {
+    user: { _id: ownerId },
+    params: { videoId: videoId.toString() },
+  });
+  assert.equal(okRes.statusCode, 202);
+  assert.equal(ownedVideo.status, "queued");
+  assert.equal(ownedVideo.errorMessage, null);
+  assert.equal(ownedVideo.saveCalls, 1);
+  assert.deepEqual(enqueuedPayloads, [
+    {
+      videoId: videoId.toString(),
+      r2Key: `raw/${videoId.toString()}/clip.mp4`,
+    },
+  ]);
+  assert.equal(okRes.body.data.status, "queued");
+  assert.equal(okRes.body.data.jobId, "bull-job-1");
+});
+
+test("getAllVideos excludes uploading, queued, processing, and failed videos while preserving ready and status-less videos", async (t) => {
+  const vReady = oid("931");
+  const vLegacy = oid("932");
+  const vUploading = oid("933");
+  const vQueued = oid("934");
+  const vProcessing = oid("935");
+  const vFailed = oid("936");
+
+  const docs = [
+    { _id: vReady, isPublished: true, status: "ready" },
+    { _id: vLegacy, isPublished: true },
+    { _id: vUploading, isPublished: true, status: "uploading" },
+    { _id: vQueued, isPublished: true, status: "queued" },
+    { _id: vProcessing, isPublished: true, status: "processing" },
+    { _id: vFailed, isPublished: true, status: "failed" },
+  ];
+
+  let capturedMatch = null;
+  t.mock.method(Video, "aggregate", async (pipeline) => {
+    capturedMatch = pipeline[0].$match;
+    const excluded = new Set(capturedMatch.status?.$nin ?? []);
+    return docs.filter((d) => d.isPublished && !excluded.has(d.status));
+  });
+
+  const res = await invokeController(getAllVideos, {
+    query: { filter: "all", limit: "12" },
+  });
+
+  assert.equal(res.statusCode, 200);
+  assert.deepEqual(capturedMatch.status, {
+    $nin: ["uploading", "queued", "processing", "failed"],
+  });
+  assert.deepEqual(
+    res.body.data.docs.map((d) => d._id.toString()),
+    [vReady.toString(), vLegacy.toString()]
+  );
 });

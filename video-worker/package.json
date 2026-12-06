@@ -1,0 +1,22 @@
+{
+  "name": "novaplay-video-worker",
+  "version": "1.0.0",
+  "description": "Standalone BullMQ + FFmpeg CMAF HLS transcoding worker for NovaPlay",
+  "type": "module",
+  "main": "src/index.js",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.1168.0",
+    "bullmq": "^5.71.0",
+    "dotenv": "^17.4.1",
+    "ioredis": "^5.10.0",
+    "mongoose": "^9.4.1",
+    "p-limit": "^7.3.0"
+  }
+}

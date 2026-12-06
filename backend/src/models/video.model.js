@@ -2,11 +2,15 @@ import mongoose, { Schema } from "mongoose";
 import mongooseAggregatePaginate from "mongoose-aggregate-paginate-v2";
 import { extractHashtags } from "../utils/hashtags.js";
 
+const isRequiredForReadyOrLegacy = function () {
+  return !this.status || this.status === "ready";
+};
+
 const videoSchema = new Schema(
   {
     videoFile: {
       type: String,
-      required: true,
+      required: isRequiredForReadyOrLegacy,
       index: true,
     },
     videoPublicId: {
@@ -14,7 +18,7 @@ const videoSchema = new Schema(
     },
     thumbnail: {
       type: String,
-      required: true,
+      required: isRequiredForReadyOrLegacy,
     },
     thumbnailPublicId: {
       type: String,
@@ -25,16 +29,16 @@ const videoSchema = new Schema(
     },
     title: {
       type: String,
-      required: true,
+      required: isRequiredForReadyOrLegacy,
     },
 
     description: {
       type: String,
-      required: true,
+      required: isRequiredForReadyOrLegacy,
     },
     duration: {
       type: Number,
-      required: true,
+      required: isRequiredForReadyOrLegacy,
     },
     views: {
       type: Number,
@@ -43,6 +47,21 @@ const videoSchema = new Schema(
     isPublished: {
       type: Boolean,
       default: true,
+    },
+    status: {
+      type: String,
+      enum: ["uploading", "queued", "processing", "ready", "failed"],
+      index: true,
+    },
+    hlsUrl: {
+      type: String,
+    },
+    rawR2Key: {
+      type: String,
+    },
+    errorMessage: {
+      type: String,
+      default: null,
     },
     hashtags: [
       {
