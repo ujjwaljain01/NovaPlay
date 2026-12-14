@@ -11,6 +11,7 @@ import { StudioVideoDeleteDialog } from '@/features/studio/components/StudioVide
 import { StudioVideosTable } from '@/features/studio/components/StudioVideosTable';
 import { useDeleteStudioVideo } from '@/features/studio/hooks/useDeleteStudioVideo';
 import { useMyVideos } from '@/features/studio/hooks/useMyVideos';
+import { useRetryStudioVideo } from '@/features/studio/hooks/useRetryStudioVideo';
 import { useStudioStats } from '@/features/studio/hooks/useStudioStats';
 import type { StudioVideo } from '@/features/studio/types/studio.schemas';
 import { cn } from '@/lib/utils';
@@ -41,6 +42,7 @@ export default function StudioPage() {
 	} = useMyVideos();
 
 	const deleteVideoMutation = useDeleteStudioVideo();
+	const retryVideoMutation = useRetryStudioVideo();
 
 	const [deletingVideo, setDeletingVideo] = useState<StudioVideo | null>(null);
 
@@ -115,7 +117,13 @@ export default function StudioPage() {
 							isLoading={videosLoading}
 							isError={videosError}
 							isRetrying={videosFetching}
+							retryingVideoId={
+								retryVideoMutation.isPending
+									? (retryVideoMutation.variables ?? null)
+									: null
+							}
 							onRetry={() => void refetchVideos()}
+							onRetryTranscode={(video) => retryVideoMutation.mutate(video._id)}
 							onEdit={(video) =>
 								navigate(
 									ROUTES.STUDIO_VIDEO_EDIT.replace(':videoId', video._id),

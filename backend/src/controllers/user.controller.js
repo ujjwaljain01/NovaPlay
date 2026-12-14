@@ -8,6 +8,10 @@ import {
   registerUserAccount,
 } from "../services/userOnboarding.service.js";
 import { updateUserProfileMedia } from "../services/profileMedia.service.js";
+import {
+  PUBLIC_VIDEO_STATUS_FILTER,
+  attachResolvedVideoUrls,
+} from "../utils/videoMedia.js";
 import jwt from "jsonwebtoken";
 import mongoose from "mongoose";
 
@@ -369,7 +373,7 @@ const getUserChannelVideos = asyncHandler(async (req, res) => {
   const matchFilter = {
     owner: channelUser._id,
     isPublished: true,
-    status: { $nin: ["uploading", "queued", "processing", "failed"] },
+    status: PUBLIC_VIDEO_STATUS_FILTER,
   };
 
   if (nextCursor) {
@@ -430,6 +434,10 @@ const getUserChannelVideos = asyncHandler(async (req, res) => {
     {
       $project: {
         videoFile: 1,
+        status: 1,
+        source: 1,
+        playback: 1,
+        processing: 1,
         thumbnail: 1,
         title: 1,
         description: 1,
@@ -452,14 +460,15 @@ const getUserChannelVideos = asyncHandler(async (req, res) => {
     videos.pop();
   }
 
-  const lastVideo = videos[videos.length - 1];
+  const resolvedVideos = videos.map((video) => attachResolvedVideoUrls(video));
+  const lastVideo = resolvedVideos[resolvedVideos.length - 1];
   const endCursor = lastVideo ? lastVideo._id : null;
 
   return res.status(200).json(
     new ApiResponse(
       200,
       {
-        docs: videos,
+        docs: resolvedVideos,
         nextCursor: hasNextPage ? endCursor : null,
         hasNextPage,
       },

@@ -1,16 +1,21 @@
 import { useMemo, useState } from 'react';
 import { PrefetchLink } from '@/components/common/PrefetchLink';
 import {
+	ArrowClockwiseIcon,
+	CheckCircleIcon,
 	EyeIcon,
 	EyeSlashIcon,
 	PencilSimpleIcon,
 	TrashIcon,
 	VideoCameraIcon,
+	WarningCircleIcon,
 } from '@/components/icons';
 import { EmptyState } from '@/components/common/EmptyState';
 import { LoadingTransition } from '@/components/common/LoadingTransition';
+import { LogoLoader } from '@/components/common/LogoLoader';
 import { QueryErrorState } from '@/components/common/QueryErrorState';
 import { Button } from '@/components/ui/button';
+import { resolveCdnUrl } from '@/lib/cdn';
 import { formatUploadTime } from '@/lib/format-upload-time';
 import { formatViews } from '@/lib/format-views';
 import { cn } from '@/lib/utils';
@@ -22,19 +27,78 @@ interface StudioVideosTableProps {
 	isLoading: boolean;
 	isError: boolean;
 	isRetrying?: boolean;
+	retryingVideoId?: string | null;
 	onRetry?: () => void;
+	onRetryTranscode?: (video: StudioVideo) => void;
 	onEdit: (video: StudioVideo) => void;
 	onDelete: (video: StudioVideo) => void;
 }
 
 type StudioVideoSort = 'latest' | 'most-viewed' | 'trending';
 
+function StudioVideoStatusBadge({ video }: { video: StudioVideo }) {
+	const status = video.status;
+	const progress = Math.min(100, Math.max(0, video.processing?.progress ?? 0));
+
+	if (status === 'PROCESSING') {
+		return (
+			<div className="space-y-1">
+				<span className="inline-flex items-center gap-1.5 rounded-[3px] bg-[var(--info)]/15 px-2.5 py-0.5 text-xs font-medium text-[var(--info)]">
+					<LogoLoader size="xs" inline />
+					<span className="tabular-numerics">Processing ({progress}%)</span>
+				</span>
+				{video.source?.isWebPlayable ? (
+					<p className="text-[11px] text-[var(--muted-foreground)]">
+						Raw MP4 active
+					</p>
+				) : null}
+			</div>
+		);
+	}
+
+	if (status === 'FAILED') {
+		return (
+			<div className="space-y-1">
+				<span
+					title={video.processing?.error ?? 'Transcoding failed'}
+					className="inline-flex items-center gap-1 rounded-[3px] bg-[var(--destructive)]/15 px-2.5 py-0.5 text-xs font-medium text-[var(--destructive)]"
+				>
+					<WarningCircleIcon size={14} />
+					<span>Failed</span>
+				</span>
+				{video.processing?.error ? (
+					<p className="max-w-[180px] truncate text-[11px] text-[var(--destructive)]">
+						{video.processing.error}
+					</p>
+				) : null}
+			</div>
+		);
+	}
+
+	if (status === 'UPLOADING') {
+		return (
+			<span className="inline-flex items-center gap-1 rounded-[3px] bg-[var(--muted)] px-2.5 py-0.5 text-xs font-medium text-[var(--muted-foreground)]">
+				<span>Uploading</span>
+			</span>
+		);
+	}
+
+	return (
+		<span className="inline-flex items-center gap-1 rounded-[3px] bg-[var(--success)]/15 px-2.5 py-0.5 text-xs font-medium text-[var(--success)]">
+			<CheckCircleIcon size={14} />
+			<span>Ready</span>
+		</span>
+	);
+}
+
 export function StudioVideosTable({
 	videos,
 	isLoading,
 	isError,
 	isRetrying = false,
+	retryingVideoId = null,
 	onRetry,
+	onRetryTranscode,
 	onEdit,
 	onDelete,
 }: StudioVideosTableProps) {
@@ -124,10 +188,11 @@ export function StudioVideosTable({
 							))}
 						</div>
 					</div>
-			<table className="w-full min-w-[760px] text-left text-sm">
+			<table className="w-full min-w-[840px] text-left text-sm">
 				<thead className="border-b border-[var(--border)] bg-[var(--muted)]/50 text-xs uppercase text-[var(--muted-foreground)]">
 					<tr>
 						<th className="px-4 py-3 font-semibold">Video</th>
+						<th className="px-4 py-3 font-semibold">Status</th>
 						<th className="px-4 py-3 font-semibold">Visibility</th>
 						<th className="px-4 py-3 font-semibold">Upload Date</th>
 						<th className="px-4 py-3 font-semibold">Views</th>
@@ -137,18 +202,32 @@ export function StudioVideosTable({
 					</tr>
 				</thead>
 				<tbody className="divide-y divide-[var(--border)]">
-					{sortedVideos.map((video) => (
+					{sortedVideos.map((video) => {
+						const thumbnailSrc =
+							resolveCdnUrl(video.playback?.thumbnailKey) ||
+							video.thumbnailUrl ||
+							video.thumbnail ||
+							'';
+						const isRetryPending = retryingVideoId === video._id;
+						const canRetry = video.status === 'FAILED' && Boolean(onRetryTranscode);
+						return (
 						<tr key={video._id} className="table-row-highlight hover:bg-[var(--surface-hover)]">
 							<td className="px-4 py-3">
 								<PrefetchLink
 									to={`/watch/${video._id}`}
 									className="flex items-center gap-3 font-medium text-[var(--foreground)] hover:text-foreground"
 								>
-									<img
-										src={video.thumbnail}
-										alt={video.title}
-										className="h-11 w-20 shrink-0 rounded-[4px] bg-[var(--muted)] object-cover"
-									/>
+									{thumbnailSrc ? (
+										<img
+											src={thumbnailSrc}
+											alt={video.title}
+											className="h-11 w-20 shrink-0 rounded-[4px] bg-[var(--muted)] object-cover"
+										/>
+									) : (
+										<div className="flex h-11 w-20 shrink-0 items-center justify-center rounded-[4px] bg-[var(--muted)] text-[var(--muted-foreground)]">
+											<VideoCameraIcon size={18} />
+										</div>
+									)}
 									<div className="min-w-0">
 										<p className="line-clamp-1 text-[15px] leading-snug font-medium">{video.title}</p>
 										{video.description ? (
@@ -158,6 +237,9 @@ export function StudioVideosTable({
 										) : null}
 									</div>
 								</PrefetchLink>
+							</td>
+							<td className="px-4 py-3">
+								<StudioVideoStatusBadge video={video} />
 							</td>
 							<td className="px-4 py-3">
 								<span
@@ -190,6 +272,21 @@ export function StudioVideosTable({
 							</td>
 							<td className="px-4 py-3 text-right">
 								<div className="inline-flex items-center gap-1.5">
+									{canRetry ? (
+										<Button
+											type="button"
+											variant="outline"
+											size="sm"
+											disabled={isRetryPending}
+											aria-busy={isRetryPending}
+											aria-label={`Retry ${video.title}`}
+											onClick={() => onRetryTranscode?.(video)}
+											className="gap-1.5 border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--surface-hover)]"
+										>
+											<ArrowClockwiseIcon size={14} />
+											<span>{isRetryPending ? 'Retrying...' : 'Retry'}</span>
+										</Button>
+									) : null}
 									<Button
 										type="button"
 										variant="outline"
@@ -214,7 +311,8 @@ export function StudioVideosTable({
 								</div>
 							</td>
 						</tr>
-					))}
+						);
+					})}
 				</tbody>
 			</table>
 		</div>

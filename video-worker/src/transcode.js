@@ -3,6 +3,26 @@ import fs from "node:fs";
 import path from "node:path";
 
 const STDERR_TAIL_LIMIT = 8192;
+export const STANDARD_RESOLUTION_LADDER = Object.freeze([1080, 720, 480, 360]);
+
+const BITRATE_PROFILES = {
+  1080: { bitrate: "5000k", maxrate: "7500k", bufsize: "10000k" },
+  720: { bitrate: "2800k", maxrate: "4200k", bufsize: "5600k" },
+  480: { bitrate: "1400k", maxrate: "2100k", bufsize: "2800k" },
+  360: { bitrate: "800k", maxrate: "1200k", bufsize: "1600k" },
+  low: { bitrate: "500k", maxrate: "750k", bufsize: "1000k" },
+};
+
+/**
+ * Permanent validation failure thrown when ffprobe determines media is invalid or corrupt.
+ */
+export class MediaValidationError extends Error {
+  constructor(message) {
+    super(message);
+    this.name = "MediaValidationError";
+    this.isPermanent = true;
+  }
+}
 
 const appendTail = (current, chunk) => {
   const combined = current + chunk.toString();
@@ -12,17 +32,32 @@ const appendTail = (current, chunk) => {
   return combined.slice(combined.length - STDERR_TAIL_LIMIT);
 };
 
-const runCommand = (command, args, spawnFn = spawn) =>
+const runCommand = (
+  command,
+  args,
+  spawnFn = spawn,
+  { onStdoutLine } = {}
+) =>
   new Promise((resolve, reject) => {
     const child = spawnFn(command, args, {
       stdio: ["ignore", "pipe", "pipe"],
     });
 
     let stdout = "";
+    let stdoutBuffer = "";
     let stderr = "";
 
     child.stdout?.on("data", (chunk) => {
-      stdout += chunk.toString();
+      const text = chunk.toString();
+      stdout += text;
+      if (typeof onStdoutLine === "function") {
+        stdoutBuffer += text;
+        const lines = stdoutBuffer.split(/\r?\n/);
+        stdoutBuffer = lines.pop() ?? "";
+        for (const line of lines) {
+          onStdoutLine(line);
+        }
+      }
     });
     child.stderr?.on("data", (chunk) => {
       stderr = appendTail(stderr, chunk);
@@ -33,6 +68,9 @@ const runCommand = (command, args, spawnFn = spawn) =>
     });
 
     child.on("close", (code) => {
+      if (typeof onStdoutLine === "function" && stdoutBuffer.length > 0) {
+        onStdoutLine(stdoutBuffer);
+      }
       if (code === 0) {
         resolve({ stdout, stderr });
       } else {
@@ -46,68 +84,212 @@ const runCommand = (command, args, spawnFn = spawn) =>
     });
   });
 
-/**
- * Checks whether the input media file contains at least one audio stream via ffprobe.
- */
-export const hasAudioStream = async (inputPath, deps = {}) => {
-  const spawnFn = deps.spawn || spawn;
-  const ffprobeBin = deps.ffprobePath || "ffprobe";
-
-  const { stdout } = await runCommand(
-    ffprobeBin,
-    [
-      "-v",
-      "error",
-      "-select_streams",
-      "a:0",
-      "-show_entries",
-      "stream=index",
-      "-of",
-      "csv=p=0",
-      inputPath,
-    ],
-    spawnFn
-  );
-
-  return stdout.trim().length > 0;
+const extractRotationDegrees = (videoStream) => {
+  const tagRotate = Number(videoStream?.tags?.rotate);
+  if (Number.isFinite(tagRotate)) {
+    return tagRotate;
+  }
+  const sideData = Array.isArray(videoStream?.side_data_list)
+    ? videoStream.side_data_list
+    : [];
+  for (const item of sideData) {
+    const rot = Number(item?.rotation);
+    if (Number.isFinite(rot)) {
+      return rot;
+    }
+  }
+  return 0;
 };
 
 /**
- * Builds single-process FFmpeg arguments for 3-rendition 6-second CMAF fMP4 HLS packaging.
+ * Inspects media streams and format metadata using ffprobe JSON output.
+ * Throws MediaValidationError on missing video stream, invalid dimensions, or zero/missing duration.
  */
-export const buildFfmpegArgs = ({ inputPath, hlsDir, hasAudio = true }) => {
+export const probeMediaInfo = async (inputPath, deps = {}) => {
+  const spawnFn = deps.spawn || spawn;
+  const ffprobeBin = deps.ffprobePath || "ffprobe";
+
+  let stdout;
+  try {
+    ({ stdout } = await runCommand(
+      ffprobeBin,
+      [
+        "-v",
+        "error",
+        "-show_format",
+        "-show_streams",
+        "-of",
+        "json",
+        inputPath,
+      ],
+      spawnFn
+    ));
+  } catch (error) {
+    if (error.message.startsWith("Failed to spawn")) {
+      throw error;
+    }
+    throw new MediaValidationError(`ffprobe failed to inspect media: ${error.message}`);
+  }
+
+  let parsed;
+  try {
+    parsed = JSON.parse(stdout);
+  } catch {
+    throw new MediaValidationError("ffprobe returned invalid JSON output");
+  }
+
+  const streams = Array.isArray(parsed?.streams) ? parsed.streams : [];
+  const videoStream = streams.find((s) => s?.codec_type === "video");
+  if (!videoStream) {
+    throw new MediaValidationError("Input file does not contain a video stream");
+  }
+
+  const rawWidth = Number(videoStream.width);
+  const rawHeight = Number(videoStream.height);
+  if (
+    !Number.isFinite(rawWidth) ||
+    rawWidth <= 0 ||
+    !Number.isFinite(rawHeight) ||
+    rawHeight <= 0
+  ) {
+    throw new MediaValidationError(
+      `Invalid video dimensions: ${videoStream.width}x${videoStream.height}`
+    );
+  }
+
+  const rotation = extractRotationDegrees(videoStream);
+  const isRotated90 = Math.abs(rotation) % 180 === 90;
+  const width = isRotated90 ? Math.round(rawHeight) : Math.round(rawWidth);
+  const height = isRotated90 ? Math.round(rawWidth) : Math.round(rawHeight);
+
+  const formatDuration = Number(parsed?.format?.duration);
+  const streamDuration = Number(videoStream?.duration);
+  const durationSec =
+    Number.isFinite(formatDuration) && formatDuration > 0
+      ? formatDuration
+      : Number.isFinite(streamDuration) && streamDuration > 0
+        ? streamDuration
+        : 0;
+
+  if (!Number.isFinite(durationSec) || durationSec <= 0) {
+    throw new MediaValidationError("Video file has missing or zero duration");
+  }
+
+  const hasAudio = streams.some((s) => s?.codec_type === "audio");
+  const shortEdge = Math.min(width, height);
+
+  return {
+    width,
+    height,
+    shortEdge,
+    durationSec,
+    hasAudio,
+  };
+};
+
+/**
+ * Selects a no-upscaling resolution ladder based on the source shortEdge.
+ */
+export const selectResolutionLadder = (shortEdge) => {
+  const edge = Math.floor(Number(shortEdge));
+  if (!Number.isFinite(edge) || edge <= 0) {
+    throw new MediaValidationError("shortEdge must be a positive integer");
+  }
+
+  const matched = STANDARD_RESOLUTION_LADDER.filter((res) => res <= edge);
+  if (matched.length > 0) {
+    return matched;
+  }
+
+  return [edge];
+};
+
+/**
+ * Returns target video bitrate/maxrate/bufsize profile for a given rendition height/shortEdge.
+ */
+export const getBitrateProfile = (resolution) => {
+  if (resolution >= 1080) return BITRATE_PROFILES[1080];
+  if (resolution >= 720) return BITRATE_PROFILES[720];
+  if (resolution >= 480) return BITRATE_PROFILES[480];
+  if (resolution >= 360) return BITRATE_PROFILES[360];
+  return BITRATE_PROFILES.low;
+};
+
+/**
+ * Builds single-process FFmpeg arguments for a dynamic no-upscaling 6-second CMAF fMP4 HLS ladder.
+ * Skips -vf scale / scale filter completely on the native rendition (res === shortEdge).
+ */
+export const buildFfmpegArgs = ({
+  inputPath,
+  hlsDir,
+  shortEdge = 720,
+  width = 1280,
+  height = 720,
+  hasAudio = true,
+  renditions,
+} = {}) => {
   const normalizedHlsDir = hlsDir.replace(/\\/g, "/").replace(/\/+$/, "");
+  const selectedRenditions =
+    Array.isArray(renditions) && renditions.length > 0
+      ? renditions
+      : selectResolutionLadder(shortEdge);
 
-  const filterComplex =
-    "[0:v]split=3[v720][v480][v360];" +
-    "[v720]scale=-2:720,pad=ceil(iw/2)*2:ceil(ih/2)*2[v720out];" +
-    "[v480]scale=-2:480,pad=ceil(iw/2)*2:ceil(ih/2)*2[v480out];" +
-    "[v360]scale=-2:360,pad=ceil(iw/2)*2:ceil(ih/2)*2[v360out]";
+  const needsEvenPad = width % 2 !== 0 || height % 2 !== 0;
+  const splitBranches = selectedRenditions.map((_, i) => `[v${i}]`).join("");
+  const filterSteps = [];
 
-  const mapArgs = hasAudio
-    ? [
-        "-map",
-        "[v720out]",
-        "-map",
-        "0:a:0",
-        "-map",
-        "[v480out]",
-        "-map",
-        "0:a:0",
-        "-map",
-        "[v360out]",
-        "-map",
-        "0:a:0",
-      ]
-    : ["-map", "[v720out]", "-map", "[v480out]", "-map", "[v360out]"];
+  if (selectedRenditions.length > 1) {
+    filterSteps.push(`[0:v]split=${selectedRenditions.length}${splitBranches}`);
+  }
+
+  selectedRenditions.forEach((res, i) => {
+    const inputLabel = selectedRenditions.length > 1 ? `v${i}` : "0:v";
+    const outLabel = `v${i}out`;
+    if (res === shortEdge) {
+      filterSteps.push(
+        needsEvenPad
+          ? `[${inputLabel}]pad=ceil(iw/2)*2:ceil(ih/2)*2[${outLabel}]`
+          : `[${inputLabel}]null[${outLabel}]`
+      );
+    } else {
+      filterSteps.push(
+        `[${inputLabel}]scale='if(gte(iw,ih),-2,${res})':'if(gte(iw,ih),${res},-2)',pad=ceil(iw/2)*2:ceil(ih/2)*2[${outLabel}]`
+      );
+    }
+  });
+
+  const filterComplex = filterSteps.join(";");
+
+  const mapArgs = [];
+  selectedRenditions.forEach((_, i) => {
+    mapArgs.push("-map", `[v${i}out]`);
+    if (hasAudio) {
+      mapArgs.push("-map", "0:a:0");
+    }
+  });
+
+  const bitrateArgs = [];
+  selectedRenditions.forEach((res, i) => {
+    const profile = getBitrateProfile(res);
+    bitrateArgs.push(
+      `-b:v:${i}`,
+      profile.bitrate,
+      `-maxrate:v:${i}`,
+      profile.maxrate,
+      `-bufsize:v:${i}`,
+      profile.bufsize
+    );
+  });
 
   const audioArgs = hasAudio
     ? ["-c:a", "aac", "-b:a", "128k", "-ac", "2"]
     : ["-an"];
 
-  const varStreamMap = hasAudio
-    ? "v:0,a:0,name:720p v:1,a:1,name:480p v:2,a:2,name:360p"
-    : "v:0,name:720p v:1,name:480p v:2,name:360p";
+  const varStreamMap = selectedRenditions
+    .map((res, i) =>
+      hasAudio ? `v:${i},a:${i},name:${res}p` : `v:${i},name:${res}p`
+    )
+    .join(" ");
 
   return [
     "-y",
@@ -126,24 +308,7 @@ export const buildFfmpegArgs = ({ inputPath, hlsDir, hasAudio = true }) => {
     "main",
     "-pix_fmt",
     "yuv420p",
-    "-b:v:0",
-    "2800k",
-    "-maxrate:v:0",
-    "4200k",
-    "-bufsize:v:0",
-    "5600k",
-    "-b:v:1",
-    "1400k",
-    "-maxrate:v:1",
-    "2100k",
-    "-bufsize:v:1",
-    "2800k",
-    "-b:v:2",
-    "800k",
-    "-maxrate:v:2",
-    "1200k",
-    "-bufsize:v:2",
-    "1600k",
+    ...bitrateArgs,
     ...audioArgs,
     "-sc_threshold",
     "0",
@@ -169,33 +334,74 @@ export const buildFfmpegArgs = ({ inputPath, hlsDir, hasAudio = true }) => {
     "master.m3u8",
     "-var_stream_map",
     varStreamMap,
+    "-progress",
+    "pipe:1",
+    "-nostats",
     `${normalizedHlsDir}/%v.m3u8`,
   ];
 };
 
 /**
- * Transcodes inputPath into 3 CMAF HLS renditions inside hlsDir using a single FFmpeg process.
+ * Inspects inputPath via ffprobe, builds the dynamic no-upscaling CMAF ladder,
+ * transcodes with FFmpeg, and emits progress callbacks.
  */
-export const transcodeToHls = async ({ inputPath, hlsDir }, deps = {}) => {
+export const transcodeToHls = async (
+  { inputPath, hlsDir, onProgress } = {},
+  deps = {}
+) => {
   if (!inputPath || !hlsDir) {
     throw new Error("inputPath and hlsDir are required for transcodeToHls");
   }
 
   await fs.promises.mkdir(hlsDir, { recursive: true });
 
+  const mediaInfo = deps.mediaInfo || (await probeMediaInfo(inputPath, deps));
+  const { width, height, shortEdge, durationSec, hasAudio } = mediaInfo;
+  const availableResolutions = selectResolutionLadder(shortEdge);
+
   const spawnFn = deps.spawn || spawn;
   const ffmpegBin = deps.ffmpegPath || "ffmpeg";
-  const audioPresent =
-    typeof deps.hasAudio === "boolean"
-      ? deps.hasAudio
-      : await hasAudioStream(inputPath, deps);
 
   const args = buildFfmpegArgs({
     inputPath,
     hlsDir,
-    hasAudio: audioPresent,
+    shortEdge,
+    width,
+    height,
+    hasAudio,
+    renditions: availableResolutions,
   });
 
-  await runCommand(ffmpegBin, args, spawnFn);
-  return { hlsDir: path.resolve(hlsDir), hasAudio: audioPresent };
+  let lastReportedPct = -1;
+  const durationUs = durationSec * 1_000_000;
+
+  await runCommand(ffmpegBin, args, spawnFn, {
+    onStdoutLine: (line) => {
+      if (typeof onProgress !== "function" || !durationUs) return;
+      const trimmed = line.trim();
+      if (trimmed.startsWith("out_time_us=")) {
+        const outUs = Number(trimmed.slice("out_time_us=".length));
+        if (Number.isFinite(outUs) && outUs >= 0) {
+          const pct = Math.min(95, Math.max(5, Math.round((outUs / durationUs) * 90) + 5));
+          if (pct > lastReportedPct) {
+            lastReportedPct = pct;
+            onProgress(pct);
+          }
+        }
+      } else if (trimmed === "progress=end" && lastReportedPct < 95) {
+        lastReportedPct = 95;
+        onProgress(95);
+      }
+    },
+  });
+
+  return {
+    hlsDir: path.resolve(hlsDir),
+    hasAudio,
+    width,
+    height,
+    shortEdge,
+    durationSec,
+    availableResolutions,
+  };
 };

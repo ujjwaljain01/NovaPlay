@@ -66,3 +66,7 @@ export const updateStudioVideo = async (
 export const deleteStudioVideo = async (videoId: string): Promise<void> => {
 	await apiClient.delete<ApiResponse<unknown>>(API.videos.byId(videoId));
 };
+
+export const retryStudioVideo = async (videoId: string): Promise<void> => {
+	await apiClient.post<ApiResponse<unknown>>(API.videos.retry(videoId));
+};

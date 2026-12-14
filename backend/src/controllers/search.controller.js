@@ -4,6 +4,10 @@ import { User } from "../models/user.model.js";
 import { Tweet } from "../models/tweet.model.js";
 import { Playlist } from "../models/playlist.model.js";
 import { EXPLORE_CATEGORY_TAGS, normalizeTag } from "../utils/hashtags.js";
+import {
+  PUBLIC_VIDEO_STATUS_FILTER,
+  attachResolvedFeedItemUrls,
+} from "../utils/videoMedia.js";
 
 export const escapeRegex = (value) =>
   value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -243,6 +247,7 @@ const buildRegexMatchForScope = (type, regex, dateRange) => {
     return {
       ...base,
       isPublished: true,
+      status: PUBLIC_VIDEO_STATUS_FILTER,
       $or: [{ title: regex }, { description: regex }],
     };
   }
@@ -300,7 +305,10 @@ export const globalSearch = async (req, res) => {
     // CASE 1: Default View ("all") -> Videos + Tweets Union
     // ----------------------------------------------------
     if (type === "all") {
-      const videoMatch = { isPublished: true };
+      const videoMatch = {
+        isPublished: true,
+        status: PUBLIC_VIDEO_STATUS_FILTER,
+      };
       const tweetMatch = {};
 
       if (activeTag) {
@@ -358,7 +366,7 @@ export const globalSearch = async (req, res) => {
       return res.status(200).json({
         success: true,
         data: {
-          results,
+          results: results.map((item) => attachResolvedFeedItemUrls(item)),
           page: parsedPage,
           hasNextPage: skip + parsedLimit < totalResults,
           totalResults,
@@ -383,7 +391,10 @@ export const globalSearch = async (req, res) => {
         .json({ success: false, message: "Invalid type parameter filter" });
     }
 
-    const matchStage = type === "video" ? { isPublished: true } : {};
+    const matchStage =
+      type === "video"
+        ? { isPublished: true, status: PUBLIC_VIDEO_STATUS_FILTER }
+        : {};
     const supportsHashtags = type === "video" || type === "tweets";
 
     if (activeTag) {
@@ -447,7 +458,7 @@ export const globalSearch = async (req, res) => {
     return res.status(200).json({
       success: true,
       data: {
-        results,
+        results: results.map((item) => attachResolvedFeedItemUrls(item)),
         page: parsedPage,
         hasNextPage: skip + parsedLimit < totalDocs,
         totalResults: totalDocs,

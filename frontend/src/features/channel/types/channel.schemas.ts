@@ -28,7 +28,7 @@ export const ChannelVideoSchema = z.object({
 	_id: z.string(),
 	title: z.string(),
 	description: z.string(),
-	videoFile: z.string(),
+	videoFile: z.string().optional(),
 	videoPublicId: z.string().optional(),
 	thumbnail: z.string(),
 	thumbnailPublicId: z.string().optional(),

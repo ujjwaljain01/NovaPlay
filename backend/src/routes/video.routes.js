@@ -1,12 +1,14 @@
 import { Router } from "express";
 import {
+  completeVideoUpload,
   deleteVideo,
-  enqueueVideoTranscode,
   generateRawVideoUploadUrl,
   getAllVideos,
   getMyVideos,
   getVideoById,
+  getVideoStatus,
   publishVideo,
+  retryVideoTranscode,
   togglePublishStatus,
   updateVideo,
   updateVideoDetails,
@@ -27,7 +29,10 @@ router.route("/upload-url").post(verifyJWT, generateRawVideoUploadUrl);
 
 router.route("/my-videos").get(verifyJWT, getMyVideos);
 
-router.route("/:videoId/enqueue").post(verifyJWT, enqueueVideoTranscode);
+router.route("/:videoId/upload-complete").post(verifyJWT, completeVideoUpload);
+router.route("/:videoId/enqueue").post(verifyJWT, completeVideoUpload);
+router.route("/:videoId/status").get(verifyJWT, getVideoStatus);
+router.route("/:videoId/retry").post(verifyJWT, retryVideoTranscode);
 
 router
   .route("/:videoId")

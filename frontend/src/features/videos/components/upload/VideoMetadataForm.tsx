@@ -13,6 +13,7 @@ import { formatDuration } from '@/lib/format-duration';
 import { cn } from '@/lib/utils';
 import {
 	ACCEPTED_VIDEO_MIME_TYPES,
+	validateSelectedMp4File,
 	type VideoUploadFormValues,
 } from '../../validation/video-upload.schema';
 import { VideoThumbnailPicker } from '../VideoThumbnailPicker';
@@ -44,6 +45,8 @@ export function VideoMetadataForm({
 		handleSubmit,
 		watch,
 		trigger,
+		setError,
+		clearErrors,
 		formState: { errors },
 	} = form;
 	const selectedVideoFile = watch('videoFile');
@@ -72,16 +75,36 @@ export function VideoMetadataForm({
 						<MediaDropzone
 							id="video-file-input"
 							label="Video File"
-							accept={ACCEPTED_VIDEO_MIME_TYPES.join(',')}
-							emptyTitle="Drop video or click to browse"
-							emptySubtitle="MP4, WebM, MOV, MKV (max 500 MB)"
+							accept={`${ACCEPTED_VIDEO_MIME_TYPES.join(',')},.mp4`}
+							emptyTitle="Drop MP4 video or click to browse"
+							emptySubtitle="MP4 only (max 500 MB) • Instant play enabled"
 							file={field.value ?? null}
 							error={errors.videoFile?.message}
 							disabled={disabled}
 							icon={<UploadSimpleIcon size={24} />}
 							onFileSelect={(file) => {
-								field.onChange(file as File);
-								onVideoFileChange(file);
+								if (!file) {
+									field.onChange(undefined);
+									clearErrors('videoFile');
+									onVideoFileChange(null);
+									return;
+								}
+								void validateSelectedMp4File(file).then((result) => {
+									if (!result.valid) {
+										field.onChange(undefined);
+										onVideoFileChange(null);
+										setError('videoFile', {
+											type: 'manual',
+											message:
+												result.error ??
+												'Invalid MP4 file. Please select a genuine MP4 video.',
+										});
+										return;
+									}
+									clearErrors('videoFile');
+									field.onChange(file);
+									onVideoFileChange(file);
+								});
 							}}
 							renderPreview={(file) => (
 								<div className="space-y-2">

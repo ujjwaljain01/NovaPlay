@@ -29,7 +29,7 @@ export const getHlsObjectMetadata = (fileName) => {
 };
 
 /**
- * Uploads all generated HLS playlists, init files, and fMP4 segments to R2_BUCKET_NAME under videos/<videoId>/.
+ * Uploads all generated HLS playlists, init files, and fMP4 segments to R2_BUCKET_NAME under hls/<videoId>/.
  */
 export const uploadHlsDirectory = async ({
   client,
@@ -39,13 +39,13 @@ export const uploadHlsDirectory = async ({
   videoId,
   hlsDir,
 } = {}) => {
-  const resolvedBaseUrl = publicUrl || publicBaseUrl;
+  const resolvedBaseUrl = publicUrl || publicBaseUrl || "";
   if (!client || typeof client.send !== "function") {
     throw new Error("S3Client instance is required for uploadHlsDirectory");
   }
-  if (!bucket || !resolvedBaseUrl || !videoId || !hlsDir) {
+  if (!bucket || !videoId || !hlsDir) {
     throw new Error(
-      "bucket, publicUrl, videoId, and hlsDir are required for uploadHlsDirectory"
+      "bucket, videoId, and hlsDir are required for uploadHlsDirectory"
     );
   }
 
@@ -64,7 +64,7 @@ export const uploadHlsDirectory = async ({
   }
 
   const limit = pLimit(UPLOAD_CONCURRENCY);
-  const keyPrefix = `videos/${String(videoId).trim()}`;
+  const keyPrefix = `hls/${String(videoId).trim()}`;
 
   const uploadedKeys = await Promise.all(
     uploadTargets.map((item) =>
@@ -87,9 +87,15 @@ export const uploadHlsDirectory = async ({
     )
   );
 
-  const normalizedBase = resolvedBaseUrl.trim().replace(/\/+$/, "");
+  const hlsManifestKey = `${keyPrefix}/master.m3u8`;
+  const normalizedBase =
+    typeof resolvedBaseUrl === "string" && resolvedBaseUrl.trim()
+      ? resolvedBaseUrl.trim().replace(/\/+$/, "")
+      : "";
+
   return {
-    hlsUrl: `${normalizedBase}/${keyPrefix}/master.m3u8`,
+    hlsManifestKey,
     uploadedKeys,
+    ...(normalizedBase ? { hlsUrl: `${normalizedBase}/${hlsManifestKey}` } : {}),
   };
 };

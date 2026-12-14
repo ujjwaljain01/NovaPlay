@@ -88,26 +88,36 @@ export const getVideoTranscodeQueue = (deps = {}) => {
 };
 
 /**
- * Enqueues a transcode-hls job for the given videoId and R2 raw object key.
+ * Enqueues a transcode-hls job for the given videoId and R2 raw object key (s3Key).
  */
 export const enqueueVideoTranscodeJob = async (
-  { videoId, r2Key } = {},
+  { videoId, s3Key, r2Key } = {},
   deps = {}
 ) => {
-  if (!isNonEmptyString(String(videoId ?? "")) || !isNonEmptyString(r2Key)) {
-    throw new ApiError(400, "videoId and r2Key are required to enqueue transcode");
+  const rawKey = isNonEmptyString(s3Key) ? s3Key : r2Key;
+  if (!isNonEmptyString(String(videoId ?? "")) || !isNonEmptyString(rawKey)) {
+    throw new ApiError(400, "videoId and s3Key are required to enqueue transcode");
   }
 
   const queue = deps.queue || getVideoTranscodeQueue(deps);
   const payload = {
     videoId: String(videoId).trim(),
-    r2Key: r2Key.trim(),
+    s3Key: rawKey.trim(),
   };
 
-  return queue.add(VIDEO_TRANSCODE_JOB_NAME, payload, {
+  const job = await queue.add(VIDEO_TRANSCODE_JOB_NAME, payload, {
     attempts: VIDEO_TRANSCODE_JOB_OPTIONS.attempts,
     backoff: { ...VIDEO_TRANSCODE_JOB_OPTIONS.backoff },
   });
+
+  const jobId = job?.id !== undefined && job?.id !== null ? String(job.id) : null;
+  return {
+    jobId,
+    id: job?.id ?? null,
+    name: job?.name ?? VIDEO_TRANSCODE_JOB_NAME,
+    data: job?.data ?? payload,
+    opts: job?.opts ?? VIDEO_TRANSCODE_JOB_OPTIONS,
+  };
 };
 
 /**

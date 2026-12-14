@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 
 import {
 	useVideo,
+	useRetryVideoTranscode,
 	useVideoLike,
 	useVideoWatchTracker,
 	useRecommendedVideos,
@@ -12,13 +13,16 @@ import {
 	CreatorDescriptionSection,
 	RecommendationsSidebar,
 } from '@/features/videos';
+import { resolveWatchPlaybackState } from '@/features/videos/utils/watch-playback';
 import { SaveToPlaylistModal } from '@/features/playlist/components/SaveToPlaylistModal';
 import { useToggleSubscription } from '@/features/subscriptions/hooks/useToggleSubscription';
 import { CommentSection } from '@/features/comments/components/CommentSection';
 import { useAuthStore } from '@/features/auth/auth.store';
 import { usePlaybackSettingsStore } from '@/store/playback-settings.store';
 import { LoadingTransition } from '@/components/common/LoadingTransition';
+import { LogoLoader } from '@/components/common/LogoLoader';
 import { QueryErrorState } from '@/components/common/QueryErrorState';
+import { ArrowClockwiseIcon, WarningCircleIcon } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { WatchPageSkeleton } from '@/features/videos/components/watch/WatchPageSkeleton';
@@ -31,6 +35,7 @@ export default function WatchPage() {
 	const [saveModalOpen, setSaveModalOpen] = useState(false);
 
 	const { data: video, isLoading, isError, isFetching, refetch } = useVideo(videoId ?? '');
+	const retryTranscodeMutation = useRetryVideoTranscode(video?._id ?? videoId ?? '');
 	const { nextVideo } = useRecommendedVideos(videoId ?? '');
 	const likeMutation = useVideoLike(video?._id ?? '');
 	const toggleSubscriptionMutation = useToggleSubscription();
@@ -42,6 +47,7 @@ export default function WatchPage() {
 	const autoplayRef = useRef(autoplay);
 	const nextVideoRef = useRef(nextVideo);
 	const onEndedTrackerRef = useRef(playbackHandlers.onEnded);
+	const shownProcessingToastForRef = useRef<Set<string>>(new Set());
 
 	useEffect(() => {
 		autoplayRef.current = autoplay;
@@ -54,6 +60,19 @@ export default function WatchPage() {
 	useEffect(() => {
 		onEndedTrackerRef.current = playbackHandlers.onEnded;
 	}, [playbackHandlers.onEnded]);
+
+	const playbackState = resolveWatchPlaybackState(video);
+
+	useEffect(() => {
+		if (
+			video?._id &&
+			playbackState.mode === 'raw-fallback' &&
+			!shownProcessingToastForRef.current.has(video._id)
+		) {
+			shownProcessingToastForRef.current.add(video._id);
+			toast.info('Processing adaptive HD versions — playing original video now.');
+		}
+	}, [playbackState.mode, video?._id]);
 
 	const handleVideoEnded = useCallback(() => {
 		onEndedTrackerRef.current();
@@ -147,20 +166,84 @@ export default function WatchPage() {
 				<div className="mx-auto max-w-[1440px] px-6 py-6 xl:px-8">
 					<div className="flex flex-col gap-6 xl:flex-row">
 						<div className="min-w-0 flex-1 space-y-6">
-							<VideoPlayer
-								key={video._id}
-								src={video.videoFile}
-								title={video.title}
-								poster={video.thumbnail}
-								autoPlay={autoplay}
-								onPlay={playbackHandlers.onPlay}
-								onPlaying={playbackHandlers.onPlaying}
-								onPause={playbackHandlers.onPause}
-								onWaiting={playbackHandlers.onWaiting}
-								onSeeking={playbackHandlers.onSeeking}
-								onSeeked={playbackHandlers.onSeeked}
-								onEnded={handleVideoEnded}
-							/>
+							{playbackState.mode === 'failed' ? (
+								<div
+									role="alert"
+									data-testid="watch-failed-stage"
+									className="relative flex aspect-video w-full flex-col items-center justify-center gap-4 overflow-hidden rounded-[4px] border border-[var(--destructive)]/40 bg-[var(--card)] p-6 text-center"
+								>
+									<div className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--destructive)]/15 text-[var(--destructive)]">
+										<WarningCircleIcon size={24} />
+									</div>
+									<div className="max-w-md space-y-1.5">
+										<h2 className="text-base font-semibold text-[var(--foreground)]">
+											Video processing failed
+										</h2>
+										<p className="text-sm text-[var(--muted-foreground)]">
+											{playbackState.errorMessage}
+										</p>
+									</div>
+									{isOwnChannel && video.source?.s3Key ? (
+										<Button
+											type="button"
+											variant="outline"
+											disabled={retryTranscodeMutation.isPending}
+											aria-busy={retryTranscodeMutation.isPending}
+											onClick={() => retryTranscodeMutation.mutate()}
+											className="min-h-11 gap-2 rounded-[3px] border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:bg-[var(--surface-hover)] sm:min-h-9"
+										>
+											<ArrowClockwiseIcon size={16} />
+											<span>
+												{retryTranscodeMutation.isPending
+													? 'Re-queuing...'
+													: 'Retry Processing'}
+											</span>
+										</Button>
+									) : null}
+								</div>
+							) : playbackState.mode === 'processing-placeholder' ? (
+								<div
+									role="status"
+									data-testid="watch-processing-placeholder"
+									className="relative flex aspect-video w-full flex-col items-center justify-center overflow-hidden rounded-[4px] border border-[var(--border)] bg-[var(--card)]"
+								>
+									{playbackState.poster ? (
+										<img
+											src={playbackState.poster}
+											alt={video.title}
+											className="absolute inset-0 h-full w-full object-cover opacity-35"
+										/>
+									) : null}
+									<div className="relative z-10 flex flex-col items-center gap-3 rounded-[4px] border border-[var(--border)] bg-[var(--card)]/95 px-6 py-4 text-center">
+										<LogoLoader size="sm" inline />
+										<div className="space-y-1">
+											<p className="text-sm font-semibold text-[var(--foreground)]">
+												Processing video for playback
+											</p>
+											<p className="tabular-numerics text-xs text-[var(--muted-foreground)]">
+												{playbackState.progress > 0
+													? `Transcoding adaptive streams (${playbackState.progress}%)`
+													: 'Preparing video streams...'}
+											</p>
+										</div>
+									</div>
+								</div>
+							) : (
+								<VideoPlayer
+									key={video._id}
+									src={playbackState.src}
+									title={video.title}
+									poster={playbackState.poster}
+									autoPlay={autoplay}
+									onPlay={playbackHandlers.onPlay}
+									onPlaying={playbackHandlers.onPlaying}
+									onPause={playbackHandlers.onPause}
+									onWaiting={playbackHandlers.onWaiting}
+									onSeeking={playbackHandlers.onSeeking}
+									onSeeked={playbackHandlers.onSeeked}
+									onEnded={handleVideoEnded}
+								/>
+							)}
 
 							<VideoInfoBar
 								videoId={video._id}

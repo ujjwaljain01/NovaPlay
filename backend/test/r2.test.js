@@ -10,6 +10,9 @@ import {
   validateUploadMetadata,
   buildRawVideoObjectKey,
   createRawVideoPresignedUrl,
+  fetchR2ObjectRange,
+  validateMp4MagicBytes,
+  deleteR2Prefix,
   generateUploadUrl,
   uploadToR2,
   uploadLargeToR2,
@@ -313,21 +316,24 @@ test("deleteFromR2 skips empty keys or unconfigured env and deletes when configu
   assert.equal(deletedKey, "user/avatars/a.png");
 });
 
-test("buildRawVideoObjectKey normalizes filenames and rejects traversal or empty inputs", () => {
+test("buildRawVideoObjectKey always produces raw/<videoId>/original.mp4 and rejects invalid inputs", () => {
   assert.equal(
     buildRawVideoObjectKey({
       videoId: "65f000000000000000000123",
-      fileName: "../../folder/clip.mp4",
     }),
-    "raw/65f000000000000000000123/clip.mp4"
+    "raw/65f000000000000000000123/original.mp4"
   );
   assert.throws(
-    () => buildRawVideoObjectKey({ videoId: "", fileName: "clip.mp4" }),
+    () => buildRawVideoObjectKey({ videoId: "" }),
+    (err) => err.statusCode === 400
+  );
+  assert.throws(
+    () => buildRawVideoObjectKey({ videoId: "../bad" }),
     (err) => err.statusCode === 400
   );
 });
 
-test("createRawVideoPresignedUrl signs PUT URL targeting R2_BUCKET_NAME at raw/<videoId>/<fileName>", async () => {
+test("createRawVideoPresignedUrl signs PUT URL targeting R2_BUCKET_NAME at raw/<videoId>/original.mp4 with video/mp4", async () => {
   let capturedCommand = null;
   let capturedOptions = null;
 
@@ -349,13 +355,14 @@ test("createRawVideoPresignedUrl signs PUT URL targeting R2_BUCKET_NAME at raw/<
     }
   );
 
-  assert.equal(result.r2Key, "raw/65f000000000000000000999/demo.mp4");
+  assert.equal(result.s3Key, "raw/65f000000000000000000999/original.mp4");
+  assert.equal(result.r2Key, "raw/65f000000000000000000999/original.mp4");
   assert.equal(
     result.uploadUrl,
-    "https://signed.example/novaplay-media/raw/65f000000000000000000999/demo.mp4"
+    "https://signed.example/novaplay-media/raw/65f000000000000000000999/original.mp4"
   );
   assert.equal(capturedCommand.input.Bucket, "novaplay-media");
-  assert.equal(capturedCommand.input.Key, "raw/65f000000000000000000999/demo.mp4");
+  assert.equal(capturedCommand.input.Key, "raw/65f000000000000000000999/original.mp4");
   assert.equal(capturedCommand.input.ContentType, "video/mp4");
   assert.equal(capturedOptions.expiresIn, 900);
 
@@ -364,11 +371,98 @@ test("createRawVideoPresignedUrl signs PUT URL targeting R2_BUCKET_NAME at raw/<
       createRawVideoPresignedUrl(
         {
           videoId: "65f000000000000000000999",
-          fileName: "bad.exe",
-          fileType: "application/x-msdownload",
+          fileName: "bad.webm",
+          fileType: "video/webm",
         },
         { env: validEnv }
       ),
     (err) => err.statusCode === 400
   );
+});
+
+test("fetchR2ObjectRange reads byte range and validateMp4MagicBytes enforces video/mp4", async () => {
+  // Minimal valid ISO BMFF MP4 ftyp box (24 bytes): size=24, 'ftyp', 'isom', minor=512, 'isom'
+  const mp4Header = Buffer.from([
+    0x00, 0x00, 0x00, 0x18,
+    0x66, 0x74, 0x79, 0x70,
+    0x69, 0x73, 0x6f, 0x6d,
+    0x00, 0x00, 0x02, 0x00,
+    0x69, 0x73, 0x6f, 0x6d,
+    0x69, 0x73, 0x6f, 0x32,
+  ]);
+  const pngHeader = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+
+  let capturedGetInput = null;
+  const fetched = await fetchR2ObjectRange(
+    "raw/65f000000000000000000999/original.mp4",
+    "bytes=0-4095",
+    {
+      env: validEnv,
+      getR2Client: (env) => ({
+        client: {
+          send: async (cmd) => {
+            capturedGetInput = cmd.input;
+            return {
+              Body: {
+                transformToByteArray: async () => new Uint8Array(mp4Header),
+              },
+            };
+          },
+        },
+        config: getR2Config(env),
+      }),
+    }
+  );
+
+  assert.equal(capturedGetInput.Range, "bytes=0-4095");
+  assert.equal(capturedGetInput.Key, "raw/65f000000000000000000999/original.mp4");
+  const detected = await validateMp4MagicBytes(fetched);
+  assert.equal(detected.mime, "video/mp4");
+
+  await assert.rejects(
+    () => validateMp4MagicBytes(pngHeader),
+    (err) => err.statusCode === 400 && /Invalid MP4/.test(err.message)
+  );
+
+  await assert.rejects(
+    () => validateMp4MagicBytes(Buffer.from("plain text spoof")),
+    (err) => err.statusCode === 400
+  );
+});
+
+test("deleteR2Prefix paginates ListObjectsV2Command and deletes batches via DeleteObjectsCommand", async () => {
+  const sentCommands = [];
+  let listCall = 0;
+
+  const result = await deleteR2Prefix("hls/vid123/", {
+    env: validEnv,
+    getR2Client: (env) => ({
+      client: {
+        send: async (cmd) => {
+          sentCommands.push(cmd);
+          if (cmd.constructor.name === "ListObjectsV2Command") {
+            listCall += 1;
+            if (listCall === 1) {
+              return {
+                Contents: [{ Key: "hls/vid123/master.m3u8" }, { Key: "hls/vid123/720p.m3u8" }],
+                IsTruncated: true,
+                NextContinuationToken: "token-2",
+              };
+            }
+            return {
+              Contents: [{ Key: "hls/vid123/init_0.mp4" }],
+              IsTruncated: false,
+            };
+          }
+          return { Deleted: cmd.input.Delete.Objects };
+        },
+      },
+      config: getR2Config(env),
+    }),
+  });
+
+  assert.equal(result.deletedCount, 3);
+  assert.equal(sentCommands.length, 4);
+  assert.equal(sentCommands[0].input.Prefix, "hls/vid123/");
+  assert.equal(sentCommands[2].input.ContinuationToken, "token-2");
 });

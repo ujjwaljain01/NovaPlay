@@ -43,7 +43,7 @@ export function UploadStatusPanel({
 						{isPublishing ? <CheckCircleIcon size={16} className="text-success" /> : <LogoLoader size="xs" inline />}
 						<span>
 							{isPublishing
-								? 'Processing video details...'
+								? 'Validating MP4 & queuing adaptive transcode...'
 								: 'Uploading media...'}
 						</span>
 					</div>
@@ -120,28 +120,29 @@ export function UploadStatusPanel({
 				<CheckCircleIcon size={40} className="mx-auto text-success" />
 				<div className="space-y-1">
 					<h3 className="text-base font-semibold text-foreground">
-						Video Published
+						Uploaded &amp; Ready for Instant Play
 					</h3>
 					<p className="text-sm text-muted-foreground">
-						&ldquo;{uploadedVideo.title}&rdquo; is ready.
+						&ldquo;{uploadedVideo.title}&rdquo; is playable now via MP4 while
+						adaptive HD versions process in the background.
 					</p>
 				</div>
-				<div className="space-y-2 rounded-[3px] border border-success/30 bg-[var(--card)]/50 p-3 text-left">
+				<div className="space-y-2 rounded-[3px] border border-success/30 bg-[var(--card)]/80 p-3 text-left">
 					<div className="grid grid-cols-3 gap-2 text-[11px] font-semibold">
-						<span className="text-success">Uploading</span>
-						<span className="text-success">Processing</span>
-						<span className="text-foreground">Ready</span>
+						<span className="text-success">Uploaded</span>
+						<span className="text-foreground">Processing HD</span>
+						<span className="text-success">Instant Play</span>
 					</div>
 					<div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
 						<span className="tabular-numerics">{(fileSizeBytes / (1024 * 1024)).toFixed(2)} MB · 100%</span>
-						<span>Media upload complete</span>
+						<span>Adaptive CMAF/HLS queued</span>
 					</div>
 				</div>
 				<div className="flex flex-wrap items-center justify-center gap-2.5">
 					<Link
 						to={`/watch/${uploadedVideo._id}`}
 						onClick={onResetAndClose}
-						className="primary-action inline-flex h-9 items-center justify-center gap-2 rounded-[3px] bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+						className="primary-action inline-flex min-h-11 items-center justify-center gap-2 rounded-[3px] bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 sm:min-h-9"
 					>
 						<span>Watch Video</span>
 						<ArrowSquareOutIcon size={16} />
@@ -150,7 +151,7 @@ export function UploadStatusPanel({
 						type="button"
 						variant="outline"
 						onClick={onUploadAnother}
-						className="rounded-[3px]"
+						className="min-h-11 rounded-[3px] sm:min-h-9"
 					>
 						Upload Another
 					</Button>

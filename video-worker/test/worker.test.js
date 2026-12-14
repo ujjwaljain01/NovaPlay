@@ -3,6 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import assert from "node:assert/strict";
+import { UnrecoverableError } from "bullmq";
 import {
   resolveRedisUrl,
   resolveMongoConnectionOptions,
@@ -10,6 +11,7 @@ import {
   handleJobFailed,
   createShutdownHandler,
 } from "../src/index.js";
+import { MediaValidationError } from "../src/transcode.js";
 
 test("resolveRedisUrl prefers REDIS_URL, falls back to REDIS_HOST/REDIS_PORT, and throws when unset", () => {
   assert.equal(
@@ -68,26 +70,31 @@ test("resolveMongoConnectionOptions defaults dbName to youtube when URI has no d
   );
 });
 
-test("processTranscodeJob downloads/uploads in same R2_BUCKET_NAME, deletes raw object, clears rawR2Key, and removes mkdtemp directory", async () => {
+test("processTranscodeJob consumes { videoId, s3Key }, updates lifecycle fields, keeps raw MP4 intact, and removes mkdtemp directory", async () => {
   const tmpRoot = await fs.promises.mkdtemp(
     path.join(os.tmpdir(), "novaplay-worker-ok-")
   );
-  const events = [];
+  const dbUpdates = [];
+  const jobProgressUpdates = [];
   let createdWorkDir = null;
 
   try {
     const MockVideo = {
       findByIdAndUpdate: async (id, update) => {
-        events.push({ type: "db", id, update });
+        dbUpdates.push({ id, update });
         return {};
       },
     };
 
     const result = await processTranscodeJob(
       {
+        id: "job-100",
         data: {
           videoId: "vid_1",
-          r2Key: "raw/vid_1/clip.mp4",
+          s3Key: "raw/vid_1/original.mp4",
+        },
+        updateProgress: async (pct) => {
+          jobProgressUpdates.push(pct);
         },
       },
       {
@@ -98,68 +105,55 @@ test("processTranscodeJob downloads/uploads in same R2_BUCKET_NAME, deletes raw 
           bucketName: "novaplay-media",
           publicUrl: "https://cdn.example.com",
         },
-        downloadRawVideo: async ({ bucket, r2Key, destPath }) => {
-          events.push({ type: "download", bucket, r2Key });
+        downloadRawVideo: async ({ destPath }) => {
           createdWorkDir = path.dirname(destPath);
           await fs.promises.writeFile(destPath, "raw-bytes");
           return destPath;
         },
-        transcodeToHls: async ({ hlsDir }) => {
-          events.push({ type: "transcode" });
+        transcodeToHls: async ({ hlsDir, onProgress }) => {
+          onProgress(50);
           await fs.promises.mkdir(hlsDir, { recursive: true });
           await fs.promises.writeFile(path.join(hlsDir, "master.m3u8"), "#EXTM3U");
-          return { hlsDir, hasAudio: true };
-        },
-        uploadHlsDirectory: async ({ bucket, videoId, publicUrl }) => {
-          events.push({ type: "upload", bucket, videoId });
           return {
-            hlsUrl: `${publicUrl}/videos/${videoId}/master.m3u8`,
-            uploadedKeys: [`videos/${videoId}/master.m3u8`],
+            hlsDir,
+            hasAudio: true,
+            width: 1920,
+            height: 1080,
+            shortEdge: 1080,
+            durationSec: 18.4,
+            availableResolutions: [1080, 720, 480, 360],
           };
         },
-        deleteRawVideo: async ({ bucket, r2Key }) => {
-          events.push({ type: "deleteRaw", bucket, r2Key });
-          return r2Key;
-        },
+        uploadHlsDirectory: async ({ videoId }) => ({
+          hlsManifestKey: `hls/${videoId}/master.m3u8`,
+          uploadedKeys: [`hls/${videoId}/master.m3u8`],
+        }),
       }
     );
 
-    assert.equal(result.hlsUrl, "https://cdn.example.com/videos/vid_1/master.m3u8");
-    assert.deepEqual(events, [
-      {
-        type: "db",
-        id: "vid_1",
-        update: { $set: { status: "processing", errorMessage: null } },
-      },
-      {
-        type: "download",
-        bucket: "novaplay-media",
-        r2Key: "raw/vid_1/clip.mp4",
-      },
-      { type: "transcode" },
-      {
-        type: "upload",
-        bucket: "novaplay-media",
-        videoId: "vid_1",
-      },
-      {
-        type: "db",
-        id: "vid_1",
-        update: {
-          $set: {
-            status: "ready",
-            hlsUrl: "https://cdn.example.com/videos/vid_1/master.m3u8",
-            rawR2Key: null,
-            errorMessage: null,
-          },
-        },
-      },
-      {
-        type: "deleteRaw",
-        bucket: "novaplay-media",
-        r2Key: "raw/vid_1/clip.mp4",
-      },
-    ]);
+    assert.equal(result.hlsManifestKey, "hls/vid_1/master.m3u8");
+    assert.deepEqual(result.availableResolutions, [1080, 720, 480, 360]);
+
+    assert.equal(dbUpdates[0].update.$set.status, "PROCESSING");
+    assert.equal(dbUpdates[0].update.$set["processing.jobId"], "job-100");
+    assert.equal(dbUpdates[0].update.$set["processing.progress"], 0);
+    assert.ok(dbUpdates[0].update.$set["processing.startedAt"] instanceof Date);
+
+    const readyUpdate = dbUpdates.at(-1).update.$set;
+    assert.equal(readyUpdate.status, "READY");
+    assert.equal(readyUpdate["source.s3Key"], "raw/vid_1/original.mp4");
+    assert.equal(readyUpdate["source.durationSec"], 18.4);
+    assert.equal(readyUpdate["source.width"], 1920);
+    assert.equal(readyUpdate["source.height"], 1080);
+    assert.equal(readyUpdate["source.isWebPlayable"], true);
+    assert.equal(readyUpdate["playback.hlsManifestKey"], "hls/vid_1/master.m3u8");
+    assert.deepEqual(readyUpdate["playback.availableResolutions"], [1080, 720, 480, 360]);
+    assert.equal(readyUpdate["playback.packaging"], "CMAF");
+    assert.equal(readyUpdate["processing.progress"], 100);
+    assert.equal(readyUpdate["processing.error"], null);
+    assert.ok(readyUpdate["processing.completedAt"] instanceof Date);
+    assert.deepEqual(jobProgressUpdates, [5, 50, 95, 100]);
+
     assert.ok(createdWorkDir);
     assert.equal(fs.existsSync(createdWorkDir), false);
     assert.deepEqual(await fs.promises.readdir(tmpRoot), []);
@@ -168,12 +162,11 @@ test("processTranscodeJob downloads/uploads in same R2_BUCKET_NAME, deletes raw 
   }
 });
 
-test("processTranscodeJob does not delete raw R2 object and cleans up mkdtemp directory when transcoding fails", async () => {
+test("processTranscodeJob wraps MediaValidationError as UnrecoverableError and cleans up mkdtemp directory", async () => {
   const tmpRoot = await fs.promises.mkdtemp(
     path.join(os.tmpdir(), "novaplay-worker-fail-")
   );
   let createdWorkDir = null;
-  let deleteCalled = false;
 
   try {
     const MockVideo = {
@@ -184,9 +177,10 @@ test("processTranscodeJob does not delete raw R2 object and cleans up mkdtemp di
       () =>
         processTranscodeJob(
           {
+            id: "job-bad",
             data: {
               videoId: "vid_2",
-              r2Key: "raw/vid_2/broken.mp4",
+              s3Key: "raw/vid_2/original.mp4",
             },
           },
           {
@@ -203,17 +197,13 @@ test("processTranscodeJob does not delete raw R2 object and cleans up mkdtemp di
               return destPath;
             },
             transcodeToHls: async () => {
-              throw new Error("FFmpeg crashed");
-            },
-            deleteRawVideo: async () => {
-              deleteCalled = true;
+              throw new MediaValidationError("Input file does not contain a video stream");
             },
           }
         ),
-      /FFmpeg crashed/
+      (err) => err instanceof UnrecoverableError && /video stream/.test(err.message)
     );
 
-    assert.equal(deleteCalled, false);
     assert.ok(createdWorkDir);
     assert.equal(fs.existsSync(createdWorkDir), false);
     assert.deepEqual(await fs.promises.readdir(tmpRoot), []);
@@ -222,61 +212,7 @@ test("processTranscodeJob does not delete raw R2 object and cleans up mkdtemp di
   }
 });
 
-test("processTranscodeJob logs warning without failing job if post-upload raw deletion fails", async () => {
-  const tmpRoot = await fs.promises.mkdtemp(
-    path.join(os.tmpdir(), "novaplay-worker-delwarn-")
-  );
-  const warnings = [];
-
-  try {
-    const result = await processTranscodeJob(
-      {
-        data: {
-          videoId: "vid_warn",
-          r2Key: "raw/vid_warn/clip.mp4",
-        },
-      },
-      {
-        tmpDir: tmpRoot,
-        VideoModel: { findByIdAndUpdate: async () => ({}) },
-        r2Client: {},
-        r2Config: {
-          bucketName: "novaplay-media",
-          publicUrl: "https://cdn.example.com",
-        },
-        downloadRawVideo: async ({ destPath }) => {
-          await fs.promises.writeFile(destPath, "raw");
-          return destPath;
-        },
-        transcodeToHls: async ({ hlsDir }) => {
-          await fs.promises.mkdir(hlsDir, { recursive: true });
-          return { hlsDir, hasAudio: true };
-        },
-        uploadHlsDirectory: async ({ videoId, publicUrl }) => ({
-          hlsUrl: `${publicUrl}/videos/${videoId}/master.m3u8`,
-          uploadedKeys: [],
-        }),
-        deleteRawVideo: async () => {
-          throw new Error("R2 delete transient error");
-        },
-        logger: {
-          warn: (...args) => warnings.push(args.join(" ")),
-        },
-      }
-    );
-
-    assert.equal(
-      result.hlsUrl,
-      "https://cdn.example.com/videos/vid_warn/master.m3u8"
-    );
-    assert.equal(warnings.length, 1);
-    assert.match(warnings[0], /Failed to delete raw R2 object/);
-  } finally {
-    await fs.promises.rm(tmpRoot, { recursive: true, force: true });
-  }
-});
-
-test("handleJobFailed marks Video failed only on final exhausted attempt", async () => {
+test("handleJobFailed marks Video FAILED immediately on UnrecoverableError or on exhausted retries", async () => {
   const updates = [];
   const MockVideo = {
     findByIdAndUpdate: async (id, update) => {
@@ -293,22 +229,26 @@ test("handleJobFailed marks Video failed only on final exhausted attempt", async
   assert.equal(retryPending, false);
   assert.equal(updates.length, 0);
 
+  const unrecoverable = await handleJobFailed(
+    { data: { videoId: "vid_3" }, attemptsMade: 1, opts: { attempts: 3 } },
+    new UnrecoverableError("Invalid video stream"),
+    { VideoModel: MockVideo }
+  );
+  assert.equal(unrecoverable, true);
+  assert.equal(updates.length, 1);
+  assert.equal(updates[0].update.$set.status, "FAILED");
+  assert.equal(updates[0].update.$set["processing.error"], "Invalid video stream");
+
   const finalExhausted = await handleJobFailed(
-    { data: { videoId: "vid_3" }, attemptsMade: 3, opts: { attempts: 3 } },
+    { data: { videoId: "vid_4" }, attemptsMade: 3, opts: { attempts: 3 } },
     new Error("FFmpeg exited with code 1"),
     { VideoModel: MockVideo }
   );
   assert.equal(finalExhausted, true);
-  assert.equal(updates.length, 1);
-  assert.deepEqual(updates[0], {
-    id: "vid_3",
-    update: {
-      $set: {
-        status: "failed",
-        errorMessage: "FFmpeg exited with code 1",
-      },
-    },
-  });
+  assert.equal(updates.length, 2);
+  assert.equal(updates[1].id, "vid_4");
+  assert.equal(updates[1].update.$set.status, "FAILED");
+  assert.equal(updates[1].update.$set["processing.error"], "FFmpeg exited with code 1");
 });
 
 test("createShutdownHandler closes worker, Redis, and MongoDB once and exits with 0", async () => {

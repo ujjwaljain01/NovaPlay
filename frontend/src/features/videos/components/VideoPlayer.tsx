@@ -1,16 +1,19 @@
 import { useCallback, useEffect, useRef } from 'react';
 import {
+	isHLSProvider,
 	MediaPlayer,
 	MediaProvider,
 	Poster,
 	SeekButton,
 	type MediaPlayerInstance,
+	type MediaProviderAdapter,
 } from '@vidstack/react';
 import {
 	DefaultTooltip,
 	defaultLayoutIcons,
 	DefaultVideoLayout,
 } from '@vidstack/react/player/layouts/default';
+import Hls from 'hls.js';
 import { toast } from 'sonner';
 
 import { CaretLeftIcon, CaretRightIcon, PlayIcon } from '@/components/icons';
@@ -55,15 +58,54 @@ export function VideoPlayer({
 	const onEndedRef = useRef(onEnded);
 	const resetGesturesRef = useRef<(() => void) | null>(null);
 	const endedFiredRef = useRef(false);
+	const lastTrackedTimeRef = useRef(0);
+	const wasPlayingBeforeCutoverRef = useRef(false);
+	const pendingResumeTimeRef = useRef<number | null>(null);
+	const previousSrcRef = useRef(src);
 
 	useEffect(() => {
 		onEndedRef.current = onEnded;
 	}, [onEnded]);
 
 	useEffect(() => {
+		if (previousSrcRef.current && previousSrcRef.current !== src) {
+			if (lastTrackedTimeRef.current > 0.5) {
+				pendingResumeTimeRef.current = lastTrackedTimeRef.current;
+			}
+		}
+		previousSrcRef.current = src;
 		endedFiredRef.current = false;
 		resetGesturesRef.current?.();
 	}, [src]);
+
+	const handleProviderChange = useCallback(
+		(provider: MediaProviderAdapter | null) => {
+			if (isHLSProvider(provider)) {
+				provider.library = Hls;
+			}
+		},
+		[],
+	);
+
+	const handleCanPlay = useCallback(() => {
+		const player = playerRef.current;
+		const resumeAt = pendingResumeTimeRef.current;
+		if (!player || resumeAt === null) return;
+		pendingResumeTimeRef.current = null;
+		player.currentTime = resumeAt;
+		if (wasPlayingBeforeCutoverRef.current) {
+			void player.play().catch(() => {});
+		}
+	}, []);
+
+	const handleTimeUpdate = useCallback(() => {
+		const player = playerRef.current;
+		if (!player) return;
+		if (Number.isFinite(player.currentTime)) {
+			lastTrackedTimeRef.current = player.currentTime;
+		}
+		wasPlayingBeforeCutoverRef.current = !player.paused;
+	}, []);
 
 	const showControlsAwake = useCallback(() => {
 		playerRef.current?.controls?.show(0);
@@ -271,6 +313,9 @@ export function VideoPlayer({
 				onWaiting={onWaiting}
 				onSeeking={onSeeking}
 				onSeeked={onSeeked}
+				onTimeUpdate={handleTimeUpdate}
+				onCanPlay={handleCanPlay}
+				onProviderChange={handleProviderChange}
 				onEnd={handleEnd}
 				onEnded={handleEnded}
 				onPointerDown={gestureHandlers.onPointerDown}

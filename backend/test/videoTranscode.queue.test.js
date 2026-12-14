@@ -54,7 +54,7 @@ test("getVideoTranscodeQueue configures ioredis with maxRetriesPerRequest: null 
   assert.ok(queueArgs.options.connection instanceof MockRedis);
 });
 
-test("enqueueVideoTranscodeJob pushes transcode-hls job with { videoId, r2Key } and exponential retry options", async () => {
+test("enqueueVideoTranscodeJob pushes transcode-hls job with { videoId, s3Key } and returns jobId metadata", async () => {
   const addedJobs = [];
   const mockQueue = {
     add: async (name, data, opts) => {
@@ -64,16 +64,17 @@ test("enqueueVideoTranscodeJob pushes transcode-hls job with { videoId, r2Key } 
   };
 
   const job = await enqueueVideoTranscodeJob(
-    { videoId: "65f000000000000000000123", r2Key: "raw/65f000000000000000000123/clip.mp4" },
+    { videoId: "65f000000000000000000123", s3Key: "raw/65f000000000000000000123/original.mp4" },
     { queue: mockQueue }
   );
 
+  assert.equal(job.jobId, "job-1");
   assert.equal(job.id, "job-1");
   assert.equal(addedJobs.length, 1);
   assert.equal(addedJobs[0].name, VIDEO_TRANSCODE_JOB_NAME);
   assert.deepEqual(addedJobs[0].data, {
     videoId: "65f000000000000000000123",
-    r2Key: "raw/65f000000000000000000123/clip.mp4",
+    s3Key: "raw/65f000000000000000000123/original.mp4",
   });
   assert.deepEqual(addedJobs[0].opts, VIDEO_TRANSCODE_JOB_OPTIONS);
   assert.equal(addedJobs[0].opts.attempts, 3);
@@ -81,6 +82,11 @@ test("enqueueVideoTranscodeJob pushes transcode-hls job with { videoId, r2Key } 
     type: "exponential",
     delay: 5000,
   });
+
+  await assert.rejects(
+    () => enqueueVideoTranscodeJob({ videoId: "65f000000000000000000123" }, { queue: mockQueue }),
+    (err) => err.statusCode === 400
+  );
 });
 
 test("getRedisUrl prefers REDIS_URL and falls back to REDIS_HOST/REDIS_PORT with 6379 default", () => {

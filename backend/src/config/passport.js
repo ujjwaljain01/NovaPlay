@@ -1,4 +1,5 @@
 //config/passport.js
+import "dotenv/config";
 import passport from "passport";
 import { Strategy as GoogleStrategy } from "passport-google-oauth20";
 import { findOrLinkGoogleUser } from "../services/userOnboarding.service.js";

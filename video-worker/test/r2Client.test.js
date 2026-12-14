@@ -31,17 +31,29 @@ test("ensureWorkerR2Config reads R2_BUCKET_NAME and R2_PUBLIC_URL and throws on 
   );
 });
 
-test("Video worker model targets videos collection and validates status enum", () => {
+test("Video worker model targets videos collection and validates uppercase status enum", () => {
   assert.equal(Video.collection.collectionName, "videos");
   const validDoc = new Video({
-    status: "processing",
-    hlsUrl: "https://cdn.example.com/videos/123/master.m3u8",
-    rawR2Key: "raw/123/input.mp4",
-    errorMessage: null,
+    status: "PROCESSING",
+    source: {
+      s3Key: "raw/123/original.mp4",
+      mimeType: "video/mp4",
+      isWebPlayable: true,
+    },
+    playback: {
+      hlsManifestKey: "hls/123/master.m3u8",
+      availableResolutions: [720, 480, 360],
+      packaging: "CMAF",
+    },
+    processing: {
+      jobId: "job-1",
+      progress: 50,
+      error: null,
+    },
   });
   assert.equal(validDoc.validateSync(), undefined);
 
-  const badDoc = new Video({ status: "invalid-status" });
+  const badDoc = new Video({ status: "processing" });
   const err = badDoc.validateSync();
   assert.ok(err?.errors?.status);
 });

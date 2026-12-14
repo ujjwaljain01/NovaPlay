@@ -1,14 +1,10 @@
 import { z } from 'zod';
+import { validateMp4Header } from '@/lib/mp4-validation';
 
 export const MAX_VIDEO_SIZE_BYTES = 500 * 1024 * 1024; // 500 MB
 export const MAX_THUMBNAIL_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
 
-export const ACCEPTED_VIDEO_MIME_TYPES = [
-	'video/mp4',
-	'video/webm',
-	'video/quicktime',
-	'video/x-matroska',
-] as const;
+export const ACCEPTED_VIDEO_MIME_TYPES = ['video/mp4'] as const;
 
 export const ACCEPTED_THUMBNAIL_MIME_TYPES = [
 	'image/jpeg',
@@ -17,17 +13,54 @@ export const ACCEPTED_THUMBNAIL_MIME_TYPES = [
 	'image/webp',
 ] as const;
 
+const isValidMp4MimeOrExtension = (file: File): boolean => {
+	if (file.type) {
+		return (ACCEPTED_VIDEO_MIME_TYPES as readonly string[]).includes(
+			file.type.toLowerCase(),
+		);
+	}
+	return file.name.toLowerCase().endsWith('.mp4');
+};
+
 export const videoFileSchema = z
 	.instanceof(File, { message: 'Please select a video file.' })
 	.refine(
-		(file) =>
-			(ACCEPTED_VIDEO_MIME_TYPES as readonly string[]).includes(file.type),
-		'Only MP4, WebM, MOV, and MKV video files are allowed.',
+		isValidMp4MimeOrExtension,
+		'Only MP4 video files (max 500 MB) are allowed.',
 	)
 	.refine(
-		(file) => file.size <= MAX_VIDEO_SIZE_BYTES,
-		'Video file size must be 500 MB or less.',
-	);
+		(file) => file.size > 0 && file.size <= MAX_VIDEO_SIZE_BYTES,
+		'Video file size must be between 1 byte and 500 MB.',
+	)
+	.refine(async (file) => {
+		const check = await validateMp4Header(file);
+		return check.valid;
+	}, 'Invalid MP4 file signature. Please select a valid MP4 video.');
+
+export const validateSelectedMp4File = async (
+	file: File,
+): Promise<{ valid: boolean; error?: string }> => {
+	if (!isValidMp4MimeOrExtension(file)) {
+		return {
+			valid: false,
+			error: 'Only MP4 video files (max 500 MB) are allowed.',
+		};
+	}
+	if (file.size <= 0 || file.size > MAX_VIDEO_SIZE_BYTES) {
+		return {
+			valid: false,
+			error: 'Video file size must be between 1 byte and 500 MB.',
+		};
+	}
+	const headerCheck = await validateMp4Header(file);
+	if (!headerCheck.valid) {
+		return {
+			valid: false,
+			error: headerCheck.reason ?? 'Invalid MP4 file header.',
+		};
+	}
+	return { valid: true };
+};
 
 export const thumbnailFileSchema = z
 	.instanceof(File, { message: 'Please select a thumbnail image.' })

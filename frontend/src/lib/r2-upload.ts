@@ -27,6 +27,7 @@ export interface UploadProgressEvent {
 export interface UploadBinaryToR2Params {
 	uploadUrl: string;
 	file: File;
+	contentType?: string;
 	onProgress?: (progress: UploadProgressEvent) => void;
 	signal?: AbortSignal;
 	timeoutMs?: number;
@@ -157,6 +158,7 @@ const defaultSleep = (ms: number, signal?: AbortSignal): Promise<void> =>
 export const uploadBinaryWithXhr = ({
 	uploadUrl,
 	file,
+	contentType,
 	onProgress,
 	signal,
 	timeoutMs,
@@ -253,7 +255,7 @@ export const uploadBinaryWithXhr = ({
 		xhr.open('PUT', uploadUrl);
 		xhr.setRequestHeader(
 			'Content-Type',
-			file.type || 'application/octet-stream',
+			contentType || file.type || 'application/octet-stream',
 		);
 		xhr.send(file);
 	});

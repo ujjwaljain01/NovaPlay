@@ -4,6 +4,10 @@ import { ApiResponse } from "../utils/ApiResponse.js";
 import { asyncHandler } from "../utils/asynchandler.js";
 import { Subscription } from "../models/subscription.model.js";
 import { Video } from "../models/video.model.js";
+import {
+  PUBLIC_VIDEO_STATUS_FILTER,
+  attachResolvedFeedItemUrls,
+} from "../utils/videoMedia.js";
 
 const ensureValidObject = (id, name = "id") => {
   if (!mongoose.isValidObjectId(id)) {
@@ -253,6 +257,7 @@ const getSubscriptionsFeed = asyncHandler(async (req, res) => {
       $match: {
         owner: { $in: channelIds },
         isPublished: true,
+        status: PUBLIC_VIDEO_STATUS_FILTER,
       },
     },
     {
@@ -263,6 +268,11 @@ const getSubscriptionsFeed = asyncHandler(async (req, res) => {
         owner: 1,
         title: 1,
         thumbnail: 1,
+        videoFile: 1,
+        status: 1,
+        source: 1,
+        playback: 1,
+        processing: 1,
         duration: 1,
         views: 1,
       },
@@ -403,13 +413,14 @@ const getSubscriptionsFeed = asyncHandler(async (req, res) => {
   if (hasMore) {
     items.pop();
   }
-  const nextOffset = hasMore ? offset + items.length : null;
+  const resolvedItems = items.map((item) => attachResolvedFeedItemUrls(item));
+  const nextOffset = hasMore ? offset + resolvedItems.length : null;
 
   return res.status(200).json(
     new ApiResponse(
       200,
       {
-        items,
+        items: resolvedItems,
         hasMore,
         nextOffset,
       },

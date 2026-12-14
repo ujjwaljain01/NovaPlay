@@ -4,11 +4,7 @@ import { toast } from 'sonner';
 
 import { assertOnlineForMutation } from '@/hooks/useNetworkStatus';
 import { isOfflineMutationError } from '@/lib/network-status';
-import {
-	publishVideo,
-	toggleVideoPublish,
-	uploadMediaFileToR2,
-} from '../api/video.api';
+import { uploadVideoWithCmafPipeline } from '../api/video.api';
 import { videoQueryKeys } from '../queries/video.query-keys';
 import { studioQueryKeys } from '@/features/studio/queries/studio.query-keys';
 import type { VideoUploadFormValues } from '../validation/video-upload.schema';
@@ -40,7 +36,7 @@ const getVideoDuration = (file: File): Promise<number> =>
 			URL.revokeObjectURL(objectUrl);
 			reject(
 				new Error(
-					'Could not read video metadata. Please use MP4 or WebM format.',
+					'Could not read MP4 metadata. Please choose a valid MP4 file.',
 				),
 			);
 		};
@@ -150,44 +146,28 @@ export function useVideoUpload() {
 				setProgress(combined);
 			};
 
-			const [videoUploaded, thumbnailUploaded] = await Promise.all([
-				uploadMediaFileToR2({
-					file: values.videoFile,
-					uploadType: 'video',
-					signal: controller.signal,
-					onProgress: (event) => {
-						videoLoaded = event.loaded;
-						updateCombinedProgress();
-					},
-				}),
-				uploadMediaFileToR2({
-					file: values.thumbnail,
-					uploadType: 'thumbnail',
-					signal: controller.signal,
-					onProgress: (event) => {
-						thumbnailLoaded = event.loaded;
-						updateCombinedProgress();
-					},
-				}),
-			]);
-
-			setStage('publishing');
-
-			const created = await publishVideo({
-				title: values.title.trim(),
-				description: values.description.trim(),
-				videoFile: videoUploaded.publicUrl,
-				videoPublicId: videoUploaded.publicId,
-				thumbnail: thumbnailUploaded.publicUrl,
-				thumbnailPublicId: thumbnailUploaded.publicId,
-				duration,
+			const completed = await uploadVideoWithCmafPipeline({
+				title: values.title,
+				description: values.description,
+				isPublished: values.isPublished,
+				videoFile: values.videoFile,
+				thumbnail: values.thumbnail,
+				durationSec: duration,
+				signal: controller.signal,
+				onVideoProgress: (event) => {
+					videoLoaded = event.loaded;
+					updateCombinedProgress();
+				},
+				onThumbnailProgress: (event) => {
+					thumbnailLoaded = event.loaded;
+					updateCombinedProgress();
+				},
+				onFinalizing: () => {
+					setStage('publishing');
+				},
 			});
 
-			if (!values.isPublished) {
-				return toggleVideoPublish(created._id);
-			}
-
-			return created;
+			return completed.video;
 		},
 		onSuccess: (video) => {
 			abortControllerRef.current = null;
@@ -196,7 +176,9 @@ export function useVideoUpload() {
 			setStage('success');
 			void queryClient.invalidateQueries({ queryKey: videoQueryKeys.all });
 			void queryClient.invalidateQueries({ queryKey: studioQueryKeys.all });
-			toast.success('Video published successfully!');
+			toast.success(
+				'Video uploaded! Instant MP4 playback is live while adaptive HD versions process.',
+			);
 		},
 		onError: (error: unknown) => {
 			abortControllerRef.current = null;

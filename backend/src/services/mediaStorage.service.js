@@ -1,15 +1,19 @@
 import { ApiError } from "../utils/ApiError.js";
-import { uploadToR2, deleteFromR2 } from "../utils/r2.js";
+import { uploadToR2, deleteFromR2, deleteR2Prefix } from "../utils/r2.js";
 
 const isNonEmptyString = (value) =>
   typeof value === "string" && value.trim() !== "";
 
 export const isR2Key = (publicId) =>
-  publicId.startsWith("user/") || publicId.startsWith("videos/");
+  publicId.startsWith("user/") ||
+  publicId.startsWith("videos/") ||
+  publicId.startsWith("raw/") ||
+  publicId.startsWith("hls/");
 
 const defaultStorageDeps = {
   uploadToR2,
   deleteFromR2,
+  deleteR2Prefix,
 };
 
 /**
@@ -33,6 +37,28 @@ export const safeDeleteAsset = async (
     return await deps.deleteFromR2(trimmedId);
   } catch (error) {
     console.error("Media cleanup warning:", error?.message || error);
+    return null;
+  }
+};
+
+/**
+ * Safely deletes all R2 objects under a given prefix (e.g., hls/{videoId}/).
+ */
+export const safeDeletePrefix = async (prefix, deps = defaultStorageDeps) => {
+  if (!isNonEmptyString(prefix)) {
+    return null;
+  }
+
+  const trimmedPrefix = prefix.trim().replace(/^\/+/, "");
+  if (!isR2Key(trimmedPrefix)) {
+    return null;
+  }
+
+  try {
+    const deleteFn = deps.deleteR2Prefix || deleteR2Prefix;
+    return await deleteFn(trimmedPrefix);
+  } catch (error) {
+    console.error("Media prefix cleanup warning:", error?.message || error);
     return null;
   }
 };

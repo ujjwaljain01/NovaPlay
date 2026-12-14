@@ -4,18 +4,30 @@ const videoSchema = new Schema(
   {
     status: {
       type: String,
-      enum: ["uploading", "queued", "processing", "ready", "failed"],
+      enum: ["UPLOADING", "PROCESSING", "READY", "FAILED"],
       index: true,
     },
-    hlsUrl: {
-      type: String,
+    source: {
+      s3Key: { type: String, trim: true },
+      mimeType: { type: String, trim: true },
+      sizeBytes: { type: Number, min: 0 },
+      durationSec: { type: Number, min: 0 },
+      width: { type: Number, min: 0 },
+      height: { type: Number, min: 0 },
+      isWebPlayable: { type: Boolean, default: false },
     },
-    rawR2Key: {
-      type: String,
+    playback: {
+      hlsManifestKey: { type: String, default: null, trim: true },
+      thumbnailKey: { type: String, trim: true },
+      availableResolutions: { type: [Number], default: [] },
+      packaging: { type: String, enum: ["CMAF"], default: "CMAF" },
     },
-    errorMessage: {
-      type: String,
-      default: null,
+    processing: {
+      jobId: { type: String, default: null },
+      progress: { type: Number, min: 0, max: 100, default: 0 },
+      error: { type: String, default: null },
+      startedAt: { type: Date, default: null },
+      completedAt: { type: Date, default: null },
     },
   },
   {

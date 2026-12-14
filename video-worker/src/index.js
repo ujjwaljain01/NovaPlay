@@ -4,15 +4,11 @@ import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import IORedis from "ioredis";
-import { Worker } from "bullmq";
+import { UnrecoverableError, Worker } from "bullmq";
 import mongoose from "mongoose";
 import { Video } from "./models/Video.js";
-import {
-  createR2Client,
-  deleteRawVideo,
-  downloadRawVideo,
-} from "./r2Client.js";
-import { transcodeToHls } from "./transcode.js";
+import { createR2Client, downloadRawVideo } from "./r2Client.js";
+import { MediaValidationError, transcodeToHls } from "./transcode.js";
 import { uploadHlsDirectory } from "./uploadHls.js";
 
 export const VIDEO_TRANSCODE_QUEUE_NAME = "video-transcode";
@@ -47,15 +43,25 @@ export const resolveMongoConnectionOptions = (env = process.env) => {
 
 /**
  * Processes a single BullMQ transcode-hls job inside an isolated mkdtemp workspace.
+ * Keeps raw/{videoId}/original.mp4 intact for instant-play fallback and retries.
  */
 export const processTranscodeJob = async (job, deps = {}) => {
-  const { videoId, r2Key } = job?.data || {};
-  if (!isNonEmptyString(String(videoId ?? "")) || !isNonEmptyString(r2Key)) {
-    throw new Error("Invalid transcode job payload: videoId and r2Key are required");
+  const rawPayload = job?.data || {};
+  const videoId = rawPayload.videoId;
+  const rawKey = isNonEmptyString(rawPayload.s3Key)
+    ? rawPayload.s3Key
+    : rawPayload.r2Key;
+
+  if (!isNonEmptyString(String(videoId ?? "")) || !isNonEmptyString(rawKey)) {
+    throw new UnrecoverableError(
+      "Invalid transcode job payload: videoId and s3Key are required"
+    );
   }
 
   const normalizedVideoId = String(videoId).trim();
-  const normalizedR2Key = r2Key.trim();
+  const normalizedS3Key = rawKey.trim();
+  const jobId =
+    job?.id !== undefined && job?.id !== null ? String(job.id) : null;
 
   const VideoModel = deps.VideoModel || Video;
   const r2Client = deps.r2Client;
@@ -63,14 +69,17 @@ export const processTranscodeJob = async (job, deps = {}) => {
   const downloadFn = deps.downloadRawVideo || downloadRawVideo;
   const transcodeFn = deps.transcodeToHls || transcodeToHls;
   const uploadFn = deps.uploadHlsDirectory || uploadHlsDirectory;
-  const deleteRawFn = deps.deleteRawVideo || deleteRawVideo;
-  const logger = deps.logger || console;
   const tmpBase = deps.tmpDir || os.tmpdir();
+  const startedAt = new Date();
 
   await VideoModel.findByIdAndUpdate(normalizedVideoId, {
     $set: {
-      status: "processing",
-      errorMessage: null,
+      status: "PROCESSING",
+      "processing.jobId": jobId,
+      "processing.progress": 0,
+      "processing.error": null,
+      "processing.startedAt": startedAt,
+      "processing.completedAt": null,
     },
   });
 
@@ -78,8 +87,34 @@ export const processTranscodeJob = async (job, deps = {}) => {
     path.join(tmpBase, "novaplay-transcode-")
   );
 
+  let lastPersistedProgress = 0;
+  let lastProgressAt = 0;
+  const reportProgress = async (pct, force = false) => {
+    const clamped = Math.min(99, Math.max(0, Math.round(pct)));
+    const now = Date.now();
+    if (
+      !force &&
+      (clamped <= lastPersistedProgress ||
+        (clamped - lastPersistedProgress < 5 && now - lastProgressAt < 2000))
+    ) {
+      return;
+    }
+    lastPersistedProgress = clamped;
+    lastProgressAt = now;
+    try {
+      if (typeof job?.updateProgress === "function") {
+        await job.updateProgress(clamped);
+      }
+      await VideoModel.findByIdAndUpdate(normalizedVideoId, {
+        $set: { "processing.progress": clamped },
+      });
+    } catch {
+      // Progress updates are best-effort and must not abort active transcoding
+    }
+  };
+
   try {
-    const rawExt = path.extname(normalizedR2Key) || ".mp4";
+    const rawExt = path.extname(normalizedS3Key) || ".mp4";
     const safeExt = /^\.[a-zA-Z0-9]{1,10}$/.test(rawExt) ? rawExt : ".mp4";
     const inputPath = path.join(workDir, `input${safeExt}`);
     const hlsDir = path.join(workDir, "hls");
@@ -87,13 +122,35 @@ export const processTranscodeJob = async (job, deps = {}) => {
     await downloadFn({
       client: r2Client,
       bucket: r2Config.bucketName,
-      r2Key: normalizedR2Key,
+      r2Key: normalizedS3Key,
       destPath: inputPath,
     });
 
-    await transcodeFn({ inputPath, hlsDir });
+    await reportProgress(5, true);
 
-    const { hlsUrl } = await uploadFn({
+    let transcodeResult;
+    try {
+      transcodeResult = await transcodeFn({
+        inputPath,
+        hlsDir,
+        onProgress: (pct) => {
+          void reportProgress(pct);
+        },
+      });
+    } catch (error) {
+      if (
+        error instanceof MediaValidationError ||
+        error?.isPermanent === true ||
+        error?.name === "MediaValidationError"
+      ) {
+        throw new UnrecoverableError(error.message);
+      }
+      throw error;
+    }
+
+    await reportProgress(95, true);
+
+    const uploadResult = await uploadFn({
       client: r2Client,
       bucket: r2Config.bucketName,
       publicUrl: r2Config.publicUrl,
@@ -101,36 +158,61 @@ export const processTranscodeJob = async (job, deps = {}) => {
       hlsDir,
     });
 
-    await VideoModel.findByIdAndUpdate(normalizedVideoId, {
-      $set: {
-        status: "ready",
-        hlsUrl,
-        rawR2Key: null,
-        errorMessage: null,
-      },
-    });
+    const hlsManifestKey =
+      uploadResult?.hlsManifestKey || `hls/${normalizedVideoId}/master.m3u8`;
+    const availableResolutions = Array.isArray(transcodeResult?.availableResolutions)
+      ? transcodeResult.availableResolutions
+      : [];
+    const durationSec = Number.isFinite(transcodeResult?.durationSec)
+      ? transcodeResult.durationSec
+      : undefined;
+    const width = Number.isFinite(transcodeResult?.width)
+      ? transcodeResult.width
+      : undefined;
+    const height = Number.isFinite(transcodeResult?.height)
+      ? transcodeResult.height
+      : undefined;
 
-    try {
-      await deleteRawFn({
-        client: r2Client,
-        bucket: r2Config.bucketName,
-        r2Key: normalizedR2Key,
-      });
-    } catch (cleanupError) {
-      logger.warn(
-        `[video-worker] Failed to delete raw R2 object "${normalizedR2Key}":`,
-        cleanupError?.message || cleanupError
-      );
+    const readySet = {
+      status: "READY",
+      "source.s3Key": normalizedS3Key,
+      "source.isWebPlayable": true,
+      "playback.hlsManifestKey": hlsManifestKey,
+      "playback.availableResolutions": availableResolutions,
+      "playback.packaging": "CMAF",
+      "processing.jobId": jobId,
+      "processing.progress": 100,
+      "processing.error": null,
+      "processing.completedAt": new Date(),
+    };
+    if (durationSec !== undefined) {
+      readySet.duration = durationSec;
+      readySet["source.durationSec"] = durationSec;
+    }
+    if (width !== undefined) {
+      readySet["source.width"] = width;
+    }
+    if (height !== undefined) {
+      readySet["source.height"] = height;
     }
 
-    return { videoId: normalizedVideoId, hlsUrl };
+    await VideoModel.findByIdAndUpdate(normalizedVideoId, { $set: readySet });
+    if (typeof job?.updateProgress === "function") {
+      await job.updateProgress(100).catch(() => {});
+    }
+
+    return {
+      videoId: normalizedVideoId,
+      hlsManifestKey,
+      availableResolutions,
+    };
   } finally {
     await fs.promises.rm(workDir, { recursive: true, force: true });
   }
 };
 
 /**
- * Handles BullMQ failed events and marks Video failed only after retry attempts are exhausted.
+ * Handles BullMQ failed events and marks Video FAILED on permanent UnrecoverableError or exhausted retries.
  */
 export const handleJobFailed = async (job, error, deps = {}) => {
   const videoId = job?.data?.videoId;
@@ -138,9 +220,14 @@ export const handleJobFailed = async (job, error, deps = {}) => {
     return false;
   }
 
+  const isUnrecoverable =
+    error instanceof UnrecoverableError ||
+    error?.name === "UnrecoverableError" ||
+    error?.isPermanent === true;
+
   const maxAttempts = job?.opts?.attempts ?? 1;
   const attemptsMade = job?.attemptsMade ?? 1;
-  if (attemptsMade < maxAttempts) {
+  if (!isUnrecoverable && attemptsMade < maxAttempts) {
     return false;
   }
 
@@ -151,8 +238,9 @@ export const handleJobFailed = async (job, error, deps = {}) => {
 
   await VideoModel.findByIdAndUpdate(String(videoId).trim(), {
     $set: {
-      status: "failed",
-      errorMessage,
+      status: "FAILED",
+      "processing.error": errorMessage,
+      "processing.completedAt": new Date(),
     },
   });
 

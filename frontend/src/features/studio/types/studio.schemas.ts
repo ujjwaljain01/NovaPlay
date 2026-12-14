@@ -1,4 +1,10 @@
 import { z } from 'zod';
+import {
+	VideoLifecycleStatusSchema,
+	VideoPlaybackSchema,
+	VideoProcessingSchema,
+	VideoSourceSchema,
+} from '../../videos/types/video.schemas.ts';
 
 export const StudioStatsSchema = z.object({
 	videos: z.number(),
@@ -45,18 +51,25 @@ export type StudioAnalytics = z.infer<typeof StudioAnalyticsSchema>;
 
 export const StudioVideoSchema = z.object({
 	_id: z.string(),
-	title: z.string(),
-	description: z.string().default(''),
-	thumbnail: z.string(),
+	title: z.string().nullish().transform((v) => v ?? 'Untitled Video'),
+	description: z.string().nullish().transform((v) => v ?? ''),
+	thumbnail: z.string().nullish().transform((v) => v ?? ''),
 	thumbnailPublicId: z.string().optional(),
 	videoFile: z.string().optional(),
-	duration: z.number().default(0),
-	views: z.number().default(0),
-	isPublished: z.boolean(),
+	status: VideoLifecycleStatusSchema.nullish(),
+	source: VideoSourceSchema.nullish(),
+	playback: VideoPlaybackSchema.nullish(),
+	processing: VideoProcessingSchema.nullish(),
+	hlsUrl: z.string().nullish(),
+	rawUrl: z.string().nullish(),
+	thumbnailUrl: z.string().nullish(),
+	duration: z.number().nullish().transform((v) => v ?? 0),
+	views: z.number().nullish().transform((v) => v ?? 0),
+	isPublished: z.boolean().nullish().transform((v) => v ?? true),
 	createdAt: z.string(),
 	updatedAt: z.string().optional(),
-	likeCount: z.number().default(0),
-	commentCount: z.number().default(0),
+	likeCount: z.number().nullish().transform((v) => v ?? 0),
+	commentCount: z.number().nullish().transform((v) => v ?? 0),
 });
 
 export type StudioVideo = z.infer<typeof StudioVideoSchema>;

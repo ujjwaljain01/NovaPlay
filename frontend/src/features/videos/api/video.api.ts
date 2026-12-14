@@ -8,6 +8,15 @@ import {
 	uploadViaFallback,
 } from '@/api';
 import {
+	uploadVideoWithCmafPipeline as runUploadVideoWithCmafPipeline,
+	type CompleteVideoUploadPayload,
+	type CompleteVideoUploadResponse,
+	type RawVideoUploadUrlResponse,
+	type RequestRawVideoUploadUrlPayload,
+	type UploadCmafVideoDeps,
+	type UploadCmafVideoParams,
+} from '@/lib/cmaf-upload';
+import {
 	uploadBinaryWithXhr as uploadBinaryToR2,
 	type PresignedUploadResponse,
 	type R2UploadType,
@@ -20,30 +29,38 @@ import type {
 	ApiResponse,
 	GetVideosResponse,
 	Video,
+	VideoLifecycleStatus,
+	VideoPlaybackMetadata,
+	VideoProcessingMetadata,
+	VideoSourceMetadata,
 } from '@/types/video.types';
 import {
 	EnrichedVideoSchema,
 	type EnrichedVideo,
 } from '../types/video.schemas';
 
+export type {
+	CompleteVideoUploadPayload,
+	CompleteVideoUploadResponse,
+	RawVideoUploadUrlResponse,
+	RequestRawVideoUploadUrlPayload,
+	UploadCmafVideoDeps,
+	UploadCmafVideoParams,
+};
+
 export interface GetVideosParams {
 	filter?: 'all' | 'recently_uploaded' | 'new_to_you' | 'watched';
 	page?: number;
-
 	limit?: number;
-
 	query?: string;
-
 	sortBy?: string;
-
 	sortType?: 'asc' | 'desc';
-
 	userId?: string;
 }
 
 export const getVideos = async (params: GetVideosParams = {}) => {
 	const { data } = await apiClient.get<ApiResponse<GetVideosResponse>>(
-		'/videos',
+		API.videos.all,
 		{
 			params,
 		},
@@ -82,6 +99,76 @@ export type {
 	UploadProgressEvent,
 };
 
+export interface VideoStatusResponse {
+	videoId: string;
+	status: VideoLifecycleStatus | null;
+	source: VideoSourceMetadata | null;
+	playback: VideoPlaybackMetadata | null;
+	processing: VideoProcessingMetadata | null;
+	rawUrl: string | null;
+	hlsUrl: string | null;
+	thumbnailUrl: string;
+}
+
+export const requestRawVideoUploadUrl = async (
+	payload: RequestRawVideoUploadUrlPayload,
+	signal?: AbortSignal,
+): Promise<RawVideoUploadUrlResponse> => {
+	const { data } = await apiClient.post<ApiResponse<RawVideoUploadUrlResponse>>(
+		API.videos.uploadUrl,
+		payload,
+		{ signal },
+	);
+	return data.data;
+};
+
+export const completeVideoUpload = async (
+	videoId: string,
+	payload: CompleteVideoUploadPayload,
+	signal?: AbortSignal,
+): Promise<CompleteVideoUploadResponse> => {
+	const { data } = await apiClient.post<ApiResponse<CompleteVideoUploadResponse>>(
+		API.videos.uploadComplete(videoId),
+		payload,
+		{ signal },
+	);
+	return data.data;
+};
+
+export const getVideoStatus = async (
+	videoId: string,
+	signal?: AbortSignal,
+): Promise<VideoStatusResponse> => {
+	const { data } = await apiClient.get<ApiResponse<VideoStatusResponse>>(
+		API.videos.status(videoId),
+		{ signal },
+	);
+	return data.data;
+};
+
+export const retryVideoTranscode = async (
+	videoId: string,
+): Promise<CompleteVideoUploadResponse> => {
+	const { data } = await apiClient.post<ApiResponse<CompleteVideoUploadResponse>>(
+		API.videos.retry(videoId),
+	);
+	return data.data;
+};
+
+export async function uploadVideoWithCmafPipeline(
+	params: UploadCmafVideoParams,
+	deps: Partial<UploadCmafVideoDeps> = {},
+): Promise<CompleteVideoUploadResponse> {
+	return runUploadVideoWithCmafPipeline(params, {
+		validateMp4Header: deps.validateMp4Header,
+		requestRawVideoUploadUrl:
+			deps.requestRawVideoUploadUrl ?? requestRawVideoUploadUrl,
+		uploadRawVideoPut: deps.uploadRawVideoPut ?? uploadBinaryToR2,
+		uploadThumbnail: deps.uploadThumbnail ?? uploadMediaFileToR2,
+		completeVideoUpload: deps.completeVideoUpload ?? completeVideoUpload,
+	});
+}
+
 export interface PublishVideoPayload {
 	title: string;
 	description: string;
@@ -103,7 +190,7 @@ export const publishVideo = async (payload: PublishVideoPayload) => {
 
 export const deleteVideo = async (videoId: string) => {
 	const { data } = await apiClient.delete<ApiResponse<null>>(
-		`/videos/${videoId}`,
+		API.videos.byId(videoId),
 	);
 
 	return data.data;
@@ -127,7 +214,7 @@ export const getLikedVideos = async () => {
 
 export const toggleVideoPublish = async (videoId: string) => {
 	const { data } = await apiClient.patch<ApiResponse<Video>>(
-		`/videos/${videoId}/toggle-publish`,
+		API.videos.togglePublish(videoId),
 	);
 
 	return data.data;

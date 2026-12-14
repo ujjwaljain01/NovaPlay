@@ -4,10 +4,17 @@ import mongoose from "mongoose";
 import videoRouter from "../src/routes/video.routes.js";
 import {
   createRawVideoUploadUrlHandler,
-  createEnqueueVideoTranscodeHandler,
+  createCompleteVideoUploadHandler,
+  createGetVideoStatusHandler,
+  createRetryVideoTranscodeHandler,
+  createDeleteVideoHandler,
+  completeVideoUpload,
   enqueueVideoTranscode,
   generateRawVideoUploadUrl,
+  getVideoStatus,
+  retryVideoTranscode,
   getAllVideos,
+  getMyVideos,
   incrementViews,
   updateVideoAssets,
 } from "../src/controllers/video.controller.js";
@@ -24,19 +31,34 @@ const oid = (hexSuffix) =>
 
 const invokeController = (handler, req) =>
   new Promise((resolve) => {
+    const headers = {};
     const res = {
       statusCode: 200,
+      headers,
+      setHeader(name, value) {
+        headers[name.toLowerCase()] = value;
+      },
       status(code) {
         this.statusCode = code;
         return this;
       },
       json(payload) {
-        resolve({ statusCode: this.statusCode, body: payload, error: null });
+        resolve({
+          statusCode: this.statusCode,
+          headers,
+          body: payload,
+          error: null,
+        });
         return this;
       },
     };
     handler(req, res, (error) => {
-      resolve({ statusCode: error?.statusCode ?? 500, body: null, error });
+      resolve({
+        statusCode: error?.statusCode ?? 500,
+        headers,
+        body: null,
+        error,
+      });
     });
   });
 
@@ -269,12 +291,15 @@ test("incrementViews preserves scalar view response and upserts ChannelDailyMetr
   assert.deepEqual(upsertArgs[2], { upsert: true });
 });
 
-test("Video schema allows draft uploading documents without videoFile/thumbnail/title/description/duration while requiring them for legacy and ready documents", () => {
+test("Video schema allows draft UPLOADING documents without videoFile/thumbnail/title/description/duration while requiring them for legacy and READY documents", () => {
   const ownerId = oid("901");
   const draft = new Video({
     owner: ownerId,
-    status: "uploading",
-    rawR2Key: "raw/123/clip.mp4",
+    status: "UPLOADING",
+    source: {
+      s3Key: "raw/123/original.mp4",
+      mimeType: "video/mp4",
+    },
   });
   assert.equal(draft.validateSync(), undefined);
 
@@ -286,25 +311,34 @@ test("Video schema allows draft uploading documents without videoFile/thumbnail/
   assert.ok(legacyErr?.errors?.description);
   assert.ok(legacyErr?.errors?.duration);
 
-  const readyMissing = new Video({ owner: ownerId, status: "ready" });
+  const readyMissing = new Video({ owner: ownerId, status: "READY" });
   const readyErr = readyMissing.validateSync();
   assert.ok(readyErr?.errors?.videoFile);
 });
 
-test("videoRouter wires /upload-url before /:videoId and /:videoId/enqueue with verifyJWT", () => {
+test("videoRouter wires /upload-url, /:videoId/upload-complete, /:videoId/enqueue alias, /:videoId/status, and /:videoId/retry with verifyJWT", () => {
   const uploadUrlIndex = videoRouter.stack.findIndex(
     (layer) => layer.route?.path === "/upload-url"
   );
   const byIdIndex = videoRouter.stack.findIndex(
     (layer) => layer.route?.path === "/:videoId"
   );
+  const uploadCompleteLayer = videoRouter.stack.find(
+    (layer) => layer.route?.path === "/:videoId/upload-complete"
+  );
   const enqueueLayer = videoRouter.stack.find(
     (layer) => layer.route?.path === "/:videoId/enqueue"
+  );
+  const statusLayer = videoRouter.stack.find(
+    (layer) => layer.route?.path === "/:videoId/status"
+  );
+  const retryLayer = videoRouter.stack.find(
+    (layer) => layer.route?.path === "/:videoId/retry"
   );
 
   assert.ok(uploadUrlIndex >= 0 && byIdIndex >= 0);
   assert.ok(uploadUrlIndex < byIdIndex);
-  assert.ok(enqueueLayer);
+  assert.ok(uploadCompleteLayer && enqueueLayer && statusLayer && retryLayer);
 
   const uploadUrlLayer = videoRouter.stack[uploadUrlIndex];
   const uploadHandles = uploadUrlLayer.route.stack
@@ -313,22 +347,42 @@ test("videoRouter wires /upload-url before /:videoId and /:videoId/enqueue with 
   assert.equal(uploadHandles[0], verifyJWT);
   assert.equal(uploadHandles.at(-1), generateRawVideoUploadUrl);
 
+  const completeHandles = uploadCompleteLayer.route.stack
+    .filter((entry) => entry.method === "post")
+    .map((entry) => entry.handle);
+  assert.equal(completeHandles[0], verifyJWT);
+  assert.equal(completeHandles.at(-1), completeVideoUpload);
+
   const enqueueHandles = enqueueLayer.route.stack
     .filter((entry) => entry.method === "post")
     .map((entry) => entry.handle);
   assert.equal(enqueueHandles[0], verifyJWT);
   assert.equal(enqueueHandles.at(-1), enqueueVideoTranscode);
+  assert.equal(enqueueVideoTranscode, completeVideoUpload);
+
+  const statusHandles = statusLayer.route.stack
+    .filter((entry) => entry.method === "get")
+    .map((entry) => entry.handle);
+  assert.equal(statusHandles[0], verifyJWT);
+  assert.equal(statusHandles.at(-1), getVideoStatus);
+
+  const retryHandles = retryLayer.route.stack
+    .filter((entry) => entry.method === "post")
+    .map((entry) => entry.handle);
+  assert.equal(retryHandles[0], verifyJWT);
+  assert.equal(retryHandles.at(-1), retryVideoTranscode);
 });
 
-test("generateRawVideoUploadUrl validates auth, metadata, ownership, and creates uploading draft with raw/<videoId>/<fileName>", async (t) => {
+test("generateRawVideoUploadUrl validates auth, metadata, ownership, and creates UPLOADING draft with raw/<videoId>/original.mp4", async (t) => {
   const ownerId = oid("910");
   const otherId = oid("911");
   const existingVideoId = oid("912");
 
   const handler = createRawVideoUploadUrlHandler({
-    createRawVideoPresignedUrl: async ({ videoId, fileName }) => ({
-      r2Key: `raw/${videoId}/${fileName}`,
-      uploadUrl: `https://r2.raw.example/raw/${videoId}/${fileName}`,
+    createRawVideoPresignedUrl: async ({ videoId }) => ({
+      s3Key: `raw/${videoId}/original.mp4`,
+      r2Key: `raw/${videoId}/original.mp4`,
+      uploadUrl: `https://r2.raw.example/raw/${videoId}/original.mp4`,
     }),
   });
 
@@ -354,20 +408,29 @@ test("generateRawVideoUploadUrl validates auth, metadata, ownership, and creates
       fileType: "video/mp4",
       fileSize: 1024 * 1024,
       title: "  My Raw Video  ",
+      thumbnailKey: "videos/thumbnails/thumb.jpg",
     },
   });
 
   assert.equal(okRes.statusCode, 200);
-  assert.equal(createdPayload.status, "uploading");
+  assert.equal(createdPayload.status, "UPLOADING");
   assert.equal(createdPayload.owner.toString(), ownerId.toString());
   assert.equal(createdPayload.title, "My Raw Video");
   assert.equal(
-    okRes.body.data.r2Key,
-    `raw/${okRes.body.data.videoId}/demo.mp4`
+    createdPayload.source.s3Key,
+    `raw/${okRes.body.data.videoId}/original.mp4`
+  );
+  assert.equal(createdPayload.playback.hlsManifestKey, null);
+  assert.equal(createdPayload.playback.thumbnailKey, "videos/thumbnails/thumb.jpg");
+  assert.equal(createdPayload.playback.packaging, "CMAF");
+  assert.equal(createdPayload.processing.progress, 0);
+  assert.equal(
+    okRes.body.data.s3Key,
+    `raw/${okRes.body.data.videoId}/original.mp4`
   );
   assert.equal(
     okRes.body.data.uploadUrl,
-    `https://r2.raw.example/raw/${okRes.body.data.videoId}/demo.mp4`
+    `https://r2.raw.example/raw/${okRes.body.data.videoId}/original.mp4`
   );
 
   // Ownership check when existing videoId is passed
@@ -387,17 +450,35 @@ test("generateRawVideoUploadUrl validates auth, metadata, ownership, and creates
   assert.equal(forbiddenRes.error.statusCode, 403);
 });
 
-test("enqueueVideoTranscode enforces ownership, rawR2Key presence, sets status=queued, and returns 202", async (t) => {
+test("completeVideoUpload validates magic bytes, deletes spoofed R2 objects (400 FAILED), or sets PROCESSING + isWebPlayable and enqueues { videoId, s3Key }", async (t) => {
   const ownerId = oid("920");
   const otherId = oid("921");
   const videoId = oid("922");
 
   const enqueuedPayloads = [];
-  const handler = createEnqueueVideoTranscodeHandler({
+  const deletedKeys = [];
+  const mp4Bytes = Buffer.from([
+    0x00, 0x00, 0x00, 0x18,
+    0x66, 0x74, 0x79, 0x70,
+    0x69, 0x73, 0x6f, 0x6d,
+    0x00, 0x00, 0x02, 0x00,
+    0x69, 0x73, 0x6f, 0x6d,
+    0x69, 0x73, 0x6f, 0x32,
+  ]);
+  const pngBytes = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+
+  let currentRangePayload = mp4Bytes;
+  const handler = createCompleteVideoUploadHandler({
+    fetchR2ObjectRange: async () => currentRangePayload,
+    deleteFromR2: async (key) => {
+      deletedKeys.push(key);
+      return { deleted: true };
+    },
     enqueueVideoTranscodeJob: async (payload) => {
       enqueuedPayloads.push(payload);
-      return { id: "bull-job-1" };
+      return { jobId: "bull-job-1", id: "bull-job-1" };
     },
+    resolveR2PublicUrl: (key) => `https://cdn.novaplay.example/${key}`,
   });
 
   const unauthRes = await invokeController(handler, {
@@ -421,7 +502,7 @@ test("enqueueVideoTranscode enforces ownership, rawR2Key presence, sets status=q
   t.mock.method(Video, "findById", async () => ({
     _id: videoId,
     owner: otherId,
-    rawR2Key: `raw/${videoId.toString()}/clip.mp4`,
+    source: { s3Key: `raw/${videoId.toString()}/original.mp4` },
   }));
   const forbiddenRes = await invokeController(handler, {
     user: { _id: ownerId },
@@ -429,24 +510,41 @@ test("enqueueVideoTranscode enforces ownership, rawR2Key presence, sets status=q
   });
   assert.equal(forbiddenRes.error.statusCode, 403);
 
-  t.mock.method(Video, "findById", async () => ({
+  // Spoofed PNG uploaded under raw/<videoId>/original.mp4 -> 400, R2 deleted, status=FAILED, no enqueue
+  currentRangePayload = pngBytes;
+  const spoofedVideo = {
     _id: videoId,
     owner: ownerId,
-    status: "uploading",
-    rawR2Key: "",
-  }));
-  const missingKeyRes = await invokeController(handler, {
+    status: "UPLOADING",
+    source: { s3Key: `raw/${videoId.toString()}/original.mp4`, isWebPlayable: false },
+    processing: { progress: 0, error: null },
+    saveCalls: 0,
+    async save() {
+      this.saveCalls += 1;
+    },
+  };
+  t.mock.method(Video, "findById", async () => spoofedVideo);
+
+  const spoofRes = await invokeController(handler, {
     user: { _id: ownerId },
     params: { videoId: videoId.toString() },
   });
-  assert.equal(missingKeyRes.error.statusCode, 400);
+  assert.equal(spoofRes.error.statusCode, 400);
+  assert.equal(spoofedVideo.status, "FAILED");
+  assert.match(spoofedVideo.processing.error, /Invalid MP4/);
+  assert.equal(spoofedVideo.source.isWebPlayable, false);
+  assert.deepEqual(deletedKeys, [`raw/${videoId.toString()}/original.mp4`]);
+  assert.equal(enqueuedPayloads.length, 0);
 
+  // Valid MP4 -> 202, status=PROCESSING, isWebPlayable=true, enqueued { videoId, s3Key }, returns { video, rawUrl }
+  currentRangePayload = mp4Bytes;
   const ownedVideo = {
     _id: videoId,
     owner: ownerId,
-    status: "uploading",
-    rawR2Key: `raw/${videoId.toString()}/clip.mp4`,
-    errorMessage: "stale error",
+    status: "UPLOADING",
+    source: { s3Key: `raw/${videoId.toString()}/original.mp4`, isWebPlayable: false },
+    playback: { hlsManifestKey: null, packaging: "CMAF", availableResolutions: [] },
+    processing: { progress: 0, error: "stale error" },
     saveCalls: 0,
     async save() {
       this.saveCalls += 1;
@@ -457,36 +555,137 @@ test("enqueueVideoTranscode enforces ownership, rawR2Key presence, sets status=q
   const okRes = await invokeController(handler, {
     user: { _id: ownerId },
     params: { videoId: videoId.toString() },
+    body: {
+      title: "Valid MP4 Title",
+      description: "Valid MP4 Desc",
+      thumbnailKey: "videos/thumbnails/t.jpg",
+    },
   });
   assert.equal(okRes.statusCode, 202);
-  assert.equal(ownedVideo.status, "queued");
-  assert.equal(ownedVideo.errorMessage, null);
+  assert.equal(okRes.headers["x-content-type-options"], "nosniff");
+  assert.equal(ownedVideo.status, "PROCESSING");
+  assert.equal(ownedVideo.source.isWebPlayable, true);
+  assert.equal(ownedVideo.processing.error, null);
+  assert.equal(ownedVideo.processing.jobId, "bull-job-1");
   assert.equal(ownedVideo.saveCalls, 1);
   assert.deepEqual(enqueuedPayloads, [
     {
       videoId: videoId.toString(),
-      r2Key: `raw/${videoId.toString()}/clip.mp4`,
+      s3Key: `raw/${videoId.toString()}/original.mp4`,
     },
   ]);
-  assert.equal(okRes.body.data.status, "queued");
+  assert.equal(
+    okRes.body.data.rawUrl,
+    `https://cdn.novaplay.example/raw/${videoId.toString()}/original.mp4`
+  );
+  assert.equal(okRes.body.data.video.status, "PROCESSING");
   assert.equal(okRes.body.data.jobId, "bull-job-1");
 });
 
-test("getAllVideos excludes uploading, queued, processing, and failed videos while preserving ready and status-less videos", async (t) => {
+test("getVideoStatus and retryVideoTranscode enforce ownership, status rules, and return 200/202/400/403/404", async (t) => {
+  const ownerId = oid("940");
+  const otherId = oid("941");
+  const videoId = oid("942");
+
+  const statusHandler = createGetVideoStatusHandler({
+    resolveR2PublicUrl: (key) => `https://cdn.novaplay.example/${key}`,
+  });
+
+  t.mock.method(Video, "findById", async () => null);
+  const notFoundStatus = await invokeController(statusHandler, {
+    user: { _id: ownerId },
+    params: { videoId: videoId.toString() },
+  });
+  assert.equal(notFoundStatus.error.statusCode, 404);
+
+  const videoDoc = {
+    _id: videoId,
+    owner: ownerId,
+    status: "FAILED",
+    source: { s3Key: `raw/${videoId.toString()}/original.mp4`, isWebPlayable: true },
+    playback: { hlsManifestKey: null, thumbnailKey: "videos/thumbnails/a.jpg", packaging: "CMAF" },
+    processing: { jobId: "old-job", progress: 40, error: "ffprobe error" },
+    async save() {},
+  };
+
+  t.mock.method(Video, "findById", async () => ({ ...videoDoc, owner: otherId }));
+  const forbiddenStatus = await invokeController(statusHandler, {
+    user: { _id: ownerId },
+    params: { videoId: videoId.toString() },
+  });
+  assert.equal(forbiddenStatus.error.statusCode, 403);
+
+  t.mock.method(Video, "findById", async () => videoDoc);
+  const okStatus = await invokeController(statusHandler, {
+    user: { _id: ownerId },
+    params: { videoId: videoId.toString() },
+  });
+  assert.equal(okStatus.statusCode, 200);
+  assert.equal(okStatus.body.data.status, "FAILED");
+  assert.equal(
+    okStatus.body.data.rawUrl,
+    `https://cdn.novaplay.example/raw/${videoId.toString()}/original.mp4`
+  );
+
+  const retryPayloads = [];
+  const retryHandler = createRetryVideoTranscodeHandler({
+    enqueueVideoTranscodeJob: async (payload) => {
+      retryPayloads.push(payload);
+      return { jobId: "retry-job-2" };
+    },
+  });
+
+  t.mock.method(Video, "findById", async () => ({ ...videoDoc, owner: otherId }));
+  const forbiddenRetry = await invokeController(retryHandler, {
+    user: { _id: ownerId },
+    params: { videoId: videoId.toString() },
+  });
+  assert.equal(forbiddenRetry.error.statusCode, 403);
+
+  t.mock.method(Video, "findById", async () => ({
+    ...videoDoc,
+    status: "READY",
+  }));
+  const badStateRetry = await invokeController(retryHandler, {
+    user: { _id: ownerId },
+    params: { videoId: videoId.toString() },
+  });
+  assert.equal(badStateRetry.error.statusCode, 400);
+
+  t.mock.method(Video, "findById", async () => videoDoc);
+  const okRetry = await invokeController(retryHandler, {
+    user: { _id: ownerId },
+    params: { videoId: videoId.toString() },
+  });
+  assert.equal(okRetry.statusCode, 202);
+  assert.equal(videoDoc.status, "PROCESSING");
+  assert.equal(videoDoc.processing.progress, 0);
+  assert.equal(videoDoc.processing.error, null);
+  assert.equal(videoDoc.processing.jobId, "retry-job-2");
+  assert.deepEqual(retryPayloads, [
+    { videoId: videoId.toString(), s3Key: `raw/${videoId.toString()}/original.mp4` },
+  ]);
+});
+
+test("getAllVideos excludes UPLOADING, PROCESSING, and FAILED videos while preserving READY and status-less videos", async (t) => {
   const vReady = oid("931");
   const vLegacy = oid("932");
   const vUploading = oid("933");
-  const vQueued = oid("934");
   const vProcessing = oid("935");
   const vFailed = oid("936");
 
   const docs = [
-    { _id: vReady, isPublished: true, status: "ready" },
-    { _id: vLegacy, isPublished: true },
-    { _id: vUploading, isPublished: true, status: "uploading" },
-    { _id: vQueued, isPublished: true, status: "queued" },
-    { _id: vProcessing, isPublished: true, status: "processing" },
-    { _id: vFailed, isPublished: true, status: "failed" },
+    {
+      _id: vReady,
+      isPublished: true,
+      status: "READY",
+      playback: { hlsManifestKey: `hls/${vReady}/master.m3u8`, thumbnailKey: "videos/thumbnails/r.jpg" },
+      source: { s3Key: `raw/${vReady}/original.mp4`, durationSec: 45 },
+    },
+    { _id: vLegacy, isPublished: true, videoFile: "https://cdn.example/legacy.mp4", thumbnail: "https://cdn.example/legacy.jpg" },
+    { _id: vUploading, isPublished: true, status: "UPLOADING" },
+    { _id: vProcessing, isPublished: true, status: "PROCESSING" },
+    { _id: vFailed, isPublished: true, status: "FAILED" },
   ];
 
   let capturedMatch = null;
@@ -501,11 +700,80 @@ test("getAllVideos excludes uploading, queued, processing, and failed videos whi
   });
 
   assert.equal(res.statusCode, 200);
-  assert.deepEqual(capturedMatch.status, {
-    $nin: ["uploading", "queued", "processing", "failed"],
-  });
+  assert.ok(capturedMatch.status.$nin.includes("UPLOADING"));
+  assert.ok(capturedMatch.status.$nin.includes("PROCESSING"));
+  assert.ok(capturedMatch.status.$nin.includes("FAILED"));
   assert.deepEqual(
     res.body.data.docs.map((d) => d._id.toString()),
     [vReady.toString(), vLegacy.toString()]
   );
+  assert.equal(res.body.data.docs[0].duration, 45);
+});
+
+test("getMyVideos projects lifecycle fields and deleteVideo removes source.s3Key, thumbnailKey, and hls prefix", async (t) => {
+  const ownerId = oid("950");
+  const videoId = oid("951");
+
+  t.mock.method(Video, "aggregate", async () => [
+    {
+      _id: videoId,
+      title: "Studio Video",
+      status: "PROCESSING",
+      source: { s3Key: `raw/${videoId}/original.mp4`, isWebPlayable: true, durationSec: 20 },
+      playback: { hlsManifestKey: null, thumbnailKey: "videos/thumbnails/s.jpg", packaging: "CMAF" },
+      processing: { progress: 55, error: null },
+      likeCount: 2,
+      commentCount: 1,
+    },
+  ]);
+
+  const myRes = await invokeController(getMyVideos, {
+    user: { _id: ownerId },
+  });
+  assert.equal(myRes.statusCode, 200);
+  assert.equal(myRes.body.data[0].status, "PROCESSING");
+  assert.equal(myRes.body.data[0].processing.progress, 55);
+
+  const deletedAssets = [];
+  const deletedPrefixes = [];
+  let deletedDoc = false;
+
+  t.mock.method(Video, "findById", async () => ({
+    _id: videoId,
+    owner: ownerId,
+    videoPublicId: "videos/raw/legacy.mp4",
+    thumbnailPublicId: "videos/thumbnails/s.jpg",
+    source: { s3Key: `raw/${videoId}/original.mp4` },
+    playback: { thumbnailKey: "videos/thumbnails/s.jpg" },
+    deleteOne: async () => {
+      deletedDoc = true;
+    },
+  }));
+  const { Playlist } = await import("../src/models/playlist.model.js");
+  t.mock.method(Playlist, "updateMany", async () => ({ acknowledged: true }));
+  t.mock.method(User, "updateMany", async () => ({ acknowledged: true }));
+
+  const deleteHandler = createDeleteVideoHandler({
+    safeDeleteAsset: async (key) => {
+      deletedAssets.push(key);
+      return { deleted: true };
+    },
+    safeDeletePrefix: async (prefix) => {
+      deletedPrefixes.push(prefix);
+      return { deletedCount: 4 };
+    },
+  });
+
+  const delRes = await invokeController(deleteHandler, {
+    user: { _id: ownerId },
+    params: { videoId: videoId.toString() },
+  });
+  assert.equal(delRes.statusCode, 200);
+  assert.equal(deletedDoc, true);
+  assert.deepEqual(deletedAssets.sort(), [
+    `raw/${videoId}/original.mp4`,
+    "videos/raw/legacy.mp4",
+    "videos/thumbnails/s.jpg",
+  ]);
+  assert.deepEqual(deletedPrefixes, [`hls/${videoId}/`]);
 });

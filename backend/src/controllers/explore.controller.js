@@ -8,6 +8,10 @@ import {
   EXPLORE_CATEGORY_TAGS,
   VALID_EXPLORE_CATEGORIES,
 } from "../utils/hashtags.js";
+import {
+  PUBLIC_VIDEO_STATUS_FILTER,
+  attachResolvedFeedItemUrls,
+} from "../utils/videoMedia.js";
 
 const VALID_TYPES = new Set(["all", "videos", "tweets"]);
 
@@ -168,6 +172,11 @@ const getVideoProjectionStage = () => ({
     owner: 1,
     title: 1,
     thumbnail: 1,
+    videoFile: 1,
+    status: 1,
+    source: 1,
+    playback: 1,
+    processing: 1,
     duration: 1,
     views: { $ifNull: ["$views", 0] },
     hashtags: { $ifNull: ["$hashtags", []] },
@@ -213,7 +222,10 @@ const getExploreFeed = asyncHandler(async (req, res) => {
   const isTrending = category === "trending";
   const categoryTags = isTrending ? null : EXPLORE_CATEGORY_TAGS[category];
 
-  const videoMatch = { isPublished: true };
+  const videoMatch = {
+    isPublished: true,
+    status: PUBLIC_VIDEO_STATUS_FILTER,
+  };
   const tweetMatch = {};
 
   if (categoryTags) {
@@ -354,7 +366,9 @@ const getExploreFeed = asyncHandler(async (req, res) => {
 
   const aggregated = await baseModel.aggregate(pipeline);
   const totalResults = aggregated[0]?.metadata[0]?.total || 0;
-  const items = aggregated[0]?.data || [];
+  const items = (aggregated[0]?.data || []).map((item) =>
+    attachResolvedFeedItemUrls(item)
+  );
 
   return res.status(200).json(
     new ApiResponse(

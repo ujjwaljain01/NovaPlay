@@ -14,7 +14,7 @@ export const SearchVideoResultSchema = z.object({
 	_id: z.string(),
 	title: z.string(),
 	description: z.string(),
-	videoFile: z.string(),
+	videoFile: z.string().optional(),
 	thumbnail: z.string(),
 	duration: z.number(),
 	views: z.number().optional().default(0),

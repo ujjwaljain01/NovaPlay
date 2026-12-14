@@ -1,4 +1,39 @@
 /* ----------------------------- */
+/* Video Lifecycle & Subdocs     */
+/* ----------------------------- */
+
+export type VideoLifecycleStatus =
+	| 'UPLOADING'
+	| 'PROCESSING'
+	| 'READY'
+	| 'FAILED';
+
+export interface VideoSourceMetadata {
+	s3Key?: string | null;
+	mimeType?: string | null;
+	sizeBytes?: number | null;
+	durationSec?: number | null;
+	width?: number | null;
+	height?: number | null;
+	isWebPlayable?: boolean | null;
+}
+
+export interface VideoPlaybackMetadata {
+	hlsManifestKey?: string | null;
+	thumbnailKey?: string | null;
+	availableResolutions?: number[] | null;
+	packaging?: 'CMAF' | null;
+}
+
+export interface VideoProcessingMetadata {
+	jobId?: string | null;
+	progress?: number | null;
+	error?: string | null;
+	startedAt?: string | null;
+	completedAt?: string | null;
+}
+
+/* ----------------------------- */
 /* Video Owner                   */
 /* ----------------------------- */
 
@@ -30,11 +65,19 @@ export interface Video {
 	title: string;
 	description: string;
 
-	videoFile: string;
-	videoPublicId: string;
+	videoFile?: string;
+	videoPublicId?: string;
 
 	thumbnail: string;
-	thumbnailPublicId: string;
+	thumbnailPublicId?: string;
+
+	status?: VideoLifecycleStatus;
+	source?: VideoSourceMetadata;
+	playback?: VideoPlaybackMetadata;
+	processing?: VideoProcessingMetadata;
+	hlsUrl?: string | null;
+	rawUrl?: string | null;
+	thumbnailUrl?: string | null;
 
 	owner: VideoOwner;
 

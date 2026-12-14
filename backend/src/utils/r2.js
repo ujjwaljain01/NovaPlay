@@ -2,10 +2,14 @@ import fs from "fs";
 import path from "path";
 import { v4 as uuidv4 } from "uuid";
 import mime from "mime-types";
+import { fileTypeFromBuffer } from "file-type";
 import {
   S3Client,
   PutObjectCommand,
+  GetObjectCommand,
   DeleteObjectCommand,
+  ListObjectsV2Command,
+  DeleteObjectsCommand,
 } from "@aws-sdk/client-s3";
 import { Upload } from "@aws-sdk/lib-storage";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
@@ -232,42 +236,50 @@ export const validateUploadMetadata = ({
   };
 };
 
-export const buildRawVideoObjectKey = ({ videoId, fileName } = {}) => {
+export const RAW_VIDEO_MAGIC_BYTE_RANGE = "bytes=0-4095";
+export const RAW_VIDEO_FILENAME = "original.mp4";
+export const RAW_VIDEO_CONTENT_TYPE = "video/mp4";
+
+export const buildRawVideoObjectKey = ({ videoId } = {}) => {
   const normalizedVideoId = isNonEmptyString(String(videoId ?? ""))
     ? String(videoId).trim()
     : "";
-  if (!normalizedVideoId) {
-    throw new ApiError(400, "videoId is required for raw R2 key");
+  if (
+    !normalizedVideoId ||
+    normalizedVideoId.includes("..") ||
+    normalizedVideoId.includes("/") ||
+    normalizedVideoId.includes("\\")
+  ) {
+    throw new ApiError(400, "Valid videoId is required for raw R2 key");
   }
 
-  const normalizedName = isNonEmptyString(fileName)
-    ? path.posix.basename(fileName.trim().replace(/\\/g, "/"))
-    : "";
-  if (!normalizedName || normalizedName === "." || normalizedName === "..") {
-    throw new ApiError(400, "fileName is required for raw R2 key");
-  }
-
-  return `raw/${normalizedVideoId}/${normalizedName}`;
+  return `raw/${normalizedVideoId}/${RAW_VIDEO_FILENAME}`;
 };
 
 /**
- * Generates a short-lived presigned PUT URL targeting R2_BUCKET_NAME for raw/<videoId>/<fileName>.
+ * Generates a short-lived presigned PUT URL targeting R2_BUCKET_NAME for raw/<videoId>/original.mp4.
  */
 export const createRawVideoPresignedUrl = async (
-  { videoId, fileName, fileType, fileSize } = {},
+  {
+    videoId,
+    fileName = RAW_VIDEO_FILENAME,
+    fileType = RAW_VIDEO_CONTENT_TYPE,
+    fileSize,
+  } = {},
   deps = {}
 ) => {
   const validated = validateUploadMetadata({
     uploadType: "video",
-    fileName,
-    fileType,
+    fileName: isNonEmptyString(fileName) ? fileName : RAW_VIDEO_FILENAME,
+    fileType: isNonEmptyString(fileType) ? fileType : RAW_VIDEO_CONTENT_TYPE,
     fileSize,
   });
 
-  const r2Key = buildRawVideoObjectKey({
-    videoId,
-    fileName: validated.safeFileName,
-  });
+  if (validated.normalizedMime !== RAW_VIDEO_CONTENT_TYPE) {
+    throw new ApiError(400, "Only video/mp4 uploads are supported for raw video presigned URLs");
+  }
+
+  const r2Key = buildRawVideoObjectKey({ videoId });
 
   const env = deps.env || process.env;
   const { client, config } = deps.getR2Client
@@ -278,7 +290,7 @@ export const createRawVideoPresignedUrl = async (
   const command = new PutObjectCommand({
     Bucket: config.bucketName,
     Key: r2Key,
-    ContentType: validated.normalizedMime,
+    ContentType: RAW_VIDEO_CONTENT_TYPE,
   });
 
   const uploadUrl = await signUrl(client, command, {
@@ -287,6 +299,7 @@ export const createRawVideoPresignedUrl = async (
   });
 
   return {
+    s3Key: r2Key,
     r2Key,
     uploadUrl,
   };
@@ -518,6 +531,10 @@ export const uploadFallbackHandler = async (req, res, _next, deps = {}) => {
       throw new ApiError(500, "Failed to upload file to R2 storage");
     }
 
+    if (typeof res.setHeader === "function") {
+      res.setHeader("X-Content-Type-Options", "nosniff");
+    }
+
     return res.status(200).json(
       new ApiResponse(
         200,
@@ -532,6 +549,73 @@ export const uploadFallbackHandler = async (req, res, _next, deps = {}) => {
     await cleanupTempFile(file?.path);
     return handleR2HttpError(res, error, "Failed to upload file via fallback");
   }
+};
+
+const readBodyAsBuffer = async (body) => {
+  if (!body) return Buffer.alloc(0);
+  if (Buffer.isBuffer(body)) return body;
+  if (body instanceof Uint8Array) return Buffer.from(body);
+  if (typeof body.transformToByteArray === "function") {
+    const bytes = await body.transformToByteArray();
+    return Buffer.from(bytes);
+  }
+  if (typeof body[Symbol.asyncIterator] === "function") {
+    const chunks = [];
+    for await (const chunk of body) {
+      chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+    }
+    return Buffer.concat(chunks);
+  }
+  return Buffer.alloc(0);
+};
+
+/**
+ * Fetches a byte range (default first 4 KB) of an object from R2 as a Buffer.
+ */
+export const fetchR2ObjectRange = async (
+  key,
+  range = RAW_VIDEO_MAGIC_BYTE_RANGE,
+  deps = {}
+) => {
+  if (!isNonEmptyString(key)) {
+    throw new ApiError(400, "Object key is required");
+  }
+
+  const env = deps.env || process.env;
+  const { client, config } = deps.getR2Client
+    ? deps.getR2Client(env)
+    : getR2Client(env);
+
+  const response = await client.send(
+    new GetObjectCommand({
+      Bucket: config.bucketName,
+      Key: key.trim(),
+      Range: range,
+    })
+  );
+
+  return readBodyAsBuffer(response?.Body);
+};
+
+/**
+ * Validates that a buffer's magic bytes match video/mp4 via file-type.
+ */
+export const validateMp4MagicBytes = async (buffer, deps = {}) => {
+  if (!buffer || buffer.length === 0) {
+    throw new ApiError(400, "Uploaded file is empty or unreadable");
+  }
+
+  const detectFileType = deps.fileTypeFromBuffer || fileTypeFromBuffer;
+  const detected = await detectFileType(buffer);
+
+  if (!detected || detected.mime !== RAW_VIDEO_CONTENT_TYPE) {
+    throw new ApiError(
+      400,
+      `Invalid MP4 file signature (detected: ${detected?.mime || "unknown"}). Only valid MP4 files are allowed.`
+    );
+  }
+
+  return detected;
 };
 
 /**
@@ -566,6 +650,73 @@ export const deleteFromR2 = async (key, deps = {}) => {
     );
   } catch (error) {
     console.error("Error deleting object from R2:", error);
+    return null;
+  }
+};
+
+/**
+ * Deletes all objects under a given R2 key prefix (e.g., hls/<videoId>/).
+ */
+export const deleteR2Prefix = async (prefix, deps = {}) => {
+  if (!isNonEmptyString(prefix)) {
+    return { deletedCount: 0 };
+  }
+
+  const env = deps.env || process.env;
+  const config = getR2Config(env);
+  if (
+    !config.bucketName ||
+    !config.accountId ||
+    !config.accessKeyId ||
+    !config.secretAccessKey
+  ) {
+    return null;
+  }
+
+  const normalizedPrefix = prefix.trim().replace(/^\/+/, "");
+  if (!normalizedPrefix) {
+    return { deletedCount: 0 };
+  }
+
+  try {
+    const { client } = deps.getR2Client
+      ? deps.getR2Client(env)
+      : getR2Client(env);
+
+    let continuationToken = undefined;
+    let deletedCount = 0;
+
+    do {
+      const listed = await client.send(
+        new ListObjectsV2Command({
+          Bucket: config.bucketName,
+          Prefix: normalizedPrefix,
+          ContinuationToken: continuationToken,
+        })
+      );
+
+      const objects = (listed?.Contents || [])
+        .filter((item) => isNonEmptyString(item?.Key))
+        .map((item) => ({ Key: item.Key }));
+
+      if (objects.length > 0) {
+        await client.send(
+          new DeleteObjectsCommand({
+            Bucket: config.bucketName,
+            Delete: { Objects: objects, Quiet: true },
+          })
+        );
+        deletedCount += objects.length;
+      }
+
+      continuationToken = listed?.IsTruncated
+        ? listed.NextContinuationToken
+        : undefined;
+    } while (continuationToken);
+
+    return { deletedCount };
+  } catch (error) {
+    console.error("Error deleting R2 prefix:", error);
     return null;
   }
 };

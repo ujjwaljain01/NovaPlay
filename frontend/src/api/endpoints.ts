@@ -19,6 +19,10 @@ export const API = {
 	videos: {
 		all: '/videos',
 		myVideos: '/videos/my-videos',
+		uploadUrl: '/videos/upload-url',
+		uploadComplete: (id: string) => `/videos/${id}/upload-complete`,
+		status: (id: string) => `/videos/${id}/status`,
+		retry: (id: string) => `/videos/${id}/retry`,
 		byId: (id: string) => `/videos/${id}`,
 		incrementViews: (id: string) => `/videos/${id}/increment-views`,
 		togglePublish: (id: string) => `/videos/${id}/toggle-publish`,
