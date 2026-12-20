@@ -8,7 +8,7 @@ export function transformVideoToCardData(video: Video): VideoCardData {
 
 		title: video.title,
 
-		thumbnail: video.thumbnail,
+		thumbnailUrl: video.thumbnailUrl ?? null,
 
 		duration: video.duration,
 

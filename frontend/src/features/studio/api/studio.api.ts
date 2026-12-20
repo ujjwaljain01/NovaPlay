@@ -15,8 +15,7 @@ import {
 export interface UpdateStudioVideoPayload {
 	title?: string;
 	description?: string;
-	thumbnail?: string;
-	thumbnailPublicId?: string;
+	thumbnailKey?: string | null;
 	isPublished?: boolean;
 }
 

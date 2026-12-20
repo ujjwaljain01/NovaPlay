@@ -6,6 +6,7 @@ import { Tweet } from "../models/tweet.model.js";
 import { ApiError } from "../utils/ApiError.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
 import { asyncHandler } from "../utils/asynchandler.js";
+import { attachResolvedVideoUrls } from "../utils/videoMedia.js";
 
 const isValidObjectId = (id) => mongoose.isValidObjectId(id);
 
@@ -169,7 +170,10 @@ const getLikedVideos = asyncHandler(async (req, res) => {
       $project: {
         _id: "$video._id",
         title: "$video.title",
-        thumbnail: "$video.thumbnail",
+        thumbnailKey: "$video.thumbnailKey",
+        status: "$video.status",
+        source: "$video.source",
+        playback: "$video.playback",
         duration: "$video.duration",
         owner: {
           _id: "$video.owner._id",
@@ -180,10 +184,18 @@ const getLikedVideos = asyncHandler(async (req, res) => {
     },
   ]);
 
+  const resolvedLikedVideos = likedVideos.map((video) =>
+    attachResolvedVideoUrls(video)
+  );
+
   res
     .status(200)
     .json(
-      new ApiResponse(200, likedVideos, "Liked videos fetched successfully")
+      new ApiResponse(
+        200,
+        resolvedLikedVideos,
+        "Liked videos fetched successfully"
+      )
     );
 });
 

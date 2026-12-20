@@ -113,7 +113,7 @@ export default function SubscriptionsPage() {
 											video={{
 												_id: item._id,
 												title: item.title,
-												thumbnail: item.thumbnail,
+												thumbnailUrl: item.thumbnailUrl ?? null,
 												duration: item.duration,
 												views: item.views,
 												createdAt: item.createdAt,

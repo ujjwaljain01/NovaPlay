@@ -65,7 +65,7 @@ function SortablePlaylistVideoItem({
 			<PlaylistVideoRow
 				_id={video._id}
 				title={video.title}
-				thumbnail={video.thumbnail}
+				thumbnailUrl={video.thumbnailUrl}
 				duration={video.duration}
 				ownerName={video.owner?.fullName}
 				canReorder
@@ -223,7 +223,7 @@ export function PlaylistVideoList({
 						<PlaylistVideoRow
 							_id={video._id}
 							title={video.title}
-							thumbnail={video.thumbnail}
+							thumbnailUrl={video.thumbnailUrl}
 							duration={video.duration}
 							ownerName={video.owner?.fullName}
 							canReorder={false}

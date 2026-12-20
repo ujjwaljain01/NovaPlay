@@ -1,89 +1,96 @@
 import mongoose, { Schema } from "mongoose";
 import mongooseAggregatePaginate from "mongoose-aggregate-paginate-v2";
 import { extractHashtags } from "../utils/hashtags.js";
+import {
+  isValidHlsManifestKey,
+  isValidRawVideoKey,
+  isValidThumbnailKey,
+} from "../utils/r2Keys.js";
 
-const isRelativeKey = (value) =>
-  !value || (typeof value === "string" && !/^https?:\/\//i.test(value.trim()));
-
-const relativeKeyValidator = {
-  validator: isRelativeKey,
-  message: "Storage key must be a relative R2 key, not a full URL",
+const getDocumentVideoId = (ctx) => {
+  if (ctx instanceof mongoose.Query) {
+    return ctx.getQuery?.()?._id || null;
+  }
+  return ctx?._id || null;
 };
 
-const isRequiredForLegacyOrReady = function () {
-  return !this.status || this.status === "READY";
+const thumbnailKeyValidator = {
+  validator: (value) => value === null || value === undefined || value === "" || isValidThumbnailKey(value),
+  message:
+    "thumbnailKey must be null or a relative R2 key under videos/thumbnails/ without URLs, duplicate slashes, or traversal",
 };
 
-const isVideoFileRequired = function () {
-  if (!this.status) return true;
-  if (this.status !== "READY") return false;
-  return !this.playback?.hlsManifestKey && !this.source?.s3Key;
+const rawVideoKeyValidator = {
+  validator: function (value) {
+    if (typeof value !== "string" || !value.trim()) return false;
+    return isValidRawVideoKey(value, getDocumentVideoId(this));
+  },
+  message:
+    "source.s3Key must be a relative R2 key under videos/{videoId}/raw/ without URLs, duplicate slashes, or traversal",
 };
 
-const isThumbnailRequired = function () {
-  if (!this.status) return true;
-  if (this.status !== "READY") return false;
-  return !this.playback?.thumbnailKey;
+const hlsManifestKeyValidator = {
+  validator: function (value) {
+    if (value === null || value === undefined || value === "") return true;
+    return isValidHlsManifestKey(value, getDocumentVideoId(this));
+  },
+  message:
+    "playback.hlsManifestKey must be null or videos/{videoId}/hls/master.m3u8 without URLs, duplicate slashes, or traversal",
 };
 
-const isDurationRequired = function () {
-  if (!this.status) return true;
-  if (this.status !== "READY") return false;
-  return !Number.isFinite(this.source?.durationSec);
+const isReady = function () {
+  const doc =
+    this instanceof mongoose.Query
+      ? this.getUpdate()?.$set || this.getUpdate()
+      : this;
+  return doc?.status === "READY";
 };
 
 const videoSchema = new Schema(
   {
-    videoFile: {
-      type: String,
-      required: isVideoFileRequired,
-      index: true,
-    },
-    videoPublicId: {
-      type: String,
-    },
-    thumbnail: {
-      type: String,
-      required: isThumbnailRequired,
-    },
-    thumbnailPublicId: {
-      type: String,
-    },
     owner: {
-      type: mongoose.Schema.Types.ObjectId,
+      type: Schema.Types.ObjectId,
       ref: "User",
+      required: true,
+      index: true,
     },
     title: {
       type: String,
-      required: isRequiredForLegacyOrReady,
+      required: isReady,
+      trim: true,
     },
-
     description: {
       type: String,
-      required: isRequiredForLegacyOrReady,
+      required: isReady,
+      trim: true,
     },
-    duration: {
-      type: Number,
-      required: isDurationRequired,
+    thumbnailKey: {
+      type: String,
+      default: null,
+      trim: true,
+      validate: thumbnailKeyValidator,
     },
     views: {
       type: Number,
       default: 0,
+      min: 0,
     },
     isPublished: {
       type: Boolean,
-      default: true,
+      default: false,
     },
     status: {
       type: String,
-      enum: ["UPLOADING", "PROCESSING", "READY", "FAILED"],
+      enum: ["UPLOADING", "QUEUED", "PROCESSING", "READY", "FAILED"],
+      default: "UPLOADING",
       index: true,
     },
     source: {
       s3Key: {
         type: String,
+        required: true,
         trim: true,
-        validate: relativeKeyValidator,
+        validate: rawVideoKeyValidator,
       },
       mimeType: {
         type: String,
@@ -96,6 +103,7 @@ const videoSchema = new Schema(
       durationSec: {
         type: Number,
         min: 0,
+        required: isReady,
       },
       width: {
         type: Number,
@@ -115,13 +123,10 @@ const videoSchema = new Schema(
         type: String,
         default: null,
         trim: true,
-        validate: relativeKeyValidator,
+        required: isReady,
+        validate: hlsManifestKeyValidator,
       },
-      thumbnailKey: {
-        type: String,
-        trim: true,
-        validate: relativeKeyValidator,
-      },
+
       availableResolutions: {
         type: [Number],
         default: [],
@@ -167,19 +172,19 @@ const videoSchema = new Schema(
   { timestamps: true }
 );
 
-videoSchema.pre("save", async function () {
+videoSchema.pre("save", function () {
   if (
     this.isNew ||
     this.isModified("title") ||
     this.isModified("description")
   ) {
-    this.hashtags = extractHashtags(this.title, this.description);
+    this.hashtags = extractHashtags(this.title || "", this.description || "");
   }
 });
 
 videoSchema.index({ title: "text", description: "text" });
-videoSchema.index({ isPublished: 1, createdAt: -1 });
-videoSchema.index({ hashtags: 1, isPublished: 1, createdAt: -1 });
+videoSchema.index({ status: 1, isPublished: 1, createdAt: -1 });
+videoSchema.index({ hashtags: 1, status: 1, isPublished: 1, createdAt: -1 });
 
 videoSchema.plugin(mongooseAggregatePaginate);
 

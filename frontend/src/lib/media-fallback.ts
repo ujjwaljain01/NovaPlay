@@ -8,6 +8,9 @@ export const DEFAULT_COVER_URL = new URL(
 	import.meta.url,
 ).href;
 
+export const DEFAULT_THUMBNAIL_URL =
+	'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=800&auto=format&fit=crop&q=60';
+
 function hasCustomMedia(value?: string | null): value is string {
 	return typeof value === 'string' && value.trim().length > 0;
 }
@@ -26,6 +29,15 @@ export function getCoverImageSrc(coverImage?: string | null): string {
 	return hasCustomMedia(coverImage)
 		? coverImage.trim()
 		: DEFAULT_COVER_URL;
+}
+
+/**
+ * Returns the custom thumbnail URL when present, otherwise the centralized default thumbnail placeholder.
+ */
+export function getThumbnailSrc(thumbnailUrl?: string | null): string {
+	return hasCustomMedia(thumbnailUrl)
+		? thumbnailUrl.trim()
+		: DEFAULT_THUMBNAIL_URL;
 }
 
 /**

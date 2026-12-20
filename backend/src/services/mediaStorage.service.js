@@ -1,14 +1,28 @@
 import { ApiError } from "../utils/ApiError.js";
 import { uploadToR2, deleteFromR2, deleteR2Prefix } from "../utils/r2.js";
+import {
+  isValidStorageKey,
+  isValidVideoDeletionPrefix,
+} from "../utils/r2Keys.js";
 
 const isNonEmptyString = (value) =>
   typeof value === "string" && value.trim() !== "";
 
-export const isR2Key = (publicId) =>
-  publicId.startsWith("user/") ||
-  publicId.startsWith("videos/") ||
-  publicId.startsWith("raw/") ||
-  publicId.startsWith("hls/");
+const USER_MEDIA_KEY_REGEX = /^user\/(avatars|coverImages)\/[A-Za-z0-9._-]+$/;
+
+export const isR2Key = (publicId) => {
+  if (!isNonEmptyString(publicId)) return false;
+  const trimmed = publicId.trim();
+  if (
+    trimmed.startsWith("/") ||
+    trimmed.includes("//") ||
+    trimmed.includes("\\") ||
+    trimmed.includes("..")
+  ) {
+    return false;
+  }
+  return isValidStorageKey(trimmed) || USER_MEDIA_KEY_REGEX.test(trimmed);
+};
 
 const defaultStorageDeps = {
   uploadToR2,
@@ -17,7 +31,7 @@ const defaultStorageDeps = {
 };
 
 /**
- * Safely deletes a previously stored R2 media asset, skipping empty or legacy non-R2 public IDs.
+ * Safely deletes a previously stored R2 media asset, skipping empty, invalid, or legacy non-R2 public IDs.
  */
 export const safeDeleteAsset = async (
   publicId,
@@ -42,15 +56,15 @@ export const safeDeleteAsset = async (
 };
 
 /**
- * Safely deletes all R2 objects under a given prefix (e.g., hls/{videoId}/).
+ * Safely deletes all R2 objects under a guarded video prefix (videos/{videoId}/).
  */
 export const safeDeletePrefix = async (prefix, deps = defaultStorageDeps) => {
   if (!isNonEmptyString(prefix)) {
     return null;
   }
 
-  const trimmedPrefix = prefix.trim().replace(/^\/+/, "");
-  if (!isR2Key(trimmedPrefix)) {
+  const trimmedPrefix = prefix.trim();
+  if (!isValidVideoDeletionPrefix(trimmedPrefix)) {
     return null;
   }
 

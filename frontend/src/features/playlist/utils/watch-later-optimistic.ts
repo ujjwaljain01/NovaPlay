@@ -11,7 +11,7 @@ export function buildFallbackWatchLaterStub(
 	return {
 		_id: videoId,
 		title: video?.title ?? 'Saved video',
-		thumbnail: video?.thumbnail ?? '',
+		thumbnailUrl: video?.thumbnailUrl ?? null,
 		duration: video?.duration ?? 0,
 		owner: video?.owner,
 	};
@@ -54,8 +54,7 @@ export function addVideoToPlaylistListOptimistically(
 			...playlist,
 			videos: nextVideos,
 			totalVideos: Math.max(playlist.totalVideos ?? 0, 0) + 1,
-			firstVideoThumbnail:
-				playlist.firstVideoThumbnail || thumbnail || playlist.firstVideoThumbnail,
+			thumbnailUrl: playlist.thumbnailUrl || thumbnail || playlist.thumbnailUrl,
 		};
 	});
 }

@@ -105,9 +105,11 @@ export interface VideoStatusResponse {
 	source: VideoSourceMetadata | null;
 	playback: VideoPlaybackMetadata | null;
 	processing: VideoProcessingMetadata | null;
-	rawUrl: string | null;
+	thumbnailKey: string | null;
+	thumbnailUrl: string | null;
 	hlsUrl: string | null;
-	thumbnailUrl: string;
+	fallbackVideoUrl: string | null;
+	availableResolutions: number[];
 }
 
 export const requestRawVideoUploadUrl = async (
@@ -170,13 +172,13 @@ export async function uploadVideoWithCmafPipeline(
 }
 
 export interface PublishVideoPayload {
+	videoId?: string;
 	title: string;
 	description: string;
-	videoFile: string;
-	videoPublicId: string;
-	thumbnail: string;
-	thumbnailPublicId: string;
-	duration: number;
+	s3Key: string;
+	thumbnailKey?: string | null;
+	durationSec: number;
+	isPublished?: boolean;
 }
 
 export const publishVideo = async (payload: PublishVideoPayload) => {

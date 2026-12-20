@@ -1,19 +1,30 @@
-import { resolveR2PublicUrl } from "./r2.js";
+import { resolvePublicAssetUrl } from "./r2Keys.js";
 
-export const PUBLIC_VIDEO_STATUS_FILTER = {
-  $nin: [
-    "UPLOADING",
-    "PROCESSING",
-    "FAILED",
-    "uploading",
-    "queued",
-    "processing",
-    "failed",
-  ],
+export const PUBLIC_VIDEO_STATUS_FILTER = "READY";
+
+/**
+ * Resolves the progressive fallback playback URL for a video from source.s3Key
+ * strictly when source.isWebPlayable is true.
+ * Encapsulated here so switching raw/ to presigned GET URLs only changes this helper.
+ */
+export const resolveFallbackVideoUrl = (video, env = process.env) => {
+  if (!video || typeof video !== "object") {
+    return null;
+  }
+
+  const isWebPlayable = video.source?.isWebPlayable === true;
+  const rawS3Key = video.source?.s3Key;
+
+  if (!isWebPlayable || !rawS3Key) {
+    return null;
+  }
+
+  return resolvePublicAssetUrl(rawS3Key, env);
 };
 
 /**
  * Resolves transient CDN URLs from relative R2 keys on video responses without persisting full URLs.
+ * Emits standardized top-level thumbnailKey, thumbnailUrl, hlsUrl, fallbackVideoUrl, status, and availableResolutions.
  */
 export const attachResolvedVideoUrls = (video, env = process.env) => {
   if (!video || typeof video !== "object") {
@@ -23,33 +34,61 @@ export const attachResolvedVideoUrls = (video, env = process.env) => {
   const plain =
     typeof video.toObject === "function" ? video.toObject() : { ...video };
 
-  const hlsManifestKey = plain.playback?.hlsManifestKey || null;
-  const rawS3Key = plain.source?.s3Key || null;
-  const thumbnailKey = plain.playback?.thumbnailKey || null;
+  const thumbnailKey =
+    typeof plain.thumbnailKey === "string" && plain.thumbnailKey.trim() !== ""
+      ? plain.thumbnailKey.trim()
+      : null;
 
-  const hlsUrl = hlsManifestKey
-    ? resolveR2PublicUrl(hlsManifestKey, env)
+  const hlsManifestKey =
+    typeof plain.playback?.hlsManifestKey === "string" &&
+    plain.playback.hlsManifestKey.trim() !== ""
+      ? plain.playback.hlsManifestKey.trim()
+      : null;
+
+  const thumbnailUrl = thumbnailKey
+    ? resolvePublicAssetUrl(thumbnailKey, env)
     : null;
-  const rawUrl = rawS3Key ? resolveR2PublicUrl(rawS3Key, env) : null;
-  const resolvedThumbnail =
-    (typeof plain.thumbnail === "string" && plain.thumbnail.trim() !== ""
-      ? plain.thumbnail
-      : null) || (thumbnailKey ? resolveR2PublicUrl(thumbnailKey, env) : "");
+  const hlsUrl = hlsManifestKey
+    ? resolvePublicAssetUrl(hlsManifestKey, env)
+    : null;
+  const fallbackVideoUrl = resolveFallbackVideoUrl(plain, env);
+
+  const availableResolutions = Array.isArray(plain.playback?.availableResolutions)
+    ? plain.playback.availableResolutions
+    : Array.isArray(plain.availableResolutions)
+      ? plain.availableResolutions
+      : [];
 
   const resolvedDuration =
-    Number.isFinite(plain.duration) && plain.duration > 0
-      ? plain.duration
-      : Number.isFinite(plain.source?.durationSec)
-        ? plain.source.durationSec
-        : (plain.duration ?? 0);
+    Number.isFinite(plain.source?.durationSec) && plain.source.durationSec > 0
+      ? plain.source.durationSec
+      : Number.isFinite(plain.duration) && plain.duration > 0
+        ? plain.duration
+        : (plain.source?.durationSec ?? plain.duration ?? 0);
+
+  // Strip removed legacy aliases if ever present on raw objects
+  const cleaned = { ...plain };
+  delete cleaned.videoFile;
+  delete cleaned.thumbnail;
+  delete cleaned.rawUrl;
+  delete cleaned.videoPublicId;
+  delete cleaned.thumbnailPublicId;
+
+  if (cleaned.playback && typeof cleaned.playback === "object") {
+    const cleanedPlayback = { ...cleaned.playback };
+    delete cleanedPlayback.thumbnailKey;
+    cleaned.playback = cleanedPlayback;
+  }
 
   return {
-    ...plain,
-    thumbnail: resolvedThumbnail,
-    duration: resolvedDuration,
+    ...cleaned,
+    thumbnailKey,
+    thumbnailUrl,
     hlsUrl,
-    rawUrl,
-    thumbnailUrl: resolvedThumbnail,
+    fallbackVideoUrl,
+    status: plain.status,
+    availableResolutions,
+    duration: resolvedDuration,
   };
 };
 
@@ -66,7 +105,7 @@ export const attachResolvedFeedItemUrls = (item, env = process.env) => {
     item.contentType === "video" ||
     (!item.feedType &&
       !item.contentType &&
-      Boolean(item.source || item.playback || item.videoFile));
+      Boolean(item.source || item.playback || "thumbnailKey" in item));
 
   return isVideo ? attachResolvedVideoUrls(item, env) : item;
 };

@@ -4,6 +4,7 @@
 
 export type VideoLifecycleStatus =
 	| 'UPLOADING'
+	| 'QUEUED'
 	| 'PROCESSING'
 	| 'READY'
 	| 'FAILED';
@@ -20,7 +21,6 @@ export interface VideoSourceMetadata {
 
 export interface VideoPlaybackMetadata {
 	hlsManifestKey?: string | null;
-	thumbnailKey?: string | null;
 	availableResolutions?: number[] | null;
 	packaging?: 'CMAF' | null;
 }
@@ -48,7 +48,7 @@ export interface VideoOwner {
 export interface VideoCardData {
 	_id: string;
 	title: string;
-	thumbnail: string;
+	thumbnailUrl: string | null;
 	duration: number;
 	views: number;
 	createdAt: string;
@@ -65,19 +65,16 @@ export interface Video {
 	title: string;
 	description: string;
 
-	videoFile?: string;
-	videoPublicId?: string;
-
-	thumbnail: string;
-	thumbnailPublicId?: string;
+	thumbnailKey?: string | null;
+	thumbnailUrl?: string | null;
 
 	status?: VideoLifecycleStatus;
 	source?: VideoSourceMetadata;
 	playback?: VideoPlaybackMetadata;
 	processing?: VideoProcessingMetadata;
 	hlsUrl?: string | null;
-	rawUrl?: string | null;
-	thumbnailUrl?: string | null;
+	fallbackVideoUrl?: string | null;
+	availableResolutions?: number[];
 
 	owner: VideoOwner;
 

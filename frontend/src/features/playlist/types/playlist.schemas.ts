@@ -8,8 +8,9 @@ export const PlaylistVideoStubOwnerSchema = z.object({
 export const PlaylistVideoStubSchema = z.object({
 	_id: z.string(),
 	title: z.string(),
-	thumbnail: z.string(),
-	duration: z.number(),
+	thumbnailKey: z.string().nullish(),
+	thumbnailUrl: z.string().nullish(),
+	duration: z.number().nullish().transform((v) => v ?? 0),
 	owner: PlaylistVideoStubOwnerSchema.optional(),
 });
 
@@ -28,7 +29,8 @@ export const PlaylistSchema = z.object({
 	isSystem: z.boolean().optional().default(false),
 	systemType: z.enum(['watch_later']).nullable().optional(),
 	totalVideos: z.number().optional().default(0),
-	firstVideoThumbnail: z.string().nullable().optional(),
+	thumbnailKey: z.string().nullable().optional(),
+	thumbnailUrl: z.string().nullable().optional(),
 	videos: z.array(z.string()).optional().default([]),
 	createdAt: z.string().optional(),
 	updatedAt: z.string().optional(),
@@ -42,7 +44,8 @@ export const PublicChannelPlaylistSchema = z.object({
 	_id: z.string(),
 	name: z.string(),
 	description: z.string(),
-	thumbnail: z.string().nullable(),
+	thumbnailKey: z.string().nullable().optional(),
+	thumbnailUrl: z.string().nullable().optional(),
 	videoCount: z.number(),
 	updatedAt: z.string(),
 	visibility: PlaylistVisibilitySchema.optional(),

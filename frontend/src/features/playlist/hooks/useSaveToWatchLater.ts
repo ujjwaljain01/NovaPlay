@@ -121,7 +121,7 @@ export function useSaveToWatchLater() {
 						old,
 						videoId,
 						watchLaterId,
-						video?.thumbnail,
+						video?.thumbnailUrl ?? undefined,
 					),
 				);
 			}

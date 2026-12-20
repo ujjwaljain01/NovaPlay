@@ -433,12 +433,11 @@ const getUserChannelVideos = asyncHandler(async (req, res) => {
     },
     {
       $project: {
-        videoFile: 1,
         status: 1,
         source: 1,
         playback: 1,
         processing: 1,
-        thumbnail: 1,
+        thumbnailKey: 1,
         title: 1,
         description: 1,
         duration: 1,
@@ -536,12 +535,16 @@ const getWatchHistory = asyncHandler(async (req, res) => {
     },
   ]);
 
+  const resolvedWatchHistory = (watchHistory ?? []).map((video) =>
+    attachResolvedVideoUrls(video)
+  );
+
   return res
     .status(200)
     .json(
       new ApiResponse(
         200,
-        watchHistory ?? [],
+        resolvedWatchHistory,
         "Watch history fetched successfully"
       )
     );

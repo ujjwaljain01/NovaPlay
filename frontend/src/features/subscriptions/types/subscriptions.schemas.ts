@@ -64,8 +64,9 @@ export const SubscriptionFeedVideoItemSchema = z.object({
 	createdAt: z.string(),
 	owner: FeedOwnerSchema,
 	title: z.string(),
-	thumbnail: z.string(),
-	duration: z.number(),
+	thumbnailKey: z.string().nullish(),
+	thumbnailUrl: z.string().nullish(),
+	duration: z.number().nullish().transform((v) => v ?? 0),
 	views: z.number().default(0),
 });
 

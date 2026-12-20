@@ -10,6 +10,11 @@ import { Video } from "./models/Video.js";
 import { createR2Client, downloadRawVideo } from "./r2Client.js";
 import { MediaValidationError, transcodeToHls } from "./transcode.js";
 import { uploadHlsDirectory } from "./uploadHls.js";
+import {
+  buildHlsManifestKey,
+  isValidRawVideoKey,
+  isValidVideoId,
+} from "./r2Keys.js";
 
 export const VIDEO_TRANSCODE_QUEUE_NAME = "video-transcode";
 
@@ -43,7 +48,7 @@ export const resolveMongoConnectionOptions = (env = process.env) => {
 
 /**
  * Processes a single BullMQ transcode-hls job inside an isolated mkdtemp workspace.
- * Keeps raw/{videoId}/original.mp4 intact for instant-play fallback and retries.
+ * Retains videos/{videoId}/raw/{sanitizedFilename} intact for progressive fallback and retries.
  */
 export const processTranscodeJob = async (job, deps = {}) => {
   const rawPayload = job?.data || {};
@@ -60,6 +65,18 @@ export const processTranscodeJob = async (job, deps = {}) => {
 
   const normalizedVideoId = String(videoId).trim();
   const normalizedS3Key = rawKey.trim();
+
+  if (!isValidVideoId(normalizedVideoId)) {
+    throw new UnrecoverableError(
+      `Invalid transcode job payload: invalid videoId (${normalizedVideoId})`
+    );
+  }
+
+  if (!isValidRawVideoKey(normalizedS3Key, normalizedVideoId)) {
+    throw new UnrecoverableError(
+      `Invalid transcode job payload: s3Key must match videos/${normalizedVideoId}/raw/ (${normalizedS3Key})`
+    );
+  }
   const jobId =
     job?.id !== undefined && job?.id !== null ? String(job.id) : null;
 
@@ -159,7 +176,7 @@ export const processTranscodeJob = async (job, deps = {}) => {
     });
 
     const hlsManifestKey =
-      uploadResult?.hlsManifestKey || `hls/${normalizedVideoId}/master.m3u8`;
+      uploadResult?.hlsManifestKey || buildHlsManifestKey(normalizedVideoId);
     const availableResolutions = Array.isArray(transcodeResult?.availableResolutions)
       ? transcodeResult.availableResolutions
       : [];

@@ -12,8 +12,9 @@ export type LikedVideoOwner = z.infer<typeof LikedVideoOwnerSchema>;
 export const LikedVideoSchema = z.object({
 	_id: z.string(),
 	title: z.string(),
-	thumbnail: z.string(),
-	duration: z.number(),
+	thumbnailKey: z.string().nullish(),
+	thumbnailUrl: z.string().nullish(),
+	duration: z.number().nullish().transform((v) => v ?? 0),
 	views: z.number().optional(),
 	createdAt: z.string().optional(),
 	owner: LikedVideoOwnerSchema,

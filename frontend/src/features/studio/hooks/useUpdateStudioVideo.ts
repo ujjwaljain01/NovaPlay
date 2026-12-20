@@ -44,8 +44,7 @@ export function useUpdateStudioVideo() {
 					file: thumbnailFile,
 					uploadType: 'thumbnail',
 				});
-				payload.thumbnail = uploaded.publicUrl;
-				payload.thumbnailPublicId = uploaded.publicId;
+				payload.thumbnailKey = uploaded.publicId;
 			}
 
 			return updateStudioVideo(videoId, payload);

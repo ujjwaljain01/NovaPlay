@@ -4,13 +4,14 @@ import { PrefetchLink } from '@/components/common/PrefetchLink';
 import { DotsSixVerticalIcon, TrashIcon } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { formatDuration } from '@/lib/format-duration';
+import { DEFAULT_THUMBNAIL_URL, getThumbnailSrc } from '@/lib/media-fallback';
 import { cn } from '@/lib/utils';
 import type { PlaylistVideoStub } from '../types/playlist.schemas';
 
 export interface PlaylistVideoRowProps {
 	_id: PlaylistVideoStub['_id'];
 	title: PlaylistVideoStub['title'];
-	thumbnail: PlaylistVideoStub['thumbnail'];
+	thumbnailUrl?: PlaylistVideoStub['thumbnailUrl'];
 	duration: PlaylistVideoStub['duration'];
 	ownerName?: string;
 	canReorder?: boolean;
@@ -26,7 +27,7 @@ export interface PlaylistVideoRowProps {
 export function PlaylistVideoRow({
 	_id,
 	title,
-	thumbnail,
+	thumbnailUrl,
 	duration,
 	ownerName,
 	canReorder = false,
@@ -79,9 +80,14 @@ export function PlaylistVideoRow({
 				className="video-thumbnail relative aspect-video w-28 shrink-0 overflow-hidden rounded-[4px] bg-[var(--muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:ring-offset-1 focus-visible:ring-offset-[var(--card)] sm:w-36"
 			>
 				<img
-					src={thumbnail}
+					src={getThumbnailSrc(thumbnailUrl)}
 					alt={title}
 					draggable={false}
+					onError={(e) => {
+						if (e.currentTarget.src !== DEFAULT_THUMBNAIL_URL) {
+							e.currentTarget.src = DEFAULT_THUMBNAIL_URL;
+						}
+					}}
 					className="h-full w-full object-cover"
 					loading="lazy"
 				/>

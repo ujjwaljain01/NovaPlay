@@ -4,8 +4,13 @@ const videoSchema = new Schema(
   {
     status: {
       type: String,
-      enum: ["UPLOADING", "PROCESSING", "READY", "FAILED"],
+      enum: ["UPLOADING", "QUEUED", "PROCESSING", "READY", "FAILED"],
       index: true,
+    },
+    thumbnailKey: {
+      type: String,
+      default: null,
+      trim: true,
     },
     source: {
       s3Key: { type: String, trim: true },
@@ -18,7 +23,6 @@ const videoSchema = new Schema(
     },
     playback: {
       hlsManifestKey: { type: String, default: null, trim: true },
-      thumbnailKey: { type: String, trim: true },
       availableResolutions: { type: [Number], default: [] },
       packaging: { type: String, enum: ["CMAF"], default: "CMAF" },
     },

@@ -386,7 +386,7 @@ test("getChannelPublicPlaylists validates userId, enforces public non-system mat
       isSystem: false,
       systemType: null,
       videos: [oid("601"), oid("602")],
-      firstThumb: "https://cdn.example.com/1.jpg",
+      firstThumbKey: "videos/thumbnails/1.jpg",
       updatedAt,
     },
     {
@@ -446,7 +446,7 @@ test("getChannelPublicPlaylists validates userId, enforces public non-system mat
         _id: doc._id,
         name: doc.name,
         description: doc.description,
-        thumbnail: doc.firstThumb ?? null,
+        thumbnailKey: doc.firstThumbKey ?? null,
         videoCount: doc.videos.length,
         updatedAt: doc.updatedAt,
       }));
@@ -462,11 +462,13 @@ test("getChannelPublicPlaylists validates userId, enforces public non-system mat
     "_id",
     "description",
     "name",
-    "thumbnail",
+    "thumbnailKey",
+    "thumbnailUrl",
     "updatedAt",
     "videoCount",
   ]);
   assert.equal(response.body.data[0].name, "Public Picks");
+  assert.equal(response.body.data[0].thumbnailKey, "videos/thumbnails/1.jpg");
   assert.equal(response.body.data[0].videoCount, 2);
 
   const matchStage = capturedPipeline.find((s) => s.$match)?.$match;

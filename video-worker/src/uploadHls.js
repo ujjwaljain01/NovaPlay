@@ -2,6 +2,11 @@ import fs from "node:fs";
 import path from "node:path";
 import pLimit from "p-limit";
 import { PutObjectCommand } from "@aws-sdk/client-s3";
+import {
+  buildHlsManifestKey,
+  buildHlsPrefix,
+  resolvePublicAssetUrl,
+} from "./r2Keys.js";
 
 const UPLOAD_CONCURRENCY = 10;
 
@@ -29,7 +34,8 @@ export const getHlsObjectMetadata = (fileName) => {
 };
 
 /**
- * Uploads all generated HLS playlists, init files, and fMP4 segments to R2_BUCKET_NAME under hls/<videoId>/.
+ * Uploads all generated flat HLS playlists, init files, and fMP4 segments to R2_BUCKET_NAME
+ * under videos/{videoId}/hls/.
  */
 export const uploadHlsDirectory = async ({
   client,
@@ -49,6 +55,9 @@ export const uploadHlsDirectory = async ({
     );
   }
 
+  const keyPrefix = buildHlsPrefix(videoId);
+  const hlsManifestKey = buildHlsManifestKey(videoId);
+
   const entries = await fs.promises.readdir(hlsDir, { withFileTypes: true });
   const uploadTargets = entries
     .filter((entry) => entry.isFile())
@@ -64,7 +73,6 @@ export const uploadHlsDirectory = async ({
   }
 
   const limit = pLimit(UPLOAD_CONCURRENCY);
-  const keyPrefix = `hls/${String(videoId).trim()}`;
 
   const uploadedKeys = await Promise.all(
     uploadTargets.map((item) =>
@@ -87,15 +95,17 @@ export const uploadHlsDirectory = async ({
     )
   );
 
-  const hlsManifestKey = `${keyPrefix}/master.m3u8`;
   const normalizedBase =
     typeof resolvedBaseUrl === "string" && resolvedBaseUrl.trim()
       ? resolvedBaseUrl.trim().replace(/\/+$/, "")
       : "";
+  const hlsUrl = normalizedBase
+    ? resolvePublicAssetUrl(hlsManifestKey, { R2_PUBLIC_URL: normalizedBase })
+    : null;
 
   return {
     hlsManifestKey,
     uploadedKeys,
-    ...(normalizedBase ? { hlsUrl: `${normalizedBase}/${hlsManifestKey}` } : {}),
+    ...(hlsUrl ? { hlsUrl } : {}),
   };
 };

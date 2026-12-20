@@ -193,7 +193,7 @@ export default function PlaylistsPage() {
 									name={playlist.name}
 									description={playlist.description}
 									totalVideos={playlist.totalVideos}
-									firstVideoThumbnail={playlist.firstVideoThumbnail}
+									thumbnailUrl={playlist.thumbnailUrl}
 									visibility={playlist.visibility}
 									isSystem={playlist.isSystem}
 									onDelete={

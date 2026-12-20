@@ -12,6 +12,7 @@ import { useAuthStore } from '@/features/auth/auth.store';
 import { VideoThumbnailPicker } from '@/features/videos/components/VideoThumbnailPicker';
 import type { EnrichedVideo } from '@/features/videos/types/video.schemas';
 import { usePersistedDraft } from '@/hooks/usePersistedDraft';
+import { getThumbnailSrc } from '@/lib/media-fallback';
 import { cn } from '@/lib/utils';
 import {
 	studioVideoEditSchema,
@@ -20,7 +21,7 @@ import {
 
 type EditableVideo = Pick<
 	EnrichedVideo,
-	'_id' | 'title' | 'description' | 'thumbnail' | 'isPublished'
+	'_id' | 'title' | 'description' | 'thumbnailUrl' | 'isPublished'
 >;
 
 interface StudioVideoEditFormProps {
@@ -145,7 +146,7 @@ export function StudioVideoEditForm({
 				id="studio-video-thumbnail"
 				label="Thumbnail"
 				file={thumbnailFile}
-				currentImageUrl={video.thumbnail}
+				currentImageUrl={getThumbnailSrc(video.thumbnailUrl)}
 				currentImageAlt={video.title}
 				compact
 				disabled={isPending}

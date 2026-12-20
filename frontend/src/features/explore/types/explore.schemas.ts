@@ -41,8 +41,9 @@ export const ExploreVideoItemSchema = z.object({
 	createdAt: z.string(),
 	owner: ExploreOwnerSchema,
 	title: z.string(),
-	thumbnail: z.string(),
-	duration: z.number(),
+	thumbnailKey: z.string().nullish(),
+	thumbnailUrl: z.string().nullish(),
+	duration: z.number().nullish().transform((v) => v ?? 0),
 	views: z.number().optional().default(0),
 	hashtags: z.array(z.string()).optional().default([]),
 });

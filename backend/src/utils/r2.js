@@ -15,6 +15,14 @@ import { Upload } from "@aws-sdk/lib-storage";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { ApiError } from "./ApiError.js";
 import { ApiResponse } from "./ApiResponse.js";
+import {
+  DEFAULT_RAW_FILENAME,
+  buildRawVideoKey,
+  buildVideoDeletionPrefix,
+  isValidVideoDeletionPrefix,
+  resolvePublicAssetUrl,
+  sanitizeFilename,
+} from "./r2Keys.js";
 
 const IMAGE_MIME_TYPES = new Set([
   "image/jpeg",
@@ -55,11 +63,20 @@ export const R2_UPLOAD_RULES = {
     isLarge: false,
   },
   video: {
-    folder: "videos/raw",
     allowedMimeTypes: VIDEO_MIME_TYPES,
     maxSizeBytes: MAX_VIDEO_SIZE_BYTES,
     isLarge: true,
   },
+};
+
+const MAX_DELETE_BATCH_SIZE = 1000;
+const IDEMPOTENT_MISSING_CODES = new Set(["NoSuchKey", "NotFound"]);
+
+const isMissingObjectError = (error) => {
+  if (!error) return false;
+  const code = error.Code || error.code || error.name || "";
+  if (IDEMPOTENT_MISSING_CODES.has(code)) return true;
+  return error.$metadata?.httpStatusCode === 404;
 };
 
 const isNonEmptyString = (value) =>
@@ -146,20 +163,11 @@ export const getR2Client = (env = process.env) => {
 };
 
 /**
- * Resolves the public access URL for an R2 object key.
+ * Resolves the public access URL for an R2 object key using centralized r2Keys URL resolution.
  */
 export const resolveR2PublicUrl = (key, env = process.env) => {
-  if (!isNonEmptyString(key)) {
-    return "";
-  }
-
-  const normalizedKey = key.trim().replace(/^\/+/, "");
-  const { publicUrl } = getR2Config(env);
-  if (!publicUrl) {
-    return normalizedKey;
-  }
-
-  return `${publicUrl}/${normalizedKey}`;
+  const resolved = resolvePublicAssetUrl(key, env);
+  return resolved === null ? "" : resolved;
 };
 
 export const normalizeMimeType = (fileType) => {
@@ -237,27 +245,11 @@ export const validateUploadMetadata = ({
 };
 
 export const RAW_VIDEO_MAGIC_BYTE_RANGE = "bytes=0-4095";
-export const RAW_VIDEO_FILENAME = "original.mp4";
+export const RAW_VIDEO_FILENAME = DEFAULT_RAW_FILENAME;
 export const RAW_VIDEO_CONTENT_TYPE = "video/mp4";
 
-export const buildRawVideoObjectKey = ({ videoId } = {}) => {
-  const normalizedVideoId = isNonEmptyString(String(videoId ?? ""))
-    ? String(videoId).trim()
-    : "";
-  if (
-    !normalizedVideoId ||
-    normalizedVideoId.includes("..") ||
-    normalizedVideoId.includes("/") ||
-    normalizedVideoId.includes("\\")
-  ) {
-    throw new ApiError(400, "Valid videoId is required for raw R2 key");
-  }
-
-  return `raw/${normalizedVideoId}/${RAW_VIDEO_FILENAME}`;
-};
-
 /**
- * Generates a short-lived presigned PUT URL targeting R2_BUCKET_NAME for raw/<videoId>/original.mp4.
+ * Generates a short-lived presigned PUT URL targeting R2_BUCKET_NAME at videos/{videoId}/raw/{sanitizedFilename}.
  */
 export const createRawVideoPresignedUrl = async (
   {
@@ -279,7 +271,12 @@ export const createRawVideoPresignedUrl = async (
     throw new ApiError(400, "Only video/mp4 uploads are supported for raw video presigned URLs");
   }
 
-  const r2Key = buildRawVideoObjectKey({ videoId });
+  let r2Key;
+  try {
+    r2Key = buildRawVideoKey(videoId, validated.safeFileName);
+  } catch (err) {
+    throw new ApiError(400, err.message || "Valid videoId is required for raw R2 key");
+  }
 
   const env = deps.env || process.env;
   const { client, config } = deps.getR2Client
@@ -305,7 +302,14 @@ export const createRawVideoPresignedUrl = async (
   };
 };
 
-export const buildR2ObjectKey = ({ uploadType, fileName, fileType }) => {
+export const buildR2ObjectKey = ({ uploadType, fileName, fileType, videoId }) => {
+  if (uploadType === "video") {
+    try {
+      return buildRawVideoKey(videoId, sanitizeFilename(fileName));
+    } catch (err) {
+      throw new ApiError(400, err.message || "Valid videoId is required for video upload key");
+    }
+  }
   const rule = R2_UPLOAD_RULES[uploadType];
   const ext = resolveSafeExtension(fileName, normalizeMimeType(fileType));
   return `${rule.folder}/${Date.now()}-${uuidv4()}.${ext}`;
@@ -337,7 +341,7 @@ const handleR2HttpError = (res, error, fallbackMessage) => {
 };
 
 const prepareR2UploadPayload = (
-  { filePath, buffer, contentType, originalName, uploadType },
+  { filePath, buffer, contentType, originalName, uploadType, videoId },
   deps = {}
 ) => {
   const detectedMime =
@@ -364,6 +368,7 @@ const prepareR2UploadPayload = (
     uploadType: validated.uploadType,
     fileName: validated.safeFileName,
     fileType: validated.normalizedMime,
+    videoId,
   });
 
   return {
@@ -440,7 +445,7 @@ const runR2Upload = async (options = {}, deps = {}, useMultipart = false) => {
  */
 export const generateUploadUrl = async (req, res, _next, deps = {}) => {
   try {
-    const { fileName, fileType, fileSize, uploadType } = req.body || {};
+    const { fileName, fileType, fileSize, uploadType, videoId } = req.body || {};
     const validated = validateUploadMetadata({
       uploadType,
       fileName,
@@ -458,6 +463,7 @@ export const generateUploadUrl = async (req, res, _next, deps = {}) => {
       uploadType: validated.uploadType,
       fileName: validated.safeFileName,
       fileType: validated.normalizedMime,
+      videoId,
     });
 
     const command = new PutObjectCommand({
@@ -523,6 +529,7 @@ export const uploadFallbackHandler = async (req, res, _next, deps = {}) => {
         contentType: validated.normalizedMime,
         originalName: validated.safeFileName,
         uploadType: validated.uploadType,
+        videoId: req.body?.videoId,
       },
       deps
     );
@@ -620,12 +627,14 @@ export const validateMp4MagicBytes = async (buffer, deps = {}) => {
 
 /**
  * Deletes an object from R2 by object key when R2 bucket configuration is present.
+ * Treats NoSuchKey / 404 responses as idempotent success.
  */
 export const deleteFromR2 = async (key, deps = {}) => {
   if (!isNonEmptyString(key)) {
     return null;
   }
 
+  const trimmedKey = key.trim();
   const env = deps.env || process.env;
   const config = getR2Config(env);
   if (
@@ -642,24 +651,44 @@ export const deleteFromR2 = async (key, deps = {}) => {
       ? deps.getR2Client(env)
       : getR2Client(env);
 
-    return await client.send(
+    await client.send(
       new DeleteObjectCommand({
         Bucket: config.bucketName,
-        Key: key.trim(),
+        Key: trimmedKey,
       })
     );
+    return { deleted: true, notFound: false };
   } catch (error) {
+    if (isMissingObjectError(error)) {
+      return { deleted: false, notFound: true };
+    }
     console.error("Error deleting object from R2:", error);
     return null;
   }
 };
 
 /**
- * Deletes all objects under a given R2 key prefix (e.g., hls/<videoId>/).
+ * Deletes all objects under a guarded video prefix (videos/{videoId}/) using paginated
+ * ListObjectsV2Command and batched DeleteObjectsCommand (<= 1000 keys per batch).
+ * Inspects DeleteObjectsCommand Errors to tolerate NoSuchKey/NotFound idempotently.
  */
 export const deleteR2Prefix = async (prefix, deps = {}) => {
   if (!isNonEmptyString(prefix)) {
-    return { deletedCount: 0 };
+    throw new ApiError(400, "Valid video deletion prefix is required");
+  }
+
+  const trimmedPrefix = prefix.trim();
+  if (!isValidVideoDeletionPrefix(trimmedPrefix)) {
+    throw new ApiError(400, `Unsafe R2 deletion prefix rejected: ${trimmedPrefix}`);
+  }
+
+  // Re-verify through buildVideoDeletionPrefix to guarantee trailing slash and valid ObjectId
+  const videoIdSegment = trimmedPrefix.slice("videos/".length, -1);
+  let guardedPrefix;
+  try {
+    guardedPrefix = buildVideoDeletionPrefix(videoIdSegment);
+  } catch {
+    throw new ApiError(400, `Unsafe R2 deletion prefix rejected: ${trimmedPrefix}`);
   }
 
   const env = deps.env || process.env;
@@ -673,50 +702,63 @@ export const deleteR2Prefix = async (prefix, deps = {}) => {
     return null;
   }
 
-  const normalizedPrefix = prefix.trim().replace(/^\/+/, "");
-  if (!normalizedPrefix) {
-    return { deletedCount: 0 };
-  }
+  const { client } = deps.getR2Client
+    ? deps.getR2Client(env)
+    : getR2Client(env);
 
-  try {
-    const { client } = deps.getR2Client
-      ? deps.getR2Client(env)
-      : getR2Client(env);
+  let continuationToken = undefined;
+  let deletedCount = 0;
+  let ignoredMissingCount = 0;
 
-    let continuationToken = undefined;
-    let deletedCount = 0;
+  do {
+    const listed = await client.send(
+      new ListObjectsV2Command({
+        Bucket: config.bucketName,
+        Prefix: guardedPrefix,
+        ContinuationToken: continuationToken,
+      })
+    );
 
-    do {
-      const listed = await client.send(
-        new ListObjectsV2Command({
+    const objects = (listed?.Contents || [])
+      .filter((item) => isNonEmptyString(item?.Key) && item.Key.startsWith(guardedPrefix))
+      .map((item) => ({ Key: item.Key }));
+
+    for (let i = 0; i < objects.length; i += MAX_DELETE_BATCH_SIZE) {
+      const batch = objects.slice(i, i + MAX_DELETE_BATCH_SIZE);
+      const deleteResult = await client.send(
+        new DeleteObjectsCommand({
           Bucket: config.bucketName,
-          Prefix: normalizedPrefix,
-          ContinuationToken: continuationToken,
+          Delete: { Objects: batch, Quiet: false },
         })
       );
 
-      const objects = (listed?.Contents || [])
-        .filter((item) => isNonEmptyString(item?.Key))
-        .map((item) => ({ Key: item.Key }));
+      const errors = Array.isArray(deleteResult?.Errors)
+        ? deleteResult.Errors
+        : [];
+      const fatalErrors = [];
 
-      if (objects.length > 0) {
-        await client.send(
-          new DeleteObjectsCommand({
-            Bucket: config.bucketName,
-            Delete: { Objects: objects, Quiet: true },
-          })
-        );
-        deletedCount += objects.length;
+      for (const err of errors) {
+        if (IDEMPOTENT_MISSING_CODES.has(err?.Code)) {
+          ignoredMissingCount += 1;
+        } else {
+          fatalErrors.push(err);
+        }
       }
 
-      continuationToken = listed?.IsTruncated
-        ? listed.NextContinuationToken
-        : undefined;
-    } while (continuationToken);
+      if (fatalErrors.length > 0) {
+        const detail = fatalErrors
+          .map((err) => `${err.Key || "unknown"}:${err.Code || "UnknownError"}`)
+          .join(", ");
+        throw new ApiError(502, `Failed to delete R2 objects under ${guardedPrefix}: ${detail}`);
+      }
 
-    return { deletedCount };
-  } catch (error) {
-    console.error("Error deleting R2 prefix:", error);
-    return null;
-  }
+      deletedCount += batch.length - errors.length;
+    }
+
+    continuationToken = listed?.IsTruncated
+      ? listed.NextContinuationToken
+      : undefined;
+  } while (continuationToken);
+
+  return { deletedCount, ignoredMissingCount };
 };

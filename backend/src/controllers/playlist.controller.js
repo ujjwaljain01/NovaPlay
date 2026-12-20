@@ -4,6 +4,31 @@ import { Video } from "../models/video.model.js";
 import { ApiError } from "../utils/ApiError.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
 import { asyncHandler } from "../utils/asynchandler.js";
+import { resolvePublicAssetUrl } from "../utils/r2Keys.js";
+import { attachResolvedVideoUrls } from "../utils/videoMedia.js";
+
+const resolvePlaylistVideos = (playlist) => {
+  if (!playlist || typeof playlist !== "object") return playlist;
+  return {
+    ...playlist,
+    videos: Array.isArray(playlist.videos)
+      ? playlist.videos.map((video) => attachResolvedVideoUrls(video))
+      : [],
+  };
+};
+
+const resolvePlaylistSummary = (playlist) => {
+  if (!playlist || typeof playlist !== "object") return playlist;
+  const thumbnailKey =
+    typeof playlist.thumbnailKey === "string" && playlist.thumbnailKey.trim() !== ""
+      ? playlist.thumbnailKey.trim()
+      : null;
+  return {
+    ...playlist,
+    thumbnailKey,
+    thumbnailUrl: thumbnailKey ? resolvePublicAssetUrl(thumbnailKey) : null,
+  };
+};
 
 const ensureValidObjectId = (id, name = "id") => {
   if (!mongoose.isValidObjectId(id)) {
@@ -76,7 +101,10 @@ const buildPopulatedPlaylistPipeline = (matchFilter) => [
           $project: {
             _id: 1,
             title: 1,
-            thumbnail: 1,
+            thumbnailKey: 1,
+            status: 1,
+            source: 1,
+            playback: 1,
             duration: 1,
             owner: "$ownerDetails",
           },
@@ -230,7 +258,7 @@ const getWatchLaterPlaylist = asyncHandler(async (req, res) => {
     .json(
       new ApiResponse(
         200,
-        playlist[0] ?? watchLaterDoc,
+        resolvePlaylistVideos(playlist[0] ?? watchLaterDoc),
         "Watch Later playlist fetched successfully"
       )
     );
@@ -254,7 +282,13 @@ const getPlaylistById = asyncHandler(async (req, res) => {
 
   return res
     .status(200)
-    .json(new ApiResponse(200, playlist[0], "Playlist fetched successfully"));
+    .json(
+      new ApiResponse(
+        200,
+        resolvePlaylistVideos(playlist[0]),
+        "Playlist fetched successfully"
+      )
+    );
 });
 
 //router.route("/:playlistId").patch(updatePlaylist);
@@ -502,7 +536,7 @@ const buildFirstVideoLookupStage = () => ({
     let: { firstVideoId: { $arrayElemAt: ["$videos", 0] } },
     pipeline: [
       { $match: { $expr: { $eq: ["$_id", "$$firstVideoId"] } } },
-      { $project: { _id: 0, thumbnail: 1 } },
+      { $project: { _id: 0, thumbnailKey: 1 } },
     ],
     as: "firstVideo",
   },
@@ -532,8 +566,8 @@ const getChannelPublicPlaylists = asyncHandler(async (req, res) => {
         _id: 1,
         name: 1,
         description: 1,
-        thumbnail: {
-          $ifNull: [{ $arrayElemAt: ["$firstVideo.thumbnail", 0] }, null],
+        thumbnailKey: {
+          $ifNull: [{ $arrayElemAt: ["$firstVideo.thumbnailKey", 0] }, null],
         },
         videoCount: { $size: { $ifNull: ["$videos", []] } },
         updatedAt: 1,
@@ -544,8 +578,8 @@ const getChannelPublicPlaylists = asyncHandler(async (req, res) => {
         _id: 1,
         name: 1,
         description: 1,
-        thumbnail: {
-          $ifNull: [{ $arrayElemAt: ["$firstVideo.thumbnail", 0] }, null],
+        thumbnailKey: {
+          $ifNull: [{ $arrayElemAt: ["$firstVideo.thumbnailKey", 0] }, null],
         },
         videoCount: { $size: { $ifNull: ["$videos", []] } },
         updatedAt: 1,
@@ -564,12 +598,14 @@ const getChannelPublicPlaylists = asyncHandler(async (req, res) => {
     },
   ]);
 
+  const resolvedPlaylists = playlists.map(resolvePlaylistSummary);
+
   return res
     .status(200)
     .json(
       new ApiResponse(
         200,
-        playlists,
+        resolvedPlaylists,
         isOwner
           ? "Channel playlists fetched successfully"
           : "Channel public playlists fetched successfully"
@@ -603,16 +639,24 @@ const getUserPlaylists = asyncHandler(async (req, res) => {
         systemType: 1,
         videos: 1,
         totalVideos: { $size: "$videos" },
-        firstVideoThumbnail: { $arrayElemAt: ["$firstVideo.thumbnail", 0] },
+        thumbnailKey: {
+          $ifNull: [{ $arrayElemAt: ["$firstVideo.thumbnailKey", 0] }, null],
+        },
         updatedAt: 1,
       },
     },
   ]);
 
+  const resolvedPlaylists = playlists.map(resolvePlaylistSummary);
+
   return res
     .status(200)
     .json(
-      new ApiResponse(200, playlists, "User playlists fetched successfully")
+      new ApiResponse(
+        200,
+        resolvedPlaylists,
+        "User playlists fetched successfully"
+      )
     );
 });
 

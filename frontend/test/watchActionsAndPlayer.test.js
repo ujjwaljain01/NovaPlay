@@ -88,59 +88,68 @@ const useVideoSource = readFileSync(
 	'utf8',
 );
 
-test('VideoPlayer attaches hls.js via onProviderChange and preserves playback timestamp on cutover', () => {
-	assert.match(videoPlayerSource, /import Hls from 'hls\.js'/);
+test('VideoPlayer attaches hls.js via onProviderChange, listens for fatal errors, and destroys hls instance cleanly', () => {
+	assert.match(videoPlayerSource, /import Hls[\s\S]*from 'hls\.js'/);
 	assert.match(videoPlayerSource, /isHLSProvider\(provider\)/);
 	assert.match(videoPlayerSource, /provider\.library = Hls/);
 	assert.match(videoPlayerSource, /onProviderChange=\{handleProviderChange\}/);
+	assert.match(videoPlayerSource, /onHlsInstance=\{handleHlsInstance\}/);
+	assert.match(videoPlayerSource, /Hls\.Events\.ERROR/);
+	assert.match(videoPlayerSource, /data\?\.fatal/);
+	assert.match(videoPlayerSource, /destroyActiveHls/);
+	assert.match(videoPlayerSource, /onError=\{handleMediaError\}/);
 });
 
-test('useVideo polls every 5s while status is PROCESSING', () => {
+test('useVideo polls every 5s while status is QUEUED or PROCESSING', () => {
 	assert.match(useVideoSource, /refetchInterval/);
+	assert.match(useVideoSource, /QUEUED/);
 	assert.match(useVideoSource, /PROCESSING/);
 });
 
-test('resolveWatchPlaybackState handles READY HLS, PROCESSING raw MP4 fallback, non-playable placeholder, FAILED, and legacy records', () => {
+test('resolveWatchPlaybackState handles READY HLS, PROCESSING/QUEUED progressive fallback, non-playable placeholder, and FAILED', () => {
 	const cdn = 'https://cdn.novaplay.example';
+	const vid = '65f000000000000000000123';
 
 	const readyState = resolveWatchPlaybackState(
 		{
 			status: 'READY',
-			playback: {
-				hlsManifestKey: 'hls/v1/master.m3u8',
-				thumbnailKey: 'videos/thumbnails/t1.jpg',
-			},
-			source: { s3Key: 'raw/v1/original.mp4', isWebPlayable: true },
+			thumbnailUrl: `${cdn}/videos/thumbnails/t1.jpg`,
+			hlsUrl: `${cdn}/videos/${vid}/hls/master.m3u8`,
+			fallbackVideoUrl: `${cdn}/videos/${vid}/raw/clip.mp4`,
+			availableResolutions: [1080, 720],
+			source: { s3Key: `videos/${vid}/raw/clip.mp4`, isWebPlayable: true },
 		},
 		cdn,
 	);
 	assert.equal(readyState.mode, 'hls');
-	assert.equal(readyState.src, 'https://cdn.novaplay.example/hls/v1/master.m3u8');
+	assert.equal(readyState.src, `${cdn}/videos/${vid}/hls/master.m3u8`);
+	assert.equal(readyState.fallbackSrc, `${cdn}/videos/${vid}/raw/clip.mp4`);
 	assert.equal(
 		readyState.poster,
-		'https://cdn.novaplay.example/videos/thumbnails/t1.jpg',
+		`${cdn}/videos/thumbnails/t1.jpg`,
 	);
 
-	const rawFallbackState = resolveWatchPlaybackState(
+	const fallbackState = resolveWatchPlaybackState(
 		{
 			status: 'PROCESSING',
-			source: { s3Key: 'raw/v2/original.mp4', isWebPlayable: true },
+			fallbackVideoUrl: `${cdn}/videos/${vid}/raw/clip.mp4`,
+			source: { s3Key: `videos/${vid}/raw/clip.mp4`, isWebPlayable: true },
 			processing: { progress: 42 },
 		},
 		cdn,
 	);
-	assert.equal(rawFallbackState.mode, 'raw-fallback');
+	assert.equal(fallbackState.mode, 'progressive-fallback');
 	assert.equal(
-		rawFallbackState.src,
-		'https://cdn.novaplay.example/raw/v2/original.mp4',
+		fallbackState.src,
+		`${cdn}/videos/${vid}/raw/clip.mp4`,
 	);
-	assert.equal(rawFallbackState.progress, 42);
+	assert.equal(fallbackState.progress, 42);
 
 	const placeholderState = resolveWatchPlaybackState(
 		{
 			status: 'PROCESSING',
-			source: { s3Key: 'raw/v3/original.mp4', isWebPlayable: false },
-			playback: { thumbnailKey: 'videos/thumbnails/t3.jpg' },
+			thumbnailUrl: `${cdn}/videos/thumbnails/t3.jpg`,
+			source: { s3Key: `videos/${vid}/raw/clip.mp4`, isWebPlayable: false },
 			processing: { progress: 15 },
 		},
 		cdn,
@@ -158,18 +167,12 @@ test('resolveWatchPlaybackState handles READY HLS, PROCESSING raw MP4 fallback, 
 	);
 	assert.equal(failedState.mode, 'failed');
 	assert.equal(failedState.errorMessage, 'Corrupt video stream');
-
-	const legacyState = resolveWatchPlaybackState({
-		videoFile: 'https://cdn.example/legacy.mp4',
-		thumbnail: 'https://cdn.example/legacy.jpg',
-	});
-	assert.equal(legacyState.mode, 'legacy');
-	assert.equal(legacyState.src, 'https://cdn.example/legacy.mp4');
 });
 
-test('WatchPage integrates resolveWatchPlaybackState, processing toast, placeholder, and failed retry UI', () => {
+test('WatchPage integrates resolveWatchPlaybackState, resolveRuntimeHlsFallback, placeholder, and failed retry UI', () => {
 	assert.match(watchPageSource, /resolveWatchPlaybackState/);
-	assert.match(watchPageSource, /playbackState\.mode === 'raw-fallback'/);
+	assert.match(watchPageSource, /resolveRuntimeHlsFallback/);
+	assert.match(watchPageSource, /playbackState\.mode === 'progressive-fallback'/);
 	assert.match(watchPageSource, /watch-processing-placeholder/);
 	assert.match(watchPageSource, /watch-failed-stage/);
 	assert.match(watchPageSource, /useRetryVideoTranscode/);

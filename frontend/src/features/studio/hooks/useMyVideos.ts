@@ -10,7 +10,9 @@ export function useMyVideos() {
 		queryFn: getMyVideos,
 		staleTime: 1000 * 60 * 2,
 		refetchInterval: (query) =>
-			query.state.data?.some((video) => video.status === 'PROCESSING')
+			query.state.data?.some(
+				(video) => video.status === 'QUEUED' || video.status === 'PROCESSING',
+			)
 				? STUDIO_PROCESSING_POLL_INTERVAL_MS
 				: false,
 	});

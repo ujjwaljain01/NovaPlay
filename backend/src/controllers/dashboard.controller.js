@@ -7,6 +7,7 @@ import { ChannelDailyMetric } from "../models/channelDailyMetric.model.js";
 import { ApiError } from "../utils/ApiError.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
 import { asyncHandler } from "../utils/asynchandler.js";
+import { attachResolvedVideoUrls } from "../utils/videoMedia.js";
 import {
   ANALYTICS_GRANULARITIES,
   ANALYTICS_RANGES,
@@ -142,7 +143,10 @@ const getChannelVideos = asyncHandler(async (req, res) => {
       // 4. Transform data and project metrics
       $project: {
         title: 1,
-        thumbnail: 1,
+        thumbnailKey: 1,
+        status: 1,
+        source: 1,
+        playback: 1,
         views: 1,
         isPublished: 1,
         duration: 1,
@@ -167,6 +171,9 @@ const getChannelVideos = asyncHandler(async (req, res) => {
 
   // AggregatePaginate processes the aggregate pipeline efficiently with limits
   const videos = await Video.aggregatePaginate(aggregate, { page, limit });
+  if (Array.isArray(videos?.docs)) {
+    videos.docs = videos.docs.map((video) => attachResolvedVideoUrls(video));
+  }
 
   return res
     .status(200)

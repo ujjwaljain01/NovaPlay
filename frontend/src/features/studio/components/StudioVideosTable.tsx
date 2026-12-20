@@ -15,9 +15,9 @@ import { LoadingTransition } from '@/components/common/LoadingTransition';
 import { LogoLoader } from '@/components/common/LogoLoader';
 import { QueryErrorState } from '@/components/common/QueryErrorState';
 import { Button } from '@/components/ui/button';
-import { resolveCdnUrl } from '@/lib/cdn';
 import { formatUploadTime } from '@/lib/format-upload-time';
 import { formatViews } from '@/lib/format-views';
+import { DEFAULT_THUMBNAIL_URL, getThumbnailSrc } from '@/lib/media-fallback';
 import { cn } from '@/lib/utils';
 import type { StudioVideo } from '../types/studio.schemas';
 import { StudioTableSkeleton } from './StudioSkeletons';
@@ -39,6 +39,15 @@ type StudioVideoSort = 'latest' | 'most-viewed' | 'trending';
 function StudioVideoStatusBadge({ video }: { video: StudioVideo }) {
 	const status = video.status;
 	const progress = Math.min(100, Math.max(0, video.processing?.progress ?? 0));
+
+	if (status === 'QUEUED') {
+		return (
+			<span className="inline-flex items-center gap-1.5 rounded-[3px] bg-[var(--info)]/15 px-2.5 py-0.5 text-xs font-medium text-[var(--info)]">
+				<LogoLoader size="xs" inline />
+				<span>Queued</span>
+			</span>
+		);
+	}
 
 	if (status === 'PROCESSING') {
 		return (
@@ -203,11 +212,7 @@ export function StudioVideosTable({
 				</thead>
 				<tbody className="divide-y divide-[var(--border)]">
 					{sortedVideos.map((video) => {
-						const thumbnailSrc =
-							resolveCdnUrl(video.playback?.thumbnailKey) ||
-							video.thumbnailUrl ||
-							video.thumbnail ||
-							'';
+						const thumbnailSrc = getThumbnailSrc(video.thumbnailUrl);
 						const isRetryPending = retryingVideoId === video._id;
 						const canRetry = video.status === 'FAILED' && Boolean(onRetryTranscode);
 						return (
@@ -217,17 +222,16 @@ export function StudioVideosTable({
 									to={`/watch/${video._id}`}
 									className="flex items-center gap-3 font-medium text-[var(--foreground)] hover:text-foreground"
 								>
-									{thumbnailSrc ? (
-										<img
-											src={thumbnailSrc}
-											alt={video.title}
-											className="h-11 w-20 shrink-0 rounded-[4px] bg-[var(--muted)] object-cover"
-										/>
-									) : (
-										<div className="flex h-11 w-20 shrink-0 items-center justify-center rounded-[4px] bg-[var(--muted)] text-[var(--muted-foreground)]">
-											<VideoCameraIcon size={18} />
-										</div>
-									)}
+									<img
+										src={thumbnailSrc}
+										alt={video.title}
+										onError={(e) => {
+											if (e.currentTarget.src !== DEFAULT_THUMBNAIL_URL) {
+												e.currentTarget.src = DEFAULT_THUMBNAIL_URL;
+											}
+										}}
+										className="h-11 w-20 shrink-0 rounded-[4px] border border-[var(--border)]/60 bg-[var(--muted)] object-cover"
+									/>
 									<div className="min-w-0">
 										<p className="line-clamp-1 text-[15px] leading-snug font-medium">{video.title}</p>
 										{video.description ? (

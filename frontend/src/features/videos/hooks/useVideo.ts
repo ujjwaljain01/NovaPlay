@@ -13,10 +13,12 @@ export function useVideo(videoId: string) {
 		queryFn: () => getVideo(videoId),
 		enabled: !!videoId,
 		staleTime: 1000 * 60 * 5,
-		refetchInterval: (query) =>
-			query.state.data?.status === 'PROCESSING'
+		refetchInterval: (query) => {
+			const status = query.state.data?.status;
+			return status === 'QUEUED' || status === 'PROCESSING'
 				? PROCESSING_POLL_INTERVAL_MS
-				: false,
+				: false;
+		},
 	});
 }
 

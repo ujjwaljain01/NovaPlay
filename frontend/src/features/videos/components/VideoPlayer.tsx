@@ -13,7 +13,7 @@ import {
 	defaultLayoutIcons,
 	DefaultVideoLayout,
 } from '@vidstack/react/player/layouts/default';
-import Hls from 'hls.js';
+import Hls, { type ErrorData as HlsErrorData } from 'hls.js';
 import { toast } from 'sonner';
 
 import { CaretLeftIcon, CaretRightIcon, PlayIcon } from '@/components/icons';
@@ -26,6 +26,14 @@ interface VideoPlayerProps {
 	title: string;
 	poster?: string;
 	autoPlay?: boolean;
+	isHls?: boolean;
+	availableResolutions?: number[];
+	onFatalPlaybackError?: (info: {
+		currentTime: number;
+		wasPlaying: boolean;
+		isHls: boolean;
+		reason: string;
+	}) => void;
 	onPlay?: () => void;
 	onPlaying?: () => void;
 	onPause?: () => void;
@@ -45,6 +53,8 @@ export function VideoPlayer({
 	title,
 	poster,
 	autoPlay = false,
+	isHls,
+	onFatalPlaybackError,
 	onPlay,
 	onPlaying,
 	onPause,
@@ -56,36 +66,131 @@ export function VideoPlayer({
 }: VideoPlayerProps) {
 	const playerRef = useRef<MediaPlayerInstance>(null);
 	const onEndedRef = useRef(onEnded);
+	const onFatalPlaybackErrorRef = useRef(onFatalPlaybackError);
 	const resetGesturesRef = useRef<(() => void) | null>(null);
+	const hlsInstanceRef = useRef<Hls | null>(null);
+	const hlsCleanupRef = useRef<(() => void) | null>(null);
+	const handledErrorForSrcRef = useRef<string | null>(null);
 	const endedFiredRef = useRef(false);
 	const lastTrackedTimeRef = useRef(0);
 	const wasPlayingBeforeCutoverRef = useRef(false);
 	const pendingResumeTimeRef = useRef<number | null>(null);
 	const previousSrcRef = useRef(src);
+	const isHlsSource = isHls ?? /\.m3u8(\?|$)/i.test(src);
 
 	useEffect(() => {
 		onEndedRef.current = onEnded;
 	}, [onEnded]);
 
 	useEffect(() => {
+		onFatalPlaybackErrorRef.current = onFatalPlaybackError;
+	}, [onFatalPlaybackError]);
+
+	const destroyActiveHls = useCallback(() => {
+		if (hlsCleanupRef.current) {
+			hlsCleanupRef.current();
+			hlsCleanupRef.current = null;
+		}
+		if (hlsInstanceRef.current) {
+			try {
+				hlsInstanceRef.current.detachMedia();
+			} catch {
+				// Ignore detach errors during teardown
+			}
+			try {
+				hlsInstanceRef.current.destroy();
+			} catch {
+				// Ignore destroy errors during teardown
+			}
+			hlsInstanceRef.current = null;
+		}
+	}, []);
+
+	const reportFatalErrorOnce = useCallback(
+		(reason: string) => {
+			if (handledErrorForSrcRef.current === src) return;
+			handledErrorForSrcRef.current = src;
+
+			const player = playerRef.current;
+			const currentTime =
+				player && Number.isFinite(player.currentTime) && player.currentTime > 0
+					? player.currentTime
+					: lastTrackedTimeRef.current;
+			const wasPlaying = player ? !player.paused : wasPlayingBeforeCutoverRef.current;
+
+			if (currentTime > 0.5) {
+				pendingResumeTimeRef.current = currentTime;
+			}
+			wasPlayingBeforeCutoverRef.current = wasPlaying;
+
+			destroyActiveHls();
+			onFatalPlaybackErrorRef.current?.({
+				currentTime,
+				wasPlaying,
+				isHls: isHlsSource,
+				reason,
+			});
+		},
+		[destroyActiveHls, isHlsSource, src],
+	);
+
+	useEffect(() => {
 		if (previousSrcRef.current && previousSrcRef.current !== src) {
+			destroyActiveHls();
 			if (lastTrackedTimeRef.current > 0.5) {
 				pendingResumeTimeRef.current = lastTrackedTimeRef.current;
 			}
 		}
 		previousSrcRef.current = src;
+		handledErrorForSrcRef.current = null;
 		endedFiredRef.current = false;
 		resetGesturesRef.current?.();
-	}, [src]);
+	}, [destroyActiveHls, src]);
+
+	useEffect(() => {
+		return () => {
+			destroyActiveHls();
+		};
+	}, [destroyActiveHls]);
 
 	const handleProviderChange = useCallback(
 		(provider: MediaProviderAdapter | null) => {
+			destroyActiveHls();
 			if (isHLSProvider(provider)) {
 				provider.library = Hls;
+				provider.config = {
+					...provider.config,
+					enableWorker: true,
+				};
 			}
 		},
-		[],
+		[destroyActiveHls],
 	);
+
+	const handleHlsInstance = useCallback(
+		(hls: Hls) => {
+			destroyActiveHls();
+			hlsInstanceRef.current = hls;
+
+			const onHlsError = (_event: string, data: HlsErrorData) => {
+				if (data?.fatal) {
+					reportFatalErrorOnce(
+						data.details || 'Adaptive stream encountered a fatal error.',
+					);
+				}
+			};
+
+			hls.on(Hls.Events.ERROR, onHlsError);
+			hlsCleanupRef.current = () => {
+				hls.off(Hls.Events.ERROR, onHlsError);
+			};
+		},
+		[destroyActiveHls, reportFatalErrorOnce],
+	);
+
+	const handleMediaError = useCallback(() => {
+		reportFatalErrorOnce('Media playback failed.');
+	}, [reportFatalErrorOnce]);
 
 	const handleCanPlay = useCallback(() => {
 		const player = playerRef.current;
@@ -315,7 +420,9 @@ export function VideoPlayer({
 				onSeeked={onSeeked}
 				onTimeUpdate={handleTimeUpdate}
 				onCanPlay={handleCanPlay}
+				onError={handleMediaError}
 				onProviderChange={handleProviderChange}
+				onHlsInstance={handleHlsInstance}
 				onEnd={handleEnd}
 				onEnded={handleEnded}
 				onPointerDown={gestureHandlers.onPointerDown}

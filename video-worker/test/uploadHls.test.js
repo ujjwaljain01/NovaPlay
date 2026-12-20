@@ -22,7 +22,9 @@ test("getHlsObjectMetadata maps ContentType and CacheControl for playlists, init
   assert.equal(getHlsObjectMetadata("notes.txt"), null);
 });
 
-test("uploadHlsDirectory uploads all HLS assets to hls/<videoId>/ with bounded concurrency and returns hlsManifestKey", async () => {
+test("uploadHlsDirectory uploads all HLS assets to videos/<videoId>/hls/ with bounded concurrency and returns hlsManifestKey", async () => {
+  const videoId = "65f000000000000000000123";
+  const prefix = `videos/${videoId}/hls`;
   const tmpDir = await fs.promises.mkdtemp(
     path.join(os.tmpdir(), "novaplay-hls-up-")
   );
@@ -67,41 +69,41 @@ test("uploadHlsDirectory uploads all HLS assets to hls/<videoId>/ with bounded c
       client: mockClient,
       bucket: "novaplay-media",
       publicUrl: "https://cdn.novaplay.example/",
-      videoId: "vid_123",
+      videoId,
       hlsDir: tmpDir,
     });
 
-    assert.equal(result.hlsManifestKey, "hls/vid_123/master.m3u8");
+    assert.equal(result.hlsManifestKey, `${prefix}/master.m3u8`);
     assert.equal(
       result.hlsUrl,
-      "https://cdn.novaplay.example/hls/vid_123/master.m3u8"
+      `https://cdn.novaplay.example/${prefix}/master.m3u8`
     );
     assert.equal(sentInputs.length, files.length);
     assert.ok(maxActive <= 10);
 
     const byKey = new Map(sentInputs.map((item) => [item.Key, item]));
     assert.equal(
-      byKey.get("hls/vid_123/master.m3u8").ContentType,
+      byKey.get(`${prefix}/master.m3u8`).ContentType,
       "application/vnd.apple.mpegurl"
     );
     assert.equal(
-      byKey.get("hls/vid_123/master.m3u8").CacheControl,
+      byKey.get(`${prefix}/master.m3u8`).CacheControl,
       "public, max-age=60"
     );
     assert.equal(
-      byKey.get("hls/vid_123/init_720p.mp4").ContentType,
+      byKey.get(`${prefix}/init_720p.mp4`).ContentType,
       "video/mp4"
     );
     assert.equal(
-      byKey.get("hls/vid_123/init_720p.mp4").CacheControl,
+      byKey.get(`${prefix}/init_720p.mp4`).CacheControl,
       "public, max-age=31536000, immutable"
     );
     assert.equal(
-      byKey.get("hls/vid_123/720p_seg_000.m4s").ContentType,
+      byKey.get(`${prefix}/720p_seg_000.m4s`).ContentType,
       "video/iso.segment"
     );
     assert.equal(
-      byKey.get("hls/vid_123/720p_seg_000.m4s").CacheControl,
+      byKey.get(`${prefix}/720p_seg_000.m4s`).CacheControl,
       "public, max-age=31536000, immutable"
     );
   } finally {

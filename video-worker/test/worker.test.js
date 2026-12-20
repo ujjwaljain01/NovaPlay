@@ -12,6 +12,15 @@ import {
   createShutdownHandler,
 } from "../src/index.js";
 import { MediaValidationError } from "../src/transcode.js";
+import { Video } from "../src/models/Video.js";
+
+const VID_1 = "65f000000000000000000001";
+const VID_2 = "65f000000000000000000002";
+
+test("worker Video schema defines root thumbnailKey and omits playback.thumbnailKey", () => {
+  assert.ok(Video.schema.path("thumbnailKey"));
+  assert.equal(Video.schema.path("playback.thumbnailKey"), undefined);
+});
 
 test("resolveRedisUrl prefers REDIS_URL, falls back to REDIS_HOST/REDIS_PORT, and throws when unset", () => {
   assert.equal(
@@ -90,8 +99,8 @@ test("processTranscodeJob consumes { videoId, s3Key }, updates lifecycle fields,
       {
         id: "job-100",
         data: {
-          videoId: "vid_1",
-          s3Key: "raw/vid_1/original.mp4",
+          videoId: VID_1,
+          s3Key: `videos/${VID_1}/raw/source.mp4`,
         },
         updateProgress: async (pct) => {
           jobProgressUpdates.push(pct);
@@ -125,13 +134,13 @@ test("processTranscodeJob consumes { videoId, s3Key }, updates lifecycle fields,
           };
         },
         uploadHlsDirectory: async ({ videoId }) => ({
-          hlsManifestKey: `hls/${videoId}/master.m3u8`,
-          uploadedKeys: [`hls/${videoId}/master.m3u8`],
+          hlsManifestKey: `videos/${videoId}/hls/master.m3u8`,
+          uploadedKeys: [`videos/${videoId}/hls/master.m3u8`],
         }),
       }
     );
 
-    assert.equal(result.hlsManifestKey, "hls/vid_1/master.m3u8");
+    assert.equal(result.hlsManifestKey, `videos/${VID_1}/hls/master.m3u8`);
     assert.deepEqual(result.availableResolutions, [1080, 720, 480, 360]);
 
     assert.equal(dbUpdates[0].update.$set.status, "PROCESSING");
@@ -141,12 +150,15 @@ test("processTranscodeJob consumes { videoId, s3Key }, updates lifecycle fields,
 
     const readyUpdate = dbUpdates.at(-1).update.$set;
     assert.equal(readyUpdate.status, "READY");
-    assert.equal(readyUpdate["source.s3Key"], "raw/vid_1/original.mp4");
+    assert.equal(readyUpdate["source.s3Key"], `videos/${VID_1}/raw/source.mp4`);
     assert.equal(readyUpdate["source.durationSec"], 18.4);
     assert.equal(readyUpdate["source.width"], 1920);
     assert.equal(readyUpdate["source.height"], 1080);
     assert.equal(readyUpdate["source.isWebPlayable"], true);
-    assert.equal(readyUpdate["playback.hlsManifestKey"], "hls/vid_1/master.m3u8");
+    assert.equal(
+      readyUpdate["playback.hlsManifestKey"],
+      `videos/${VID_1}/hls/master.m3u8`
+    );
     assert.deepEqual(readyUpdate["playback.availableResolutions"], [1080, 720, 480, 360]);
     assert.equal(readyUpdate["playback.packaging"], "CMAF");
     assert.equal(readyUpdate["processing.progress"], 100);
@@ -177,10 +189,25 @@ test("processTranscodeJob wraps MediaValidationError as UnrecoverableError and c
       () =>
         processTranscodeJob(
           {
+            id: "job-legacy",
+            data: {
+              videoId: VID_2,
+              s3Key: `raw/${VID_2}/original.mp4`,
+            },
+          },
+          { VideoModel: MockVideo }
+        ),
+      (err) => err instanceof UnrecoverableError && /must match videos\//.test(err.message)
+    );
+
+    await assert.rejects(
+      () =>
+        processTranscodeJob(
+          {
             id: "job-bad",
             data: {
-              videoId: "vid_2",
-              s3Key: "raw/vid_2/original.mp4",
+              videoId: VID_2,
+              s3Key: `videos/${VID_2}/raw/bad.mp4`,
             },
           },
           {

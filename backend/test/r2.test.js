@@ -8,7 +8,7 @@ import {
   ensureR2Config,
   resolveR2PublicUrl,
   validateUploadMetadata,
-  buildRawVideoObjectKey,
+  R2_UPLOAD_RULES,
   createRawVideoPresignedUrl,
   fetchR2ObjectRange,
   validateMp4MagicBytes,
@@ -21,6 +21,13 @@ import {
   MAX_IMAGE_SIZE_BYTES,
   MAX_VIDEO_SIZE_BYTES,
 } from "../src/utils/r2.js";
+import {
+  isR2Key,
+  safeDeleteAsset,
+  safeDeletePrefix,
+} from "../src/services/mediaStorage.service.js";
+
+const VALID_VIDEO_ID = "65f000000000000000000999";
 
 const validEnv = {
   R2_ACCOUNT_ID: "acc_123",
@@ -142,6 +149,7 @@ test("generateUploadUrl signs valid requests and rejects invalid metadata before
     {
       body: {
         uploadType: "video",
+        videoId: VALID_VIDEO_ID,
         fileName: "clip.mp4",
         fileType: "video/mp4",
         fileSize: 1024 * 1024,
@@ -154,12 +162,14 @@ test("generateUploadUrl signs valid requests and rejects invalid metadata before
 
   assert.equal(validRes.statusCode, 200);
   assert.equal(signCalled, 1);
-  assert.match(validRes.body.publicId, /^videos\/raw\/.*\.mp4$/);
+  assert.equal(validRes.body.publicId, `videos/${VALID_VIDEO_ID}/raw/clip.mp4`);
   assert.equal(
     validRes.body.publicUrl,
     `https://cdn.novaplay.example/${validRes.body.publicId}`
   );
   assert.match(validRes.body.uploadUrl, /^https:\/\/signed\.example\//);
+  assert.equal(R2_UPLOAD_RULES.thumbnail.folder, "videos/thumbnails");
+  assert.equal("folder" in R2_UPLOAD_RULES.video, false);
 
   const invalidRes = makeMockRes();
   await generateUploadUrl(
@@ -227,6 +237,7 @@ test("uploadToR2 and uploadLargeToR2 upload files and clean up temp files even o
           contentType: "video/mp4",
           originalName: "demo.mp4",
           uploadType: "video",
+          videoId: VALID_VIDEO_ID,
         },
         {
           env: validEnv,
@@ -265,7 +276,7 @@ test("uploadFallbackHandler validates input, cleans up temp files on error, and 
   const okRes = makeMockRes();
   await uploadFallbackHandler(
     {
-      body: { uploadType: "video" },
+      body: { uploadType: "video", videoId: VALID_VIDEO_ID },
       file: {
         path: "",
         buffer: Buffer.from("video"),
@@ -280,8 +291,8 @@ test("uploadFallbackHandler validates input, cleans up temp files on error, and 
       uploadLargeToR2: async () => {
         largeCalled += 1;
         return {
-          publicId: "videos/raw/clip.mp4",
-          publicUrl: "https://cdn.novaplay.example/videos/raw/clip.mp4",
+          publicId: `videos/${VALID_VIDEO_ID}/raw/clip.mp4`,
+          publicUrl: `https://cdn.novaplay.example/videos/${VALID_VIDEO_ID}/raw/clip.mp4`,
         };
       },
     }
@@ -290,23 +301,23 @@ test("uploadFallbackHandler validates input, cleans up temp files on error, and 
   assert.equal(largeCalled, 1);
   assert.equal(okRes.statusCode, 200);
   assert.deepEqual(okRes.body.data, {
-    publicId: "videos/raw/clip.mp4",
-    publicUrl: "https://cdn.novaplay.example/videos/raw/clip.mp4",
+    publicId: `videos/${VALID_VIDEO_ID}/raw/clip.mp4`,
+    publicUrl: `https://cdn.novaplay.example/videos/${VALID_VIDEO_ID}/raw/clip.mp4`,
   });
 });
 
-test("deleteFromR2 skips empty keys or unconfigured env and deletes when configured", async () => {
+test("deleteFromR2 skips empty keys or unconfigured env, deletes when configured, and treats NoSuchKey/404 idempotently", async () => {
   assert.equal(await deleteFromR2("", { env: validEnv }), null);
   assert.equal(await deleteFromR2("user/avatars/a.png", { env: {} }), null);
 
   let deletedKey = null;
-  await deleteFromR2("user/avatars/a.png", {
+  const okResult = await deleteFromR2("user/avatars/a.png", {
     env: validEnv,
     getR2Client: (env) => ({
       client: {
         send: async (cmd) => {
           deletedKey = cmd.input.Key;
-          return { deleted: true };
+          return {};
         },
       },
       config: getR2Config(env),
@@ -314,33 +325,47 @@ test("deleteFromR2 skips empty keys or unconfigured env and deletes when configu
   });
 
   assert.equal(deletedKey, "user/avatars/a.png");
-});
+  assert.deepEqual(okResult, { deleted: true, notFound: false });
 
-test("buildRawVideoObjectKey always produces raw/<videoId>/original.mp4 and rejects invalid inputs", () => {
-  assert.equal(
-    buildRawVideoObjectKey({
-      videoId: "65f000000000000000000123",
+  const notFoundResult = await deleteFromR2("videos/thumbnails/missing.jpg", {
+    env: validEnv,
+    getR2Client: (env) => ({
+      client: {
+        send: async () => {
+          const err = new Error("Not found");
+          err.name = "NoSuchKey";
+          throw err;
+        },
+      },
+      config: getR2Config(env),
     }),
-    "raw/65f000000000000000000123/original.mp4"
-  );
-  assert.throws(
-    () => buildRawVideoObjectKey({ videoId: "" }),
-    (err) => err.statusCode === 400
-  );
-  assert.throws(
-    () => buildRawVideoObjectKey({ videoId: "../bad" }),
-    (err) => err.statusCode === 400
-  );
+  });
+  assert.deepEqual(notFoundResult, { deleted: false, notFound: true });
+
+  const status404Result = await deleteFromR2("videos/thumbnails/missing2.jpg", {
+    env: validEnv,
+    getR2Client: (env) => ({
+      client: {
+        send: async () => {
+          const err = new Error("HTTP 404");
+          err.$metadata = { httpStatusCode: 404 };
+          throw err;
+        },
+      },
+      config: getR2Config(env),
+    }),
+  });
+  assert.deepEqual(status404Result, { deleted: false, notFound: true });
 });
 
-test("createRawVideoPresignedUrl signs PUT URL targeting R2_BUCKET_NAME at raw/<videoId>/original.mp4 with video/mp4", async () => {
+test("createRawVideoPresignedUrl signs PUT URL targeting R2_BUCKET_NAME at videos/<videoId>/raw/<sanitized> with video/mp4", async () => {
   let capturedCommand = null;
   let capturedOptions = null;
 
   const result = await createRawVideoPresignedUrl(
     {
-      videoId: "65f000000000000000000999",
-      fileName: "demo.mp4",
+      videoId: VALID_VIDEO_ID,
+      fileName: "../../My Demo Clip (1).mp4",
       fileType: "video/mp4",
       fileSize: 1024 * 1024,
     },
@@ -355,14 +380,15 @@ test("createRawVideoPresignedUrl signs PUT URL targeting R2_BUCKET_NAME at raw/<
     }
   );
 
-  assert.equal(result.s3Key, "raw/65f000000000000000000999/original.mp4");
-  assert.equal(result.r2Key, "raw/65f000000000000000000999/original.mp4");
+  const expectedKey = `videos/${VALID_VIDEO_ID}/raw/My-Demo-Clip-1.mp4`;
+  assert.equal(result.s3Key, expectedKey);
+  assert.equal(result.r2Key, expectedKey);
   assert.equal(
     result.uploadUrl,
-    "https://signed.example/novaplay-media/raw/65f000000000000000000999/original.mp4"
+    `https://signed.example/novaplay-media/${expectedKey}`
   );
   assert.equal(capturedCommand.input.Bucket, "novaplay-media");
-  assert.equal(capturedCommand.input.Key, "raw/65f000000000000000000999/original.mp4");
+  assert.equal(capturedCommand.input.Key, expectedKey);
   assert.equal(capturedCommand.input.ContentType, "video/mp4");
   assert.equal(capturedOptions.expiresIn, 900);
 
@@ -370,7 +396,20 @@ test("createRawVideoPresignedUrl signs PUT URL targeting R2_BUCKET_NAME at raw/<
     () =>
       createRawVideoPresignedUrl(
         {
-          videoId: "65f000000000000000000999",
+          videoId: "thumbnails",
+          fileName: "demo.mp4",
+          fileType: "video/mp4",
+        },
+        { env: validEnv }
+      ),
+    (err) => err.statusCode === 400
+  );
+
+  await assert.rejects(
+    () =>
+      createRawVideoPresignedUrl(
+        {
+          videoId: VALID_VIDEO_ID,
           fileName: "bad.webm",
           fileType: "video/webm",
         },
@@ -392,9 +431,10 @@ test("fetchR2ObjectRange reads byte range and validateMp4MagicBytes enforces vid
   ]);
   const pngHeader = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
+  const rawKey = `videos/${VALID_VIDEO_ID}/raw/demo.mp4`;
   let capturedGetInput = null;
   const fetched = await fetchR2ObjectRange(
-    "raw/65f000000000000000000999/original.mp4",
+    rawKey,
     "bytes=0-4095",
     {
       env: validEnv,
@@ -415,7 +455,7 @@ test("fetchR2ObjectRange reads byte range and validateMp4MagicBytes enforces vid
   );
 
   assert.equal(capturedGetInput.Range, "bytes=0-4095");
-  assert.equal(capturedGetInput.Key, "raw/65f000000000000000000999/original.mp4");
+  assert.equal(capturedGetInput.Key, rawKey);
   const detected = await validateMp4MagicBytes(fetched);
   assert.equal(detected.mime, "video/mp4");
 
@@ -430,11 +470,47 @@ test("fetchR2ObjectRange reads byte range and validateMp4MagicBytes enforces vid
   );
 });
 
-test("deleteR2Prefix paginates ListObjectsV2Command and deletes batches via DeleteObjectsCommand", async () => {
+test("deleteR2Prefix guards unsafe prefixes, paginates, batches <=1000, and tolerates NoSuchKey in Errors", async () => {
+  let called = 0;
+  const guardDeps = {
+    env: validEnv,
+    getR2Client: (env) => ({
+      client: {
+        send: async () => {
+          called += 1;
+          return {};
+        },
+      },
+      config: getR2Config(env),
+    }),
+  };
+
+  for (const unsafe of [
+    "",
+    "videos/",
+    "videos/thumbnails/",
+    "videos/thumbnail/",
+    `videos/${VALID_VIDEO_ID}`,
+    `hls/${VALID_VIDEO_ID}/`,
+    `raw/${VALID_VIDEO_ID}/`,
+    "videos/../other/",
+  ]) {
+    await assert.rejects(
+      () => deleteR2Prefix(unsafe, guardDeps),
+      (err) => err.statusCode === 400,
+      `expected rejection for prefix: ${unsafe}`
+    );
+  }
+  assert.equal(called, 0);
+
   const sentCommands = [];
   let listCall = 0;
+  const prefix = `videos/${VALID_VIDEO_ID}/`;
+  const page1 = Array.from({ length: 1005 }, (_, i) => ({
+    Key: `${prefix}hls/720p_seg_${String(i).padStart(4, "0")}.m4s`,
+  }));
 
-  const result = await deleteR2Prefix("hls/vid123/", {
+  const result = await deleteR2Prefix(prefix, {
     env: validEnv,
     getR2Client: (env) => ({
       client: {
@@ -444,25 +520,106 @@ test("deleteR2Prefix paginates ListObjectsV2Command and deletes batches via Dele
             listCall += 1;
             if (listCall === 1) {
               return {
-                Contents: [{ Key: "hls/vid123/master.m3u8" }, { Key: "hls/vid123/720p.m3u8" }],
+                Contents: page1,
                 IsTruncated: true,
                 NextContinuationToken: "token-2",
               };
             }
             return {
-              Contents: [{ Key: "hls/vid123/init_0.mp4" }],
+              Contents: [{ Key: `${prefix}raw/clip.mp4` }],
               IsTruncated: false,
             };
           }
-          return { Deleted: cmd.input.Delete.Objects };
+          const objects = cmd.input.Delete.Objects;
+          if (objects.length === 1) {
+            return {
+              Deleted: [],
+              Errors: [{ Key: objects[0].Key, Code: "NoSuchKey" }],
+            };
+          }
+          return { Deleted: objects, Errors: [] };
         },
       },
       config: getR2Config(env),
     }),
   });
 
-  assert.equal(result.deletedCount, 3);
-  assert.equal(sentCommands.length, 4);
-  assert.equal(sentCommands[0].input.Prefix, "hls/vid123/");
-  assert.equal(sentCommands[2].input.ContinuationToken, "token-2");
+  assert.equal(result.deletedCount, 1005);
+  assert.equal(result.ignoredMissingCount, 1);
+
+  const listCommands = sentCommands.filter((c) => c.constructor.name === "ListObjectsV2Command");
+  const deleteCommands = sentCommands.filter((c) => c.constructor.name === "DeleteObjectsCommand");
+  assert.equal(listCommands.length, 2);
+  assert.equal(listCommands[0].input.Prefix, prefix);
+  assert.equal(listCommands[1].input.ContinuationToken, "token-2");
+  assert.equal(deleteCommands.length, 3);
+  assert.equal(deleteCommands[0].input.Delete.Objects.length, 1000);
+  assert.equal(deleteCommands[1].input.Delete.Objects.length, 5);
+  assert.equal(deleteCommands[2].input.Delete.Objects.length, 1);
+
+  await assert.rejects(
+    () =>
+      deleteR2Prefix(prefix, {
+        env: validEnv,
+        getR2Client: (env) => ({
+          client: {
+            send: async (cmd) => {
+              if (cmd.constructor.name === "ListObjectsV2Command") {
+                return { Contents: [{ Key: `${prefix}raw/clip.mp4` }], IsTruncated: false };
+              }
+              return { Errors: [{ Key: `${prefix}raw/clip.mp4`, Code: "AccessDenied" }] };
+            },
+          },
+          config: getR2Config(env),
+        }),
+      }),
+    (err) => err.statusCode === 502 && /AccessDenied/.test(err.message)
+  );
+});
+
+test("mediaStorage.service strictly validates keys and guards safeDeletePrefix", async () => {
+  assert.equal(isR2Key(`videos/${VALID_VIDEO_ID}/raw/clip.mp4`), true);
+  assert.equal(isR2Key(`videos/${VALID_VIDEO_ID}/hls/master.m3u8`), true);
+  assert.equal(isR2Key("videos/thumbnails/123-abc.jpg"), true);
+  assert.equal(isR2Key("user/avatars/a.png"), true);
+  assert.equal(isR2Key("user/coverImages/c.webp"), true);
+
+  for (const invalid of [
+    `raw/${VALID_VIDEO_ID}/original.mp4`,
+    `hls/${VALID_VIDEO_ID}/master.m3u8`,
+    `https://cdn.example.com/videos/${VALID_VIDEO_ID}/raw/clip.mp4`,
+    `videos//${VALID_VIDEO_ID}/raw/clip.mp4`,
+    `videos/${VALID_VIDEO_ID}/raw/../secret.mp4`,
+    "videos/thumbnails/../other.jpg",
+  ]) {
+    assert.equal(isR2Key(invalid), false, `expected rejected key: ${invalid}`);
+  }
+
+  let deleteCalled = 0;
+  let prefixCalled = 0;
+  const mockDeps = {
+    deleteFromR2: async () => {
+      deleteCalled += 1;
+      return { deleted: true };
+    },
+    deleteR2Prefix: async () => {
+      prefixCalled += 1;
+      return { deletedCount: 1 };
+    },
+  };
+
+  await safeDeleteAsset(`raw/${VALID_VIDEO_ID}/original.mp4`, "video", mockDeps);
+  await safeDeleteAsset(`hls/${VALID_VIDEO_ID}/master.m3u8`, "video", mockDeps);
+  assert.equal(deleteCalled, 0);
+
+  await safeDeleteAsset("videos/thumbnails/thumb.jpg", "image", mockDeps);
+  assert.equal(deleteCalled, 1);
+
+  await safeDeletePrefix("videos/thumbnails/", mockDeps);
+  await safeDeletePrefix("videos/thumbnail/", mockDeps);
+  await safeDeletePrefix(`hls/${VALID_VIDEO_ID}/`, mockDeps);
+  assert.equal(prefixCalled, 0);
+
+  await safeDeletePrefix(`videos/${VALID_VIDEO_ID}/`, mockDeps);
+  assert.equal(prefixCalled, 1);
 });

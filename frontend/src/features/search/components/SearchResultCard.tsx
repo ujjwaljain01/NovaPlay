@@ -6,7 +6,7 @@ import { TweetCard } from '@/features/tweets/components/TweetCard';
 import { formatDuration } from '@/lib/format-duration';
 import { formatUploadTime } from '@/lib/format-upload-time';
 import { formatViews } from '@/lib/format-views';
-import { getAvatarSrc } from '@/lib/media-fallback';
+import { DEFAULT_THUMBNAIL_URL, getAvatarSrc, getThumbnailSrc } from '@/lib/media-fallback';
 import { transformSearchTweetToTweet } from '../transformers/search-tweet.transformer';
 import type { SearchResult } from '../types/search.schemas';
 
@@ -23,8 +23,13 @@ export function SearchResultCard({ result }: SearchResultCardProps) {
 					className="video-thumbnail relative aspect-video w-full shrink-0 overflow-hidden rounded-sm bg-muted sm:w-72 md:w-80"
 				>
 					<img
-						src={result.thumbnail}
+						src={getThumbnailSrc(result.thumbnailUrl)}
 						alt={result.title}
+						onError={(e) => {
+							if (e.currentTarget.src !== DEFAULT_THUMBNAIL_URL) {
+								e.currentTarget.src = DEFAULT_THUMBNAIL_URL;
+							}
+						}}
 						className="h-full w-full object-cover"
 						loading="lazy"
 					/>

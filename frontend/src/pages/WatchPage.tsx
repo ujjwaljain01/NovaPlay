@@ -13,13 +13,18 @@ import {
 	CreatorDescriptionSection,
 	RecommendationsSidebar,
 } from '@/features/videos';
-import { resolveWatchPlaybackState } from '@/features/videos/utils/watch-playback';
+import {
+	resolveRuntimeHlsFallback,
+	resolveWatchPlaybackState,
+	type WatchPlaybackState,
+} from '@/features/videos/utils/watch-playback';
 import { SaveToPlaylistModal } from '@/features/playlist/components/SaveToPlaylistModal';
 import { useToggleSubscription } from '@/features/subscriptions/hooks/useToggleSubscription';
 import { CommentSection } from '@/features/comments/components/CommentSection';
 import { useAuthStore } from '@/features/auth/auth.store';
 import { usePlaybackSettingsStore } from '@/store/playback-settings.store';
 import { LoadingTransition } from '@/components/common/LoadingTransition';
+import { DEFAULT_THUMBNAIL_URL } from '@/lib/media-fallback';
 import { LogoLoader } from '@/components/common/LogoLoader';
 import { QueryErrorState } from '@/components/common/QueryErrorState';
 import { ArrowClockwiseIcon, WarningCircleIcon } from '@/components/icons';
@@ -61,18 +66,48 @@ export default function WatchPage() {
 		onEndedTrackerRef.current = playbackHandlers.onEnded;
 	}, [playbackHandlers.onEnded]);
 
-	const playbackState = resolveWatchPlaybackState(video);
+	const [fallbackOverride, setFallbackOverride] = useState<{
+		videoId: string;
+		state: WatchPlaybackState;
+	} | null>(null);
+
+	const basePlaybackState = resolveWatchPlaybackState(video);
+	const playbackState =
+		video?._id && fallbackOverride?.videoId === video._id
+			? fallbackOverride.state
+			: basePlaybackState;
 
 	useEffect(() => {
 		if (
 			video?._id &&
-			playbackState.mode === 'raw-fallback' &&
+			playbackState.mode === 'progressive-fallback' &&
+			playbackState.isProcessing &&
 			!shownProcessingToastForRef.current.has(video._id)
 		) {
 			shownProcessingToastForRef.current.add(video._id);
 			toast.info('Processing adaptive HD versions — playing original video now.');
 		}
-	}, [playbackState.mode, video?._id]);
+	}, [playbackState.isProcessing, playbackState.mode, video?._id]);
+
+	const currentVideoId = video?._id;
+	const handleFatalPlaybackError = useCallback(
+		({ reason }: { reason: string }) => {
+			if (!currentVideoId) return;
+			setFallbackOverride((prev) => {
+				const current =
+					prev?.videoId === currentVideoId ? prev.state : basePlaybackState;
+				const next = resolveRuntimeHlsFallback(current, reason);
+				if (
+					current.mode === 'hls' &&
+					next.mode === 'progressive-fallback'
+				) {
+					toast.info('Adaptive stream unavailable — switched to fallback video.');
+				}
+				return { videoId: currentVideoId, state: next };
+			});
+		},
+		[basePlaybackState, currentVideoId],
+	);
 
 	const handleVideoEnded = useCallback(() => {
 		onEndedTrackerRef.current();
@@ -177,13 +212,15 @@ export default function WatchPage() {
 									</div>
 									<div className="max-w-md space-y-1.5">
 										<h2 className="text-base font-semibold text-[var(--foreground)]">
-											Video processing failed
+											{video.status === 'FAILED'
+												? 'Video processing failed'
+												: 'Playback unavailable'}
 										</h2>
 										<p className="text-sm text-[var(--muted-foreground)]">
 											{playbackState.errorMessage}
 										</p>
 									</div>
-									{isOwnChannel && video.source?.s3Key ? (
+									{video.status === 'FAILED' && isOwnChannel && video.source?.s3Key ? (
 										<Button
 											type="button"
 											variant="outline"
@@ -199,7 +236,20 @@ export default function WatchPage() {
 													: 'Retry Processing'}
 											</span>
 										</Button>
-									) : null}
+									) : (
+										<Button
+											type="button"
+											variant="outline"
+											onClick={() => {
+												setFallbackOverride(null);
+												void refetch();
+											}}
+											className="min-h-11 gap-2 rounded-[3px] border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:bg-[var(--surface-hover)] sm:min-h-9"
+										>
+											<ArrowClockwiseIcon size={16} />
+											<span>Retry Playback</span>
+										</Button>
+									)}
 								</div>
 							) : playbackState.mode === 'processing-placeholder' ? (
 								<div
@@ -211,6 +261,11 @@ export default function WatchPage() {
 										<img
 											src={playbackState.poster}
 											alt={video.title}
+											onError={(e) => {
+												if (e.currentTarget.src !== DEFAULT_THUMBNAIL_URL) {
+													e.currentTarget.src = DEFAULT_THUMBNAIL_URL;
+												}
+											}}
 											className="absolute inset-0 h-full w-full object-cover opacity-35"
 										/>
 									) : null}
@@ -235,6 +290,9 @@ export default function WatchPage() {
 									title={video.title}
 									poster={playbackState.poster}
 									autoPlay={autoplay}
+									isHls={playbackState.mode === 'hls'}
+									availableResolutions={playbackState.availableResolutions}
+									onFatalPlaybackError={handleFatalPlaybackError}
 									onPlay={playbackHandlers.onPlay}
 									onPlaying={playbackHandlers.onPlaying}
 									onPause={playbackHandlers.onPause}

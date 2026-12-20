@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 export const VideoLifecycleStatusSchema = z.enum([
 	'UPLOADING',
+	'QUEUED',
 	'PROCESSING',
 	'READY',
 	'FAILED',
@@ -19,7 +20,6 @@ export const VideoSourceSchema = z.object({
 
 export const VideoPlaybackSchema = z.object({
 	hlsManifestKey: z.string().nullish(),
-	thumbnailKey: z.string().nullish(),
 	availableResolutions: z.array(z.number()).nullish().transform((v) => v ?? []),
 	packaging: z.enum(['CMAF']).nullish(),
 });
@@ -56,17 +56,15 @@ export const EnrichedVideoSchema = z.object({
 	_id: z.string(),
 	title: z.string().nullish().transform((v) => v ?? 'Untitled Video'),
 	description: z.string().nullish().transform((v) => v ?? ''),
-	videoFile: z.string().nullish().transform((v) => v ?? ''),
-	videoPublicId: z.string().nullish().transform((v) => v ?? ''),
-	thumbnail: z.string().nullish().transform((v) => v ?? ''),
-	thumbnailPublicId: z.string().nullish().transform((v) => v ?? ''),
+	thumbnailKey: z.string().nullish(),
+	thumbnailUrl: z.string().nullish(),
 	status: VideoLifecycleStatusSchema.nullish(),
 	source: VideoSourceSchema.nullish(),
 	playback: VideoPlaybackSchema.nullish(),
 	processing: VideoProcessingSchema.nullish(),
 	hlsUrl: z.string().nullish(),
-	rawUrl: z.string().nullish(),
-	thumbnailUrl: z.string().nullish(),
+	fallbackVideoUrl: z.string().nullish(),
+	availableResolutions: z.array(z.number()).nullish().transform((v) => v ?? []),
 	owner: z.union([EnrichedVideoOwnerSchema, RawVideoOwnerFallbackSchema]),
 	duration: z.number().nullish().transform((v) => Math.max(0, v ?? 0)),
 	views: z.number().nullish().transform((v) => Math.max(0, v ?? 0)),

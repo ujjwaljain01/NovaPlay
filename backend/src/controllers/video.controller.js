@@ -22,7 +22,6 @@ import {
   fetchR2ObjectRange,
   validateMp4MagicBytes,
   deleteFromR2,
-  resolveR2PublicUrl,
   RAW_VIDEO_MAGIC_BYTE_RANGE,
   RAW_VIDEO_FILENAME,
   RAW_VIDEO_CONTENT_TYPE,
@@ -31,6 +30,12 @@ import {
   PUBLIC_VIDEO_STATUS_FILTER,
   attachResolvedVideoUrls,
 } from "../utils/videoMedia.js";
+import {
+  buildRawVideoKey,
+  buildVideoDeletionPrefix,
+  isValidRawVideoKey,
+  isValidThumbnailKey,
+} from "../utils/r2Keys.js";
 import { enqueueVideoTranscodeJob } from "../queues/videoTranscode.queue.js";
 import {
   emptyFeedPage,
@@ -68,14 +73,20 @@ const ensureOwner = (video, userId) => {
 const isNonEmptyString = (value) =>
   typeof value === "string" && value.trim() !== "";
 
-const validateOptionalRelativeKey = (value, fieldName) => {
-  if (value === undefined || value === null || value === "") {
+const validateOptionalThumbnailKey = (value) => {
+  if (value === undefined) {
     return undefined;
   }
-  if (typeof value !== "string" || /^https?:\/\//i.test(value.trim())) {
-    throw new ApiError(400, `${fieldName} must be a relative storage key`);
+  if (value === null || value === "") {
+    return null;
   }
-  return value.trim().replace(/^\/+/, "");
+  if (typeof value !== "string" || !isValidThumbnailKey(value.trim())) {
+    throw new ApiError(
+      400,
+      "thumbnailKey must be null or a relative R2 key under videos/thumbnails/"
+    );
+  }
+  return value.trim();
 };
 
 const applyDraftMetadata = (video, body = {}) => {
@@ -92,15 +103,9 @@ const applyDraftMetadata = (video, body = {}) => {
     video.isPublished = isPublished;
   }
 
-  const normalizedThumbKey = validateOptionalRelativeKey(
-    thumbnailKey,
-    "thumbnailKey"
-  );
-  if (normalizedThumbKey) {
-    video.playback = {
-      ...(video.playback || {}),
-      thumbnailKey: normalizedThumbKey,
-    };
+  const normalizedThumbKey = validateOptionalThumbnailKey(thumbnailKey);
+  if (normalizedThumbKey !== undefined) {
+    video.thumbnailKey = normalizedThumbKey;
   }
 
   const parsedSize = Number(sizeBytes);
@@ -155,10 +160,7 @@ const createRawVideoUploadUrlHandler = (deps = {}) =>
       fileSize,
     });
 
-    const normalizedThumbnailKey = validateOptionalRelativeKey(
-      thumbnailKey,
-      "thumbnailKey"
-    );
+    const normalizedThumbnailKey = validateOptionalThumbnailKey(thumbnailKey);
 
     const hasVideoId =
       videoId !== undefined && videoId !== null && String(videoId).trim() !== "";
@@ -177,9 +179,13 @@ const createRawVideoUploadUrlHandler = (deps = {}) =>
         fileType: resolvedFileType,
         fileSize,
       });
-      const resolvedKey = s3Key || `raw/${existingVideo._id.toString()}/${RAW_VIDEO_FILENAME}`;
+      const resolvedKey =
+        s3Key || buildRawVideoKey(existingVideo._id.toString(), resolvedFileName);
 
       existingVideo.status = "UPLOADING";
+      if (normalizedThumbnailKey !== undefined) {
+        existingVideo.thumbnailKey = normalizedThumbnailKey;
+      }
       existingVideo.source = {
         ...(existingVideo.source || {}),
         s3Key: resolvedKey,
@@ -195,7 +201,6 @@ const createRawVideoUploadUrlHandler = (deps = {}) =>
       existingVideo.playback = {
         ...(existingVideo.playback || {}),
         hlsManifestKey: null,
-        ...(normalizedThumbnailKey ? { thumbnailKey: normalizedThumbnailKey } : {}),
         availableResolutions: [],
         packaging: "CMAF",
       };
@@ -234,12 +239,14 @@ const createRawVideoUploadUrlHandler = (deps = {}) =>
       fileType: resolvedFileType,
       fileSize,
     });
-    const resolvedKey = s3Key || `raw/${newVideoId.toString()}/${RAW_VIDEO_FILENAME}`;
+    const resolvedKey =
+      s3Key || buildRawVideoKey(newVideoId.toString(), resolvedFileName);
 
     const draftPayload = {
       _id: newVideoId,
       owner: req.user._id,
       status: "UPLOADING",
+      thumbnailKey: normalizedThumbnailKey ?? null,
       source: {
         s3Key: resolvedKey,
         mimeType: RAW_VIDEO_CONTENT_TYPE,
@@ -253,7 +260,6 @@ const createRawVideoUploadUrlHandler = (deps = {}) =>
       },
       playback: {
         hlsManifestKey: null,
-        ...(normalizedThumbnailKey ? { thumbnailKey: normalizedThumbnailKey } : {}),
         availableResolutions: [],
         packaging: "CMAF",
       },
@@ -306,7 +312,6 @@ const createCompleteVideoUploadHandler = (deps = {}) =>
     const deleteObject = deps.deleteFromR2 || deleteFromR2;
     const enqueueJob =
       deps.enqueueVideoTranscodeJob || enqueueVideoTranscodeJob;
-    const resolvePublicUrl = deps.resolveR2PublicUrl || resolveR2PublicUrl;
 
     const { videoId } = req.params;
     ensureValidVideoId(videoId);
@@ -317,16 +322,11 @@ const createCompleteVideoUploadHandler = (deps = {}) =>
     }
     ensureOwner(video, req.user._id);
 
-    const expectedPrefix = `raw/${video._id.toString()}/`;
+    const normalizedVideoId = video._id.toString();
     const rawBodyKey = req.body?.s3Key ?? req.body?.r2Key;
     const bodyS3Key = isNonEmptyString(rawBodyKey) ? rawBodyKey.trim() : "";
 
-    if (
-      bodyS3Key &&
-      (!bodyS3Key.startsWith(expectedPrefix) ||
-        bodyS3Key.length <= expectedPrefix.length ||
-        bodyS3Key.includes(".."))
-    ) {
+    if (bodyS3Key && !isValidRawVideoKey(bodyS3Key, normalizedVideoId)) {
       throw new ApiError(400, "Invalid s3Key for this video");
     }
 
@@ -336,12 +336,8 @@ const createCompleteVideoUploadHandler = (deps = {}) =>
     }
 
     const s3Key = existingS3Key || bodyS3Key;
-    if (
-      !isNonEmptyString(s3Key) ||
-      !s3Key.startsWith(expectedPrefix) ||
-      s3Key.length <= expectedPrefix.length
-    ) {
-      throw new ApiError(400, "Video is missing source.s3Key");
+    if (!isNonEmptyString(s3Key) || !isValidRawVideoKey(s3Key, normalizedVideoId)) {
+      throw new ApiError(400, "Video is missing a valid source.s3Key");
     }
 
     let headerBytes;
@@ -412,8 +408,7 @@ const createCompleteVideoUploadHandler = (deps = {}) =>
     video.processing.jobId = jobId;
     await video.save();
 
-    const rawUrl = resolvePublicUrl(s3Key);
-    const serializedVideo = attachResolvedVideoUrls(video);
+    const serializedVideo = attachResolvedVideoUrls(video, deps.env);
 
     if (typeof res.setHeader === "function") {
       res.setHeader("X-Content-Type-Options", "nosniff");
@@ -424,7 +419,10 @@ const createCompleteVideoUploadHandler = (deps = {}) =>
         202,
         {
           video: serializedVideo,
-          rawUrl,
+          thumbnailUrl: serializedVideo.thumbnailUrl,
+          hlsUrl: serializedVideo.hlsUrl,
+          fallbackVideoUrl: serializedVideo.fallbackVideoUrl,
+          availableResolutions: serializedVideo.availableResolutions,
           rawHeaders: {
             "Content-Type": RAW_VIDEO_CONTENT_TYPE,
             "X-Content-Type-Options": "nosniff",
@@ -459,18 +457,7 @@ const createGetVideoStatusHandler = (deps = {}) =>
     }
     ensureOwner(video, req.user._id);
 
-    const resolvePublicUrl = deps.resolveR2PublicUrl || resolveR2PublicUrl;
-    const hlsUrl = video.playback?.hlsManifestKey
-      ? resolvePublicUrl(video.playback.hlsManifestKey)
-      : null;
-    const rawUrl = video.source?.s3Key
-      ? resolvePublicUrl(video.source.s3Key)
-      : null;
-    const thumbnailUrl =
-      (isNonEmptyString(video.thumbnail) ? video.thumbnail : null) ||
-      (video.playback?.thumbnailKey
-        ? resolvePublicUrl(video.playback.thumbnailKey)
-        : "");
+    const serialized = attachResolvedVideoUrls(video, deps.env);
 
     if (typeof res.setHeader === "function") {
       res.setHeader("X-Content-Type-Options", "nosniff");
@@ -481,13 +468,15 @@ const createGetVideoStatusHandler = (deps = {}) =>
         200,
         {
           videoId: video._id.toString(),
-          status: video.status || null,
-          source: video.source || null,
-          playback: video.playback || null,
-          processing: video.processing || null,
-          rawUrl,
-          hlsUrl,
-          thumbnailUrl,
+          status: serialized.status || null,
+          source: serialized.source || null,
+          playback: serialized.playback || null,
+          processing: serialized.processing || null,
+          thumbnailKey: serialized.thumbnailKey,
+          thumbnailUrl: serialized.thumbnailUrl,
+          hlsUrl: serialized.hlsUrl,
+          fallbackVideoUrl: serialized.fallbackVideoUrl,
+          availableResolutions: serialized.availableResolutions,
         },
         "Video status fetched successfully"
       )
@@ -520,8 +509,8 @@ const createRetryVideoTranscodeHandler = (deps = {}) =>
     }
 
     const s3Key = video.source?.s3Key;
-    if (!isNonEmptyString(s3Key)) {
-      throw new ApiError(400, "Cannot retry transcode without source.s3Key");
+    if (!isNonEmptyString(s3Key) || !isValidRawVideoKey(s3Key.trim(), video._id.toString())) {
+      throw new ApiError(400, "Cannot retry transcode without a valid source.s3Key");
     }
 
     video.status = "PROCESSING";
@@ -565,16 +554,16 @@ const createRetryVideoTranscodeHandler = (deps = {}) =>
 const retryVideoTranscode = createRetryVideoTranscodeHandler();
 
 // router.route("/").post(verifyJWT, publishVideo)
-// Reads from req.body — files are uploaded to R2 by the client before this call.
+// Creates a video record referencing relative R2 keys uploaded directly by the client.
 const publishVideo = asyncHandler(async (req, res) => {
   const {
+    videoId,
     title,
     description,
-    videoFile,
-    videoPublicId,
-    thumbnail,
-    thumbnailPublicId,
-    duration,
+    s3Key,
+    thumbnailKey,
+    durationSec,
+    isPublished,
   } = req.body || {};
 
   if (
@@ -586,33 +575,57 @@ const publishVideo = asyncHandler(async (req, res) => {
     throw new ApiError(400, "Title and description are required");
   }
 
-  if (!videoFile || !thumbnail) {
-    throw new ApiError(400, "videoFile and thumbnail URLs are required");
+  const targetVideoId = videoId
+    ? (() => {
+        ensureValidVideoId(videoId);
+        return new mongoose.Types.ObjectId(videoId);
+      })()
+    : new mongoose.Types.ObjectId();
+
+  if (!isNonEmptyString(s3Key) || !isValidRawVideoKey(s3Key.trim(), targetVideoId.toString())) {
+    throw new ApiError(
+      400,
+      "s3Key must be a relative R2 key under videos/{videoId}/raw/"
+    );
   }
 
-  if (!videoPublicId || !thumbnailPublicId) {
-    throw new ApiError(400, "videoPublicId and thumbnailPublicId are required");
-  }
+  const normalizedThumbnailKey = validateOptionalThumbnailKey(thumbnailKey) ?? null;
 
-  const parsedDuration = Number(duration);
-  if (!parsedDuration || parsedDuration <= 0) {
-    throw new ApiError(400, "A valid duration is required");
+  const parsedDuration = Number(durationSec);
+  if (!Number.isFinite(parsedDuration) || parsedDuration <= 0) {
+    throw new ApiError(400, "A valid durationSec is required");
   }
 
   const video = await Video.create({
-    videoFile,
-    videoPublicId,
-    thumbnail,
-    thumbnailPublicId,
+    _id: targetVideoId,
     owner: req.user._id,
     title: title.trim(),
     description: description.trim(),
-    duration: parsedDuration,
+    thumbnailKey: normalizedThumbnailKey,
+    status: "QUEUED",
+    isPublished: typeof isPublished === "boolean" ? isPublished : false,
+    source: {
+      s3Key: s3Key.trim(),
+      mimeType: RAW_VIDEO_CONTENT_TYPE,
+      durationSec: parsedDuration,
+      isWebPlayable: false,
+    },
+    playback: {
+      hlsManifestKey: null,
+      availableResolutions: [],
+      packaging: "CMAF",
+    },
   });
 
   return res
     .status(201)
-    .json(new ApiResponse(201, video, "Video published successfully"));
+    .json(
+      new ApiResponse(
+        201,
+        attachResolvedVideoUrls(video),
+        "Video published successfully"
+      )
+    );
 });
 
 // router.route("/:id").get(optionalVerifyJWT, getVideoById)
@@ -851,12 +864,11 @@ const getAllVideos = asyncHandler(async (req, res) => {
     },
     {
       $project: {
-        videoFile: 1,
+        thumbnailKey: 1,
         status: 1,
         source: 1,
         playback: 1,
         processing: 1,
-        thumbnail: 1,
         title: 1,
         description: 1,
         duration: 1,
@@ -907,22 +919,19 @@ const updateVideoAssets = asyncHandler(async (req, res) => {
   const videoFile = req.files?.video?.[0];
   const thumbnailFile = req.files?.thumbnail?.[0];
   const {
-    videoFile: bodyVideoUrl,
-    videoPublicId: bodyVideoPublicId,
-    thumbnail: bodyThumbnailUrl,
-    thumbnailPublicId: bodyThumbnailPublicId,
+    s3Key: bodyS3Key,
+    thumbnailKey: bodyThumbnailKey,
+    durationSec: bodyDurationSec,
     duration: bodyDuration,
   } = req.body || {};
 
-  const hasJsonVideo =
-    typeof bodyVideoUrl === "string" && bodyVideoUrl.trim() !== "";
-  const hasJsonThumbnail =
-    typeof bodyThumbnailUrl === "string" && bodyThumbnailUrl.trim() !== "";
+  const hasJsonVideo = isNonEmptyString(bodyS3Key);
+  const hasJsonThumbnail = bodyThumbnailKey !== undefined;
 
   if (!videoFile && !thumbnailFile && !hasJsonVideo && !hasJsonThumbnail) {
     throw new ApiError(
       400,
-      "Provide either a video file/URL or a thumbnail file/URL to update"
+      "Provide either a video file/s3Key or a thumbnail file/thumbnailKey to update"
     );
   }
 
@@ -935,8 +944,8 @@ const updateVideoAssets = asyncHandler(async (req, res) => {
 
   let uploadedVideo = null;
   let uploadedThumbnail = null;
-  const oldVideoPublicId = video.videoPublicId;
-  const oldThumbnailPublicId = video.thumbnailPublicId;
+  const oldVideoKey = video.source?.s3Key || null;
+  const oldThumbnailKey = video.thumbnailKey || null;
   let videoReplaced = false;
   let thumbnailReplaced = false;
 
@@ -949,8 +958,8 @@ const updateVideoAssets = asyncHandler(async (req, res) => {
         fileSize: videoFile.size,
       });
 
-      const parsedBodyDuration = Number(bodyDuration);
-      const duration =
+      const parsedBodyDuration = Number(bodyDurationSec ?? bodyDuration);
+      const durationSec =
         Number.isFinite(parsedBodyDuration) && parsedBodyDuration > 0
           ? parsedBodyDuration
           : await probeVideoDuration(videoFile.path);
@@ -960,29 +969,37 @@ const updateVideoAssets = asyncHandler(async (req, res) => {
         contentType: videoFile.mimetype,
         originalName: videoFile.originalname,
         uploadType: "video",
+        videoId: video._id.toString(),
       });
-      if (!uploadedVideo?.publicUrl) {
+      if (!uploadedVideo?.publicId) {
         throw new ApiError(500, "Failed to upload video file to R2");
       }
 
-      video.videoFile = uploadedVideo.publicUrl;
-      video.videoPublicId = uploadedVideo.publicId;
-      video.duration = duration;
+      video.source = {
+        ...(video.source || {}),
+        s3Key: uploadedVideo.publicId,
+        mimeType: videoFile.mimetype,
+        sizeBytes: videoFile.size,
+        durationSec,
+      };
       videoReplaced = true;
     } else if (hasJsonVideo) {
-      if (
-        typeof bodyVideoPublicId !== "string" ||
-        bodyVideoPublicId.trim() === ""
-      ) {
-        throw new ApiError(400, "videoPublicId is required when updating videoFile");
+      const trimmedS3Key = bodyS3Key.trim();
+      if (!isValidRawVideoKey(trimmedS3Key, video._id.toString())) {
+        throw new ApiError(
+          400,
+          "s3Key must be a relative R2 key under videos/{videoId}/raw/"
+        );
       }
-      const parsedDuration = Number(bodyDuration);
+      const parsedDuration = Number(bodyDurationSec ?? bodyDuration);
       if (!Number.isFinite(parsedDuration) || parsedDuration <= 0) {
-        throw new ApiError(400, "A valid duration is required");
+        throw new ApiError(400, "A valid durationSec is required");
       }
-      video.videoFile = bodyVideoUrl.trim();
-      video.videoPublicId = bodyVideoPublicId.trim();
-      video.duration = parsedDuration;
+      video.source = {
+        ...(video.source || {}),
+        s3Key: trimmedS3Key,
+        durationSec: parsedDuration,
+      };
       videoReplaced = true;
     }
 
@@ -1000,21 +1017,14 @@ const updateVideoAssets = asyncHandler(async (req, res) => {
         originalName: thumbnailFile.originalname,
         uploadType: "thumbnail",
       });
-      if (!uploadedThumbnail?.publicUrl) {
+      if (!uploadedThumbnail?.publicId) {
         throw new ApiError(500, "Failed to upload thumbnail file to R2");
       }
 
-      video.thumbnail = uploadedThumbnail.publicUrl;
-      video.thumbnailPublicId = uploadedThumbnail.publicId;
+      video.thumbnailKey = uploadedThumbnail.publicId;
       thumbnailReplaced = true;
     } else if (hasJsonThumbnail) {
-      video.thumbnail = bodyThumbnailUrl.trim();
-      if (
-        typeof bodyThumbnailPublicId === "string" &&
-        bodyThumbnailPublicId.trim() !== ""
-      ) {
-        video.thumbnailPublicId = bodyThumbnailPublicId.trim();
-      }
+      video.thumbnailKey = validateOptionalThumbnailKey(bodyThumbnailKey) ?? null;
       thumbnailReplaced = true;
     }
 
@@ -1022,20 +1032,26 @@ const updateVideoAssets = asyncHandler(async (req, res) => {
 
     await Promise.all([
       videoReplaced &&
-      oldVideoPublicId &&
-      oldVideoPublicId !== video.videoPublicId
-        ? safeDeleteAsset(oldVideoPublicId, "video")
+      oldVideoKey &&
+      oldVideoKey !== video.source?.s3Key
+        ? safeDeleteAsset(oldVideoKey, "video")
         : Promise.resolve(),
       thumbnailReplaced &&
-      oldThumbnailPublicId &&
-      oldThumbnailPublicId !== video.thumbnailPublicId
-        ? safeDeleteAsset(oldThumbnailPublicId, "image")
+      oldThumbnailKey &&
+      oldThumbnailKey !== video.thumbnailKey
+        ? safeDeleteAsset(oldThumbnailKey, "image")
         : Promise.resolve(),
     ]);
 
     return res
       .status(200)
-      .json(new ApiResponse(200, video, "Video assets updated successfully"));
+      .json(
+        new ApiResponse(
+          200,
+          attachResolvedVideoUrls(video),
+          "Video assets updated successfully"
+        )
+      );
   } catch (error) {
     await Promise.all([
       uploadedVideo?.publicId
@@ -1114,9 +1130,7 @@ const getMyVideos = asyncHandler(async (req, res) => {
         _id: 1,
         title: 1,
         description: 1,
-        thumbnail: 1,
-        thumbnailPublicId: 1,
-        videoFile: 1,
+        thumbnailKey: 1,
         status: 1,
         source: 1,
         playback: 1,
@@ -1150,18 +1164,17 @@ const updateVideo = asyncHandler(async (req, res) => {
   const { videoId } = req.params;
   ensureValidVideoId(videoId);
 
-  const { title, description, thumbnail, thumbnailPublicId, isPublished } =
-    req.body || {};
+  const { title, description, thumbnailKey, isPublished } = req.body || {};
 
   if (
     title === undefined &&
     description === undefined &&
-    thumbnail === undefined &&
+    thumbnailKey === undefined &&
     isPublished === undefined
   ) {
     throw new ApiError(
       400,
-      "Provide at least one field (title, description, thumbnail, isPublished) to update"
+      "Provide at least one field (title, description, thumbnailKey, isPublished) to update"
     );
   }
 
@@ -1186,20 +1199,10 @@ const updateVideo = asyncHandler(async (req, res) => {
     video.description = description.trim();
   }
 
-  const oldThumbnailPublicId = video.thumbnailPublicId;
+  const oldThumbnailKey = video.thumbnailKey || null;
 
-  if (thumbnail !== undefined) {
-    if (typeof thumbnail !== "string" || thumbnail.trim() === "") {
-      throw new ApiError(400, "Thumbnail URL cannot be empty");
-    }
-    video.thumbnail = thumbnail.trim();
-    if (
-      thumbnailPublicId !== undefined &&
-      typeof thumbnailPublicId === "string" &&
-      thumbnailPublicId.trim() !== ""
-    ) {
-      video.thumbnailPublicId = thumbnailPublicId.trim();
-    }
+  if (thumbnailKey !== undefined) {
+    video.thumbnailKey = validateOptionalThumbnailKey(thumbnailKey) ?? null;
   }
 
   if (isPublished !== undefined) {
@@ -1211,16 +1214,19 @@ const updateVideo = asyncHandler(async (req, res) => {
 
   await video.save();
 
-  if (
-    oldThumbnailPublicId &&
-    oldThumbnailPublicId !== video.thumbnailPublicId
-  ) {
-    await safeDeleteAsset(oldThumbnailPublicId, "image");
+  if (oldThumbnailKey && oldThumbnailKey !== video.thumbnailKey) {
+    await safeDeleteAsset(oldThumbnailKey, "image");
   }
 
   return res
     .status(200)
-    .json(new ApiResponse(200, video, "Video updated successfully"));
+    .json(
+      new ApiResponse(
+        200,
+        attachResolvedVideoUrls(video),
+        "Video updated successfully"
+      )
+    );
 });
 
 // router.route("/:id/details").patch()
@@ -1259,13 +1265,24 @@ const updateVideoDetails = asyncHandler(async (req, res) => {
 
   return res
     .status(200)
-    .json(new ApiResponse(200, video, "Video details updated successfully"));
+    .json(
+      new ApiResponse(
+        200,
+        attachResolvedVideoUrls(video),
+        "Video details updated successfully"
+      )
+    );
 });
 
 // router.route("/:id").delete(verifyJWT, deleteVideo)
 const createDeleteVideoHandler = (deps = {}) =>
   asyncHandler(async (req, res) => {
-    ensureValidVideoId(req.params.videoId);
+    let videoPrefix;
+    try {
+      videoPrefix = buildVideoDeletionPrefix(req.params.videoId);
+    } catch {
+      throw new ApiError(400, "Invalid video id");
+    }
 
     const video = await Video.findById(req.params.videoId);
     if (!video) {
@@ -1273,26 +1290,27 @@ const createDeleteVideoHandler = (deps = {}) =>
     }
     ensureOwner(video, req.user?._id);
 
+    // Re-guard prefix from persisted document ID before sweeping R2
+    videoPrefix = buildVideoDeletionPrefix(video._id.toString());
+
     const deleteAssetFn = deps.safeDeleteAsset || safeDeleteAsset;
     const deletePrefixFn = deps.safeDeletePrefix || safeDeletePrefix;
 
-    const videoKeys = Array.from(
-      new Set([video.videoPublicId, video.source?.s3Key].filter(isNonEmptyString))
-    );
-    const thumbnailKeys = Array.from(
-      new Set(
-        [video.thumbnailPublicId, video.playback?.thumbnailKey].filter(
-          isNonEmptyString
-        )
-      )
-    );
-    const hlsPrefix = `hls/${video._id.toString()}/`;
+    // 1. Sweep all raw + HLS objects under videos/{videoId}/ BEFORE deleting the MongoDB document
+    await deletePrefixFn(videoPrefix);
 
+    // 2. Separately delete the exact thumbnail object (never a prefix sweep on videos/thumbnails/)
+    const thumbnailKey =
+      typeof video.thumbnailKey === "string" && video.thumbnailKey.trim() !== ""
+        ? video.thumbnailKey.trim()
+        : null;
+    if (thumbnailKey && isValidThumbnailKey(thumbnailKey)) {
+      await deleteAssetFn(thumbnailKey, "image");
+    }
+
+    // 3. Delete MongoDB document and clean up references
     await video.deleteOne();
     await Promise.all([
-      ...videoKeys.map((key) => deleteAssetFn(key, "video")),
-      ...thumbnailKeys.map((key) => deleteAssetFn(key, "image")),
-      deletePrefixFn(hlsPrefix),
       Playlist.updateMany(
         { videos: video._id },
         { $pull: { videos: video._id } }
@@ -1325,7 +1343,13 @@ const togglePublishStatus = asyncHandler(async (req, res) => {
 
   return res
     .status(200)
-    .json(new ApiResponse(200, video, "Publish status updated successfully"));
+    .json(
+      new ApiResponse(
+        200,
+        attachResolvedVideoUrls(video),
+        "Publish status updated successfully"
+      )
+    );
 });
 
 //

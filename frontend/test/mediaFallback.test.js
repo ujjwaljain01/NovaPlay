@@ -3,8 +3,10 @@ import assert from 'node:assert/strict';
 import {
 	DEFAULT_AVATAR_URL,
 	DEFAULT_COVER_URL,
+	DEFAULT_THUMBNAIL_URL,
 	getAvatarSrc,
 	getCoverImageSrc,
+	getThumbnailSrc,
 	isProfileMediaComplete,
 	shouldShowProfileCompletionBanner,
 	validateProfileImageFile,
@@ -30,6 +32,17 @@ test('getCoverImageSrc returns custom URL when non-empty and fallback otherwise'
 	assert.equal(getCoverImageSrc('   '), DEFAULT_COVER_URL);
 	assert.equal(getCoverImageSrc(null), DEFAULT_COVER_URL);
 	assert.equal(getCoverImageSrc(undefined), DEFAULT_COVER_URL);
+});
+
+test('getThumbnailSrc returns custom URL when non-empty and centralized placeholder otherwise', () => {
+	assert.equal(
+		getThumbnailSrc(' https://cdn.example.com/videos/thumbnails/t.jpg '),
+		'https://cdn.example.com/videos/thumbnails/t.jpg',
+	);
+	assert.equal(getThumbnailSrc(''), DEFAULT_THUMBNAIL_URL);
+	assert.equal(getThumbnailSrc('   '), DEFAULT_THUMBNAIL_URL);
+	assert.equal(getThumbnailSrc(null), DEFAULT_THUMBNAIL_URL);
+	assert.equal(getThumbnailSrc(undefined), DEFAULT_THUMBNAIL_URL);
 });
 
 test('isProfileMediaComplete requires both non-empty custom avatar and coverImage', () => {

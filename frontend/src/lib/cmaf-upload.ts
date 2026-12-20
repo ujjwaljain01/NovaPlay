@@ -40,7 +40,10 @@ export interface CompleteVideoUploadPayload {
 
 export interface CompleteVideoUploadResponse {
 	video: Video;
-	rawUrl: string;
+	thumbnailUrl: string | null;
+	hlsUrl: string | null;
+	fallbackVideoUrl: string | null;
+	availableResolutions: number[];
 	videoId: string;
 	s3Key: string;
 	status: VideoLifecycleStatus;
@@ -83,8 +86,8 @@ export interface UploadCmafVideoDeps {
 /**
  * Executes the Instant-Play CMAF upload pipeline:
  * 1) 12-byte MP4 magic-byte pre-check
- * 2) POST /api/v1/videos/upload-url -> raw/{videoId}/original.mp4 presigned PUT
- * 3) Parallel thumbnail upload + presigned PUT upload of original.mp4
+ * 2) POST /api/v1/videos/upload-url -> videos/{videoId}/raw/{sanitizedFilename} presigned PUT
+ * 3) Parallel thumbnail upload + presigned PUT upload of the raw MP4 file
  * 4) POST /api/v1/videos/:videoId/upload-complete (4 KB server validation + BullMQ enqueue)
  */
 export async function uploadVideoWithCmafPipeline(
@@ -102,7 +105,7 @@ export async function uploadVideoWithCmafPipeline(
 
 	const presigned = await deps.requestRawVideoUploadUrl(
 		{
-			fileName: params.videoFile.name || 'original.mp4',
+			fileName: params.videoFile.name || 'source.mp4',
 			fileType: 'video/mp4',
 			fileSize: params.videoFile.size,
 			title: params.title.trim(),

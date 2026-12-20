@@ -349,7 +349,7 @@ function ChannelPlaylistsPanel({
 					name={playlist.name}
 					description={playlist.description}
 					totalVideos={playlist.videoCount}
-					firstVideoThumbnail={playlist.thumbnail}
+					thumbnailUrl={playlist.thumbnailUrl}
 					visibility={isOwnChannel ? playlist.visibility : undefined}
 					isSystem={isOwnChannel ? playlist.isSystem : undefined}
 				/>

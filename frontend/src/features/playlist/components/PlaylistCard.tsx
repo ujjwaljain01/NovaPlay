@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'motion/react';
 import { PlaylistIcon, TrashIcon } from '@/components/icons';
 import { Button } from '@/components/ui/button';
+import { DEFAULT_THUMBNAIL_URL, getThumbnailSrc } from '@/lib/media-fallback';
 import type { Playlist } from '../types/playlist.schemas';
 import { PlaylistVisibilityBadge } from './PlaylistVisibilityBadge';
 
@@ -10,7 +11,7 @@ interface PlaylistCardProps {
 	name: Playlist['name'];
 	description: Playlist['description'];
 	totalVideos: Playlist['totalVideos'];
-	firstVideoThumbnail?: Playlist['firstVideoThumbnail'];
+	thumbnailUrl?: Playlist['thumbnailUrl'];
 	visibility?: Playlist['visibility'];
 	isSystem?: boolean;
 	onDelete?: () => void;
@@ -21,7 +22,7 @@ export function PlaylistCard({
 	name,
 	description,
 	totalVideos,
-	firstVideoThumbnail,
+	thumbnailUrl,
 	visibility,
 	isSystem = false,
 	onDelete,
@@ -46,18 +47,17 @@ export function PlaylistCard({
 				to={detailHref}
 				className="relative aspect-video w-full overflow-hidden bg-[var(--muted)]"
 			>
-				{firstVideoThumbnail ? (
-					<img
-						src={firstVideoThumbnail}
-						alt={name}
-						className="h-full w-full object-cover"
-						loading="lazy"
-					/>
-				) : (
-					<div className="flex h-full w-full items-center justify-center text-[var(--muted-foreground)]">
-						<PlaylistIcon size={40} />
-					</div>
-				)}
+				<img
+					src={getThumbnailSrc(thumbnailUrl)}
+					alt={name}
+					onError={(e) => {
+						if (e.currentTarget.src !== DEFAULT_THUMBNAIL_URL) {
+							e.currentTarget.src = DEFAULT_THUMBNAIL_URL;
+						}
+					}}
+					className="h-full w-full object-cover"
+					loading="lazy"
+				/>
 				<div className="duration-badge absolute right-2 bottom-2 flex items-center gap-1 rounded-[2px] bg-[var(--background)]/85 px-2 py-0.5 text-xs font-semibold text-[var(--foreground)]">
 					<PlaylistIcon size={14} />
 					<span>

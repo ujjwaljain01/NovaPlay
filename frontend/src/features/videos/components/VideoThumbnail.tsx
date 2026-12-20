@@ -1,23 +1,21 @@
 import { PrefetchLink } from '@/components/common/PrefetchLink';
 import { formatDuration } from '@/lib/format-duration';
+import { DEFAULT_THUMBNAIL_URL, getThumbnailSrc } from '@/lib/media-fallback';
 import { cn } from '@/lib/utils';
 
 interface VideoThumbnailProps {
 	id: string;
 	title: string;
-	thumbnail: string;
+	thumbnailUrl?: string | null;
 	duration: number;
 	compact?: boolean;
 	className?: string;
 }
 
-const FALLBACK_THUMBNAIL =
-	'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=800&auto=format&fit=crop&q=60';
-
 export function VideoThumbnail({
 	id,
 	title,
-	thumbnail,
+	thumbnailUrl,
 	duration,
 	compact = false,
 	className,
@@ -31,9 +29,14 @@ export function VideoThumbnail({
 			)}
 		>
 			<img
-				src={thumbnail || FALLBACK_THUMBNAIL}
+				src={getThumbnailSrc(thumbnailUrl)}
 				alt={title}
 				loading="lazy"
+				onError={(e) => {
+					if (e.currentTarget.src !== DEFAULT_THUMBNAIL_URL) {
+						e.currentTarget.src = DEFAULT_THUMBNAIL_URL;
+					}
+				}}
 				className="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.02] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
 			/>
 

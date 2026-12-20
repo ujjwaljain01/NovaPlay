@@ -1,4 +1,5 @@
 import { resolveCdnUrl } from '../../../lib/cdn.ts';
+import { getThumbnailSrc } from '../../../lib/media-fallback.ts';
 import type {
 	VideoLifecycleStatus,
 	VideoPlaybackMetadata,
@@ -8,18 +9,16 @@ import type {
 
 export type WatchPlaybackMode =
 	| 'hls'
-	| 'raw-fallback'
+	| 'progressive-fallback'
 	| 'processing-placeholder'
-	| 'failed'
-	| 'legacy';
+	| 'failed';
 
 export interface WatchPlaybackInput {
 	status?: VideoLifecycleStatus | null;
-	videoFile?: string | null;
-	thumbnail?: string | null;
 	thumbnailUrl?: string | null;
 	hlsUrl?: string | null;
-	rawUrl?: string | null;
+	fallbackVideoUrl?: string | null;
+	availableResolutions?: number[] | null;
 	source?: VideoSourceMetadata | null;
 	playback?: VideoPlaybackMetadata | null;
 	processing?: VideoProcessingMetadata | null;
@@ -28,14 +27,19 @@ export interface WatchPlaybackInput {
 export interface WatchPlaybackState {
 	mode: WatchPlaybackMode;
 	src: string;
+	fallbackSrc: string | null;
+	hasFallenBack: boolean;
 	poster: string;
 	progress: number;
 	errorMessage: string | null;
 	isProcessing: boolean;
+	availableResolutions: number[];
 }
 
 /**
  * Pure selector determining Watch page playback source and lifecycle UI state.
+ * Prioritizes adaptive HLS (.m3u8) when READY, falls back to fallbackVideoUrl when
+ * non-READY (QUEUED/PROCESSING/UPLOADING) and web-playable, or renders processing/error UI.
  */
 export function resolveWatchPlaybackState(
 	video: WatchPlaybackInput | null | undefined,
@@ -45,113 +49,188 @@ export function resolveWatchPlaybackState(
 		return {
 			mode: 'processing-placeholder',
 			src: '',
-			poster: '',
+			fallbackSrc: null,
+			hasFallenBack: false,
+			poster: getThumbnailSrc(null),
 			progress: 0,
 			errorMessage: null,
 			isProcessing: false,
+			availableResolutions: [],
 		};
 	}
 
-	const poster =
-		resolveCdnUrl(video.playback?.thumbnailKey, cdnBaseUrl) ||
-		video.thumbnailUrl ||
-		video.thumbnail ||
-		'';
+	const poster = getThumbnailSrc(video.thumbnailUrl);
+	const availableResolutions = Array.isArray(video.availableResolutions)
+		? video.availableResolutions
+		: Array.isArray(video.playback?.availableResolutions)
+			? video.playback.availableResolutions
+			: [];
 
 	if (video.status === 'FAILED') {
 		return {
 			mode: 'failed',
 			src: '',
+			fallbackSrc: null,
+			hasFallenBack: false,
 			poster,
 			progress: 0,
 			errorMessage:
 				video.processing?.error ||
 				'Video transcoding failed. Please retry processing.',
 			isProcessing: false,
+			availableResolutions,
 		};
 	}
 
-	if (video.status === 'READY') {
-		const hlsSrc =
-			resolveCdnUrl(video.playback?.hlsManifestKey, cdnBaseUrl) ||
-			video.hlsUrl ||
-			'';
-		if (hlsSrc) {
-			return {
-				mode: 'hls',
-				src: hlsSrc,
-				poster,
-				progress: 100,
-				errorMessage: null,
-				isProcessing: false,
-			};
-		}
-		if (video.videoFile) {
-			return {
-				mode: 'legacy',
-				src: video.videoFile,
-				poster,
-				progress: 100,
-				errorMessage: null,
-				isProcessing: false,
-			};
-		}
-	}
-
-	if (video.status === 'PROCESSING' || video.status === 'UPLOADING') {
-		const progress = Math.min(
-			100,
-			Math.max(0, video.processing?.progress ?? 0),
-		);
-		const rawSrc =
-			resolveCdnUrl(video.source?.s3Key, cdnBaseUrl) || video.rawUrl || '';
-
-		if (
-			video.status === 'PROCESSING' &&
-			video.source?.isWebPlayable === true &&
-			rawSrc
-		) {
-			return {
-				mode: 'raw-fallback',
-				src: rawSrc,
-				poster,
-				progress,
-				errorMessage: null,
-				isProcessing: true,
-			};
-		}
-
-		return {
-			mode: 'processing-placeholder',
-			src: '',
-			poster,
-			progress,
-			errorMessage: null,
-			isProcessing: true,
-		};
-	}
-
-	const legacyHls =
-		resolveCdnUrl(video.playback?.hlsManifestKey, cdnBaseUrl) ||
-		video.hlsUrl ||
+	const hlsSrc =
+		resolveCdnUrl(video.hlsUrl || video.playback?.hlsManifestKey, cdnBaseUrl) ||
 		'';
-	if (legacyHls) {
+	const fallbackSrc =
+		resolveCdnUrl(video.fallbackVideoUrl, cdnBaseUrl) ||
+		(video.source?.isWebPlayable === true
+			? resolveCdnUrl(video.source?.s3Key, cdnBaseUrl)
+			: '') ||
+		null;
+
+	if (video.status === 'READY' && hlsSrc) {
 		return {
 			mode: 'hls',
-			src: legacyHls,
+			src: hlsSrc,
+			fallbackSrc,
+			hasFallenBack: false,
 			poster,
 			progress: 100,
 			errorMessage: null,
 			isProcessing: false,
+			availableResolutions,
+		};
+	}
+
+	const isProcessingStatus =
+		video.status === 'QUEUED' ||
+		video.status === 'PROCESSING' ||
+		video.status === 'UPLOADING';
+
+	if (isProcessingStatus || (video.status === 'READY' && !hlsSrc)) {
+		const progress = Math.min(
+			100,
+			Math.max(0, video.processing?.progress ?? 0),
+		);
+
+		if (video.source?.isWebPlayable === true && fallbackSrc) {
+			return {
+				mode: 'progressive-fallback',
+				src: fallbackSrc,
+				fallbackSrc: null,
+				hasFallenBack: true,
+				poster,
+				progress,
+				errorMessage: null,
+				isProcessing: isProcessingStatus,
+				availableResolutions,
+			};
+		}
+
+		if (isProcessingStatus) {
+			return {
+				mode: 'processing-placeholder',
+				src: '',
+				fallbackSrc: null,
+				hasFallenBack: false,
+				poster,
+				progress,
+				errorMessage: null,
+				isProcessing: true,
+				availableResolutions,
+			};
+		}
+
+		return {
+			mode: 'failed',
+			src: '',
+			fallbackSrc: null,
+			hasFallenBack: false,
+			poster,
+			progress: 0,
+			errorMessage: 'Video stream is currently unavailable.',
+			isProcessing: false,
+			availableResolutions,
+		};
+	}
+
+	if (hlsSrc) {
+		return {
+			mode: 'hls',
+			src: hlsSrc,
+			fallbackSrc,
+			hasFallenBack: false,
+			poster,
+			progress: 100,
+			errorMessage: null,
+			isProcessing: false,
+			availableResolutions,
+		};
+	}
+
+	if (fallbackSrc) {
+		return {
+			mode: 'progressive-fallback',
+			src: fallbackSrc,
+			fallbackSrc: null,
+			hasFallenBack: true,
+			poster,
+			progress: 100,
+			errorMessage: null,
+			isProcessing: false,
+			availableResolutions,
 		};
 	}
 
 	return {
-		mode: 'legacy',
-		src: video.videoFile || '',
+		mode: 'failed',
+		src: '',
+		fallbackSrc: null,
+		hasFallenBack: false,
 		poster,
-		progress: 100,
-		errorMessage: null,
+		progress: 0,
+		errorMessage: 'Video stream is currently unavailable.',
 		isProcessing: false,
+		availableResolutions,
+	};
+}
+
+/**
+ * Single-attempt runtime fallback transition on fatal HLS or media errors.
+ * Switches from HLS to fallbackVideoUrl once; any subsequent error transitions to failed without looping.
+ */
+export function resolveRuntimeHlsFallback(
+	state: WatchPlaybackState,
+	reason?: string,
+): WatchPlaybackState {
+	if (
+		state.mode === 'hls' &&
+		!state.hasFallenBack &&
+		state.fallbackSrc &&
+		state.fallbackSrc !== state.src
+	) {
+		return {
+			...state,
+			mode: 'progressive-fallback',
+			src: state.fallbackSrc,
+			fallbackSrc: null,
+			hasFallenBack: true,
+			errorMessage: null,
+		};
+	}
+
+	return {
+		...state,
+		mode: 'failed',
+		src: '',
+		fallbackSrc: null,
+		hasFallenBack: true,
+		isProcessing: false,
+		errorMessage:
+			reason || 'Unable to play this video right now. Please try again later.',
 	};
 }

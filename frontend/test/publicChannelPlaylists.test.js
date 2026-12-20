@@ -43,7 +43,8 @@ test('PublicChannelPlaylistSchema validates minimal guest-safe fields and Playli
 			_id: 'pl-1',
 			name: 'Public Mix',
 			description: 'Curated videos',
-			thumbnail: null,
+			thumbnailKey: null,
+			thumbnailUrl: null,
 			videoCount: 0,
 			updatedAt: '2026-12-01T00:00:00.000Z',
 		},
@@ -51,21 +52,23 @@ test('PublicChannelPlaylistSchema validates minimal guest-safe fields and Playli
 			_id: 'pl-2',
 			name: 'Featured',
 			description: 'Top picks',
-			thumbnail: 'https://cdn.example.com/thumb.jpg',
+			thumbnailKey: 'videos/thumbnails/thumb.jpg',
+			thumbnailUrl: 'https://cdn.example.com/videos/thumbnails/thumb.jpg',
 			videoCount: 4,
 			updatedAt: '2026-12-02T00:00:00.000Z',
 		},
 	]);
 
 	assert.equal(parsedPublic.length, 2);
-	assert.equal(parsedPublic[0].thumbnail, null);
+	assert.equal(parsedPublic[0].thumbnailUrl, null);
 	assert.equal(parsedPublic[1].videoCount, 4);
 
 	const ownerChannelItem = PublicChannelPlaylistSchema.parse({
 		_id: 'pl-owner-private',
 		name: 'Watch Later',
 		description: 'Saved videos',
-		thumbnail: null,
+		thumbnailKey: null,
+		thumbnailUrl: null,
 		videoCount: 2,
 		updatedAt: '2026-12-03T00:00:00.000Z',
 		visibility: 'private',
@@ -142,7 +145,7 @@ test('ChannelPage uses guest-safe useChannelPlaylists with Retry and owner-aware
 	assert.match(channelPageSource, /ROUTES\.PLAYLISTS/);
 	assert.match(channelPageSource, /Manage playlists/);
 	assert.match(channelPageSource, /totalVideos=\{playlist\.videoCount\}/);
-	assert.match(channelPageSource, /firstVideoThumbnail=\{playlist\.thumbnail\}/);
+	assert.match(channelPageSource, /thumbnailUrl=\{playlist\.thumbnailUrl\}/);
 	assert.equal(channelPageSource.includes('Sign in to view playlists'), false);
 });
 

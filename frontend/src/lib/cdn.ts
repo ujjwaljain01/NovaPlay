@@ -37,7 +37,14 @@ export const resolveCdnUrl = (
 		return trimmed;
 	}
 
-	const normalizedKey = trimmed.replace(/^\/+/, '');
+	const normalizedKey = trimmed
+		.replace(/^\/+/, '')
+		.replace(/\/{2,}/g, '/')
+		.replace(/\/+$/, '');
+	if (!normalizedKey) {
+		return '';
+	}
+
 	const base = isNonEmptyString(baseUrl)
 		? baseUrl.trim().replace(/\/+$/, '')
 		: getCdnBaseUrl();

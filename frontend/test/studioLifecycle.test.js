@@ -20,9 +20,9 @@ const studioPageSource = readFileSync(
 	'utf8',
 );
 
-test('StudioVideoSchema validates PROCESSING, READY, FAILED, and legacy studio rows', () => {
+test('StudioVideoSchema validates QUEUED, PROCESSING, READY, and FAILED studio rows using root thumbnailKey', () => {
 	const base = {
-		_id: 'v1',
+		_id: '65f000000000000000000123',
 		title: 'My Video',
 		isPublished: true,
 		createdAt: '2026-01-01T00:00:00.000Z',
@@ -31,13 +31,31 @@ test('StudioVideoSchema validates PROCESSING, READY, FAILED, and legacy studio r
 	const processing = StudioVideoSchema.parse({
 		...base,
 		status: 'PROCESSING',
-		source: { s3Key: 'raw/v1/original.mp4', isWebPlayable: true },
-		playback: { hlsManifestKey: null, thumbnailKey: 'videos/thumbnails/t.jpg' },
+		thumbnailKey: 'videos/thumbnails/t.jpg',
+		thumbnailUrl: 'https://cdn.example/videos/thumbnails/t.jpg',
+		hlsUrl: null,
+		fallbackVideoUrl: 'https://cdn.example/videos/65f000000000000000000123/raw/source.mp4',
+		availableResolutions: [],
+		source: {
+			s3Key: 'videos/65f000000000000000000123/raw/source.mp4',
+			isWebPlayable: true,
+		},
+		playback: { hlsManifestKey: null, availableResolutions: [] },
 		processing: { progress: 65, error: null },
 	});
 	assert.equal(processing.status, 'PROCESSING');
+	assert.equal(processing.thumbnailKey, 'videos/thumbnails/t.jpg');
 	assert.equal(processing.source?.isWebPlayable, true);
 	assert.equal(processing.processing?.progress, 65);
+
+	const queued = StudioVideoSchema.parse({
+		...base,
+		status: 'QUEUED',
+		thumbnailKey: null,
+		thumbnailUrl: null,
+	});
+	assert.equal(queued.status, 'QUEUED');
+	assert.equal(queued.thumbnailUrl, null);
 
 	const failed = StudioVideoSchema.parse({
 		...base,
@@ -46,15 +64,6 @@ test('StudioVideoSchema validates PROCESSING, READY, FAILED, and legacy studio r
 	});
 	assert.equal(failed.status, 'FAILED');
 	assert.equal(failed.processing?.error, 'Missing video stream');
-
-	const legacy = StudioVideoSchema.parse({
-		...base,
-		thumbnail: 'https://cdn.example/legacy.jpg',
-		videoFile: 'https://cdn.example/legacy.mp4',
-		duration: 40,
-	});
-	assert.equal(legacy.status, undefined);
-	assert.equal(legacy.videoFile, 'https://cdn.example/legacy.mp4');
 });
 
 test('useMyVideos polls every 5s when any video has status PROCESSING', () => {

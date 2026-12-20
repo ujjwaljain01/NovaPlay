@@ -73,7 +73,7 @@ test('optimistic comment helpers create pending temp comment, prepend, reconcile
 test('Watch Later optimistic helpers update detail and user playlist list without duplicating existing entries', () => {
 	const stub = buildFallbackWatchLaterStub('vid_2', {
 		title: 'Demo Video',
-		thumbnail: 'https://cdn.example.com/thumb.jpg',
+		thumbnailUrl: 'https://cdn.example.com/thumb.jpg',
 		duration: 95,
 	});
 
@@ -88,7 +88,7 @@ test('Watch Later optimistic helpers update detail and user playlist list withou
 			{
 				_id: 'vid_1',
 				title: 'First',
-				thumbnail: '',
+				thumbnailUrl: null,
 				duration: 30,
 			},
 		],
@@ -120,7 +120,7 @@ test('Watch Later optimistic helpers update detail and user playlist list withou
 			isSystem: true,
 			systemType: 'watch_later',
 			totalVideos: 1,
-			firstVideoThumbnail: null,
+			thumbnailUrl: null,
 			videos: ['vid_1'],
 		},
 	];
@@ -135,7 +135,7 @@ test('Watch Later optimistic helpers update detail and user playlist list withou
 	assert.deepEqual(updatedLists[1].videos, ['vid_1', 'vid_2']);
 	assert.equal(updatedLists[1].totalVideos, 2);
 	assert.equal(
-		updatedLists[1].firstVideoThumbnail,
+		updatedLists[1].thumbnailUrl,
 		'https://cdn.example.com/thumb.jpg',
 	);
 });

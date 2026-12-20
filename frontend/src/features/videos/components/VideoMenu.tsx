@@ -145,7 +145,7 @@ export function VideoMenu({
 			video: {
 				_id: videoId,
 				title: title ?? 'Saved video',
-				thumbnail: thumbnail ?? '',
+				thumbnailUrl: thumbnail || null,
 				duration: duration ?? 0,
 				owner: ownerName ? { _id: '', fullName: ownerName } : undefined,
 			},

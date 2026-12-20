@@ -13,7 +13,7 @@ export function ChannelVideoCard({ video }: ChannelVideoCardProps) {
 				video={{
 					_id: video._id,
 					title: video.title,
-					thumbnail: video.thumbnail,
+					thumbnailUrl: video.thumbnailUrl ?? null,
 					duration: video.duration,
 					views: video.views,
 					createdAt: video.createdAt,

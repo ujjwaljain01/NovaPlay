@@ -1,18 +1,19 @@
 import { Link } from 'react-router-dom';
 
 import { formatDuration } from '@/lib/format-duration';
+import { DEFAULT_THUMBNAIL_URL, getThumbnailSrc } from '@/lib/media-fallback';
 
 interface VideoThumbnailProps {
 	id: string;
 	title: string;
-	thumbnail: string;
+	thumbnailUrl?: string | null;
 	duration: number;
 }
 
 export function VideoThumbnail({
 	id,
 	title,
-	thumbnail,
+	thumbnailUrl,
 	duration,
 }: VideoThumbnailProps) {
 	return (
@@ -21,9 +22,14 @@ export function VideoThumbnail({
 			className="video-thumbnail group relative block aspect-video overflow-hidden rounded-[4px]"
 		>
 			<img
-				src={thumbnail}
+				src={getThumbnailSrc(thumbnailUrl)}
 				alt={title}
 				loading="lazy"
+				onError={(e) => {
+					if (e.currentTarget.src !== DEFAULT_THUMBNAIL_URL) {
+						e.currentTarget.src = DEFAULT_THUMBNAIL_URL;
+					}
+				}}
 				className="aspect-video h-full w-full object-cover"
 			/>
 

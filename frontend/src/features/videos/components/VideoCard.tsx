@@ -31,7 +31,7 @@ export function VideoCard({
 				<VideoThumbnail
 					id={video._id}
 					title={video.title}
-					thumbnail={video.thumbnail}
+					thumbnailUrl={video.thumbnailUrl}
 					duration={video.duration}
 					compact
 				/>
@@ -49,7 +49,7 @@ export function VideoCard({
 						<VideoMenu
 							videoId={video._id}
 							title={video.title}
-							thumbnail={video.thumbnail}
+							thumbnail={video.thumbnailUrl ?? ''}
 							duration={video.duration}
 							ownerName={fullName}
 							triggerClassName="-mr-1 -mt-0.5 h-7 w-7 shrink-0"
@@ -88,7 +88,7 @@ export function VideoCard({
 			<VideoThumbnail
 				id={video._id}
 				title={video.title}
-				thumbnail={video.thumbnail}
+				thumbnailUrl={video.thumbnailUrl}
 				duration={video.duration}
 			/>
 
@@ -104,7 +104,7 @@ export function VideoCard({
 				<VideoMenu
 					videoId={video._id}
 					title={video.title}
-					thumbnail={video.thumbnail}
+					thumbnail={video.thumbnailUrl ?? ''}
 					duration={video.duration}
 					ownerName={
 						typeof video.owner === 'object' && video.owner !== null

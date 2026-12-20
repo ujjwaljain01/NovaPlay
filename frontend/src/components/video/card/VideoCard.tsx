@@ -14,7 +14,7 @@ export function VideoCard({ video }: VideoCardProps) {
 			<VideoThumbnail
 				id={video._id}
 				title={video.title}
-				thumbnail={video.thumbnail}
+				thumbnailUrl={video.thumbnailUrl}
 				duration={video.duration}
 			/>
 
