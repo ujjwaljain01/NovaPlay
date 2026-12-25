@@ -1,5 +1,6 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { cn } from '@/lib/utils';
 import { LogoLoader } from './LogoLoader';
 import type {
 	LogoLoaderPlacement,
@@ -26,40 +27,78 @@ export function LoadingTransition({
 	className,
 }: LoadingTransitionProps) {
 	const shouldReduceMotion = useReducedMotion();
+	const [hasLoadedFromSkeleton, setHasLoadedFromSkeleton] = useState(isLoading);
 
-	if (shouldReduceMotion) {
+	if (isLoading && !hasLoadedFromSkeleton) {
+		setHasLoadedFromSkeleton(true);
+	}
+
+	// Content-shaped skeletons already match the loaded layout: hand off via an
+	// in-place cross-dissolve overlay (zero blank gap, zero layout shift, no y jump).
+	if (loader) {
 		return (
-			<div className={className}>
-				{isLoading
-					? (loader ?? (
-							<LogoLoader
-								size={size}
-								placement={placement}
-								ariaLabel={ariaLabel}
-							/>
-						))
-					: children}
+			<div className={cn('relative', className)}>
+				<AnimatePresence initial={false}>
+					{isLoading ? (
+						<motion.div
+							key="skeleton-loader"
+							data-skeleton-handoff="loader"
+							initial={false}
+							animate={{ opacity: 1, scale: 1 }}
+							exit={{
+								opacity: 0,
+								scale: shouldReduceMotion ? 1 : 0.996,
+							}}
+							transition={{
+								duration: shouldReduceMotion ? 0.14 : 0.24,
+								ease: [0.4, 0, 0.2, 1],
+							}}
+							style={{ transformOrigin: 'top center' }}
+						>
+							{loader}
+						</motion.div>
+					) : null}
+				</AnimatePresence>
+
+				{!isLoading ? (
+					<motion.div
+						key="skeleton-content"
+						data-skeleton-handoff="content"
+						initial={
+							hasLoadedFromSkeleton
+								? {
+										opacity: 0,
+										scale: shouldReduceMotion ? 1 : 0.996,
+									}
+								: false
+						}
+						animate={{ opacity: 1, scale: 1 }}
+						transition={{
+							duration: shouldReduceMotion ? 0.16 : 0.28,
+							ease: [0.16, 1, 0.3, 1],
+						}}
+						style={{ transformOrigin: 'top center' }}
+					>
+						{children}
+					</motion.div>
+				) : null}
 			</div>
 		);
 	}
 
-	// Content-shaped skeletons already match the loaded layout: swap directly
-	// without `mode="wait"` blank gaps or vertical `y` shifts.
-	if (loader) {
-		if (isLoading) {
-			return <div className={className}>{loader}</div>;
-		}
-
+	if (shouldReduceMotion) {
 		return (
-			<motion.div
-				key="loaded-skeleton-content"
-				initial={{ opacity: 0 }}
-				animate={{ opacity: 1 }}
-				transition={{ duration: 0.16, ease: 'easeOut' }}
-				className={className}
-			>
-				{children}
-			</motion.div>
+			<div className={className}>
+				{isLoading ? (
+					<LogoLoader
+						size={size}
+						placement={placement}
+						ariaLabel={ariaLabel}
+					/>
+				) : (
+					children
+				)}
+			</div>
 		);
 	}
 

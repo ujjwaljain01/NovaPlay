@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { MaskRevealImage } from '@/components/motion';
 import { DEFAULT_COVER_URL, getCoverImageSrc } from '@/lib/media-fallback';
 import { cn } from '@/lib/utils';
 
@@ -9,9 +10,9 @@ interface CoverBannerImageProps {
 }
 
 /**
- * Renders a channel cover banner with automatic fallback to DEFAULT_COVER_URL
- * (and a themed CSS surface if the fallback asset itself fails) so broken URLs
- * never expose raw alt text.
+ * Renders a channel cover banner with a motion mask-to-reveal shutter and
+ * automatic fallback to DEFAULT_COVER_URL (or a themed CSS surface if the
+ * fallback asset itself fails) so broken URLs never expose raw alt text.
  */
 export function CoverBannerImage({
 	src,
@@ -19,11 +20,7 @@ export function CoverBannerImage({
 	className,
 }: CoverBannerImageProps) {
 	const resolvedSrc = getCoverImageSrc(src);
-	const [failedPrimarySrc, setFailedPrimarySrc] = useState<string | null>(null);
 	const [fallbackFailed, setFallbackFailed] = useState(false);
-
-	const activeSrc =
-		failedPrimarySrc === resolvedSrc ? DEFAULT_COVER_URL : resolvedSrc;
 
 	if (fallbackFailed) {
 		return (
@@ -33,23 +30,22 @@ export function CoverBannerImage({
 				className={cn(
 					'h-full w-full bg-gradient-to-br from-[var(--muted)] via-[var(--card)] to-[var(--accent)]',
 					className,
-					
 				)}
 			/>
 		);
 	}
 
 	return (
-		<img
-			src={activeSrc}
+		<MaskRevealImage
+			src={resolvedSrc}
+			fallbackSrc={DEFAULT_COVER_URL}
 			alt={alt}
-			onError={() => {
-				if (activeSrc !== DEFAULT_COVER_URL) {
-					setFailedPrimarySrc(resolvedSrc);
-				} else {
-					setFallbackFailed(true);
-				}
-			}}
+			direction="center"
+			duration={0.82}
+			scaleFrom={1.04}
+			loading="eager"
+			onFinalError={() => setFallbackFailed(true)}
+			wrapperClassName="bg-black"
 			className={cn('h-full w-full bg-black object-contain', className)}
 		/>
 	);

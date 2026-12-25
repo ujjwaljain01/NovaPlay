@@ -1,7 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { resolveWatchPlaybackState } from '../src/features/videos/utils/watch-playback.ts';
+import {
+	resolveWatchAutoPlayOnLoad,
+	resolveWatchPlaybackState,
+} from '../src/features/videos/utils/watch-playback.ts';
 
 const videoInfoBarSource = readFileSync(
 	new URL(
@@ -172,8 +175,62 @@ test('resolveWatchPlaybackState handles READY HLS, PROCESSING/QUEUED progressive
 test('WatchPage integrates resolveWatchPlaybackState, resolveRuntimeHlsFallback, placeholder, and failed retry UI', () => {
 	assert.match(watchPageSource, /resolveWatchPlaybackState/);
 	assert.match(watchPageSource, /resolveRuntimeHlsFallback/);
+	assert.match(watchPageSource, /resolveWatchAutoPlayOnLoad/);
+	assert.match(watchPageSource, /autoplayOnLoad:\s*true/);
+	assert.match(watchPageSource, /autoPlay=\{autoPlayOnLoad\}/);
 	assert.match(watchPageSource, /playbackState\.mode === 'progressive-fallback'/);
 	assert.match(watchPageSource, /watch-processing-placeholder/);
 	assert.match(watchPageSource, /watch-failed-stage/);
 	assert.match(watchPageSource, /useRetryVideoTranscode/);
+});
+
+test('resolveWatchAutoPlayOnLoad enables autoplay on in-app PUSH/Up Next transitions and disables it on direct load/refresh', () => {
+	// Direct URL load, refresh (even if route state persisted), or Back/Forward -> false
+	assert.equal(
+		resolveWatchAutoPlayOnLoad({ navigationType: 'POP', locationState: null }),
+		false,
+	);
+	assert.equal(
+		resolveWatchAutoPlayOnLoad({
+			navigationType: 'POP',
+			locationState: { autoplayOnLoad: true },
+		}),
+		false,
+	);
+
+	// Standard in-app navigation via video link -> true
+	assert.equal(
+		resolveWatchAutoPlayOnLoad({ navigationType: 'PUSH', locationState: null }),
+		true,
+	);
+
+	// Explicit Up Next / route state overrides
+	assert.equal(
+		resolveWatchAutoPlayOnLoad({
+			navigationType: 'PUSH',
+			locationState: { autoplayOnLoad: true },
+		}),
+		true,
+	);
+	assert.equal(
+		resolveWatchAutoPlayOnLoad({
+			navigationType: 'PUSH',
+			locationState: { autoplayOnLoad: false },
+		}),
+		false,
+	);
+	assert.equal(
+		resolveWatchAutoPlayOnLoad({
+			navigationType: 'REPLACE',
+			locationState: { autoplayOnLoad: true },
+		}),
+		true,
+	);
+	assert.equal(
+		resolveWatchAutoPlayOnLoad({
+			navigationType: 'REPLACE',
+			locationState: null,
+		}),
+		false,
+	);
 });

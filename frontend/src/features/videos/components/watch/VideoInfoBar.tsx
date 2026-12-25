@@ -9,6 +9,7 @@ import {
 } from '@/components/icons';
 import { toast } from 'sonner';
 
+import { SaveButton } from '@/components/common/SaveButton';
 import { Button } from '@/components/ui/button';
 import {
 	Tooltip,
@@ -28,6 +29,7 @@ export interface VideoInfoBarProps {
 	createdAt: string;
 	likeCount: number;
 	isLiked: boolean;
+	isSaved?: boolean;
 	isAuthenticated: boolean;
 	isLikePending?: boolean;
 	onToggleLike: () => void;
@@ -45,6 +47,7 @@ export function VideoInfoBar({
 	createdAt,
 	likeCount,
 	isLiked,
+	isSaved = false,
 	isAuthenticated,
 	isLikePending = false,
 	onToggleLike,
@@ -221,19 +224,25 @@ export function VideoInfoBar({
 					<Tooltip>
 						<TooltipTrigger
 							render={
-								<Button
+								<SaveButton
 									variant="secondary"
 									size="sm"
+									isSaved={isSaved}
+									idleIcon={<BookmarkSimpleIcon size={18} aria-hidden="true" />}
 									onClick={handleSave}
-									aria-label="Save to playlist"
-									className="hidden h-9 gap-1.5 rounded-[3px] px-4 text-xs font-semibold sm:inline-flex [@media(pointer:coarse)]:min-h-11"
+									aria-pressed={isSaved}
+									aria-label={
+										isSaved
+											? 'Saved to playlist — manage playlists'
+											: 'Save to playlist'
+									}
+									className="hidden h-9 rounded-[3px] px-4 text-xs font-semibold sm:inline-flex [@media(pointer:coarse)]:min-h-11"
 								/>
 							}
-						>
-							<BookmarkSimpleIcon size={18} aria-hidden="true" />
-							<span>Save</span>
-						</TooltipTrigger>
-						<TooltipContent>Save to</TooltipContent>
+						/>
+						<TooltipContent>
+							{isSaved ? 'Saved — manage playlists' : 'Save to'}
+						</TooltipContent>
 					</Tooltip>
 
 					<VideoMenu

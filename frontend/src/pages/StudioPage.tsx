@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { FeatherIcon, VideoCameraIcon } from '@/components/icons';
+import { ConfirmDeleteModal } from '@/components/common/ConfirmDeleteModal';
 import { ErrorBoundary } from '@/components/common/ErrorBoundary';
 import { Button } from '@/components/ui/button';
 import { useAuthStore } from '@/features/auth/auth.store';
 import { StudioAnalyticsSection } from '@/features/studio/components/StudioAnalyticsSection';
 import { StudioStatsGrid } from '@/features/studio/components/StudioStatsGrid';
 import { StudioTweetsManager } from '@/features/studio/components/StudioTweetsManager';
-import { StudioVideoDeleteDialog } from '@/features/studio/components/StudioVideoDeleteDialog';
 import { StudioVideosTable } from '@/features/studio/components/StudioVideosTable';
 import { useDeleteStudioVideo } from '@/features/studio/hooks/useDeleteStudioVideo';
 import { useMyVideos } from '@/features/studio/hooks/useMyVideos';
@@ -87,7 +87,7 @@ export default function StudioPage() {
 						className={cn('gap-2 rounded-[3px]')}
 					>
 						<VideoCameraIcon size={16} />
-						<span>Your Videos</span>
+						<span>Videos</span>
 					</Button>
 					<Button
 						type="button"
@@ -141,12 +141,16 @@ export default function StudioPage() {
 					</section>
 				)}
 
-				<StudioVideoDeleteDialog
+				<ConfirmDeleteModal
 					open={!!deletingVideo}
 					onOpenChange={(open) => {
 						if (!open) setDeletingVideo(null);
 					}}
-					videoTitle={deletingVideo?.title ?? ''}
+					title="Delete video"
+					description="This video will also be removed from all playlists and watch history."
+					itemPreview={deletingVideo?.title}
+					permanent
+					confirmLabel="Hold to delete video"
 					isPending={deleteVideoMutation.isPending}
 					onConfirm={() => {
 						if (!deletingVideo) return;

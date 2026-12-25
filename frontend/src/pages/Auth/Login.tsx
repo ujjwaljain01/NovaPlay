@@ -10,7 +10,7 @@ export default function LoginPage() {
             </div>
 
             {/* Centered Login Form Wrapper */}
-            <div>
+            <div data-modal-stage-surface="">
                 <LoginForm />
             </div>
         </div>

@@ -44,7 +44,6 @@ interface VideoPlayerProps {
 	className?: string;
 }
 
-const PLAYING_CONTROLS_HIDE_DELAY_MS = 2000;
 const SeekBackward10CueIcon = defaultLayoutIcons.SeekButton.Backward;
 const SeekForward10CueIcon = defaultLayoutIcons.SeekButton.Forward;
 
@@ -216,50 +215,39 @@ export function VideoPlayer({
 		playerRef.current?.controls?.show(0);
 	}, []);
 
-	const showControlsWithDelay = useCallback(() => {
-		playerRef.current?.controls?.show(PLAYING_CONTROLS_HIDE_DELAY_MS);
-	}, []);
-
 	const togglePlayPause = useCallback(() => {
 		const player = playerRef.current;
 		if (!player) return;
-		showControlsWithDelay();
 		if (player.paused) {
 			void player.play().catch(() => toast.error('Playback could not start'));
 		} else {
 			void player.pause().catch(() => toast.error('Playback could not pause'));
 		}
-	}, [showControlsWithDelay]);
+	}, []);
 
-	const toggleTouchControls = useCallback(() => {
-		const player = playerRef.current;
-		if (!player) return;
-		if (player.paused) {
-			showControlsAwake();
-			return;
-		}
-		if (player.controls?.showing) {
-			player.controls.hide(0);
-		} else {
-			showControlsWithDelay();
-		}
-	}, [showControlsAwake, showControlsWithDelay]);
+	const toggleTouchControls = useCallback(
+		(wasControlsShowing: boolean) => {
+			const player = playerRef.current;
+			if (!player) return;
+			if (player.paused) {
+				showControlsAwake();
+				return;
+			}
+			if (wasControlsShowing) {
+				player.controls?.hide(0);
+			}
+		},
+		[showControlsAwake],
+	);
 
 	const toggleFullscreen = useCallback(() => {
 		const player = playerRef.current;
 		if (!player) return;
-		showControlsWithDelay();
 		const fullscreen = player.el?.ownerDocument.fullscreenElement;
 		void (fullscreen
 			? player.exitFullscreen().catch(() => toast.error('Could not exit fullscreen'))
 			: player.enterFullscreen().catch(() => toast.error('Fullscreen is unavailable')));
-	}, [showControlsWithDelay]);
-
-	const handleUserActivity = useCallback(() => {
-		if (playerRef.current && !playerRef.current.paused) {
-			showControlsWithDelay();
-		}
-	}, [showControlsWithDelay]);
+	}, []);
 
 	const {
 		speedBoost,
@@ -273,7 +261,6 @@ export function VideoPlayer({
 		onTogglePlayPause: togglePlayPause,
 		onToggleTouchControls: toggleTouchControls,
 		onToggleFullscreen: toggleFullscreen,
-		onActivity: handleUserActivity,
 	});
 
 	useEffect(() => {
@@ -310,13 +297,11 @@ export function VideoPlayer({
 
 	const handlePlay = () => {
 		endedFiredRef.current = false;
-		showControlsWithDelay();
 		onPlay?.();
 	};
 
 	const handlePlaying = () => {
 		endedFiredRef.current = false;
-		showControlsWithDelay();
 		onPlaying?.();
 	};
 
@@ -362,7 +347,6 @@ export function VideoPlayer({
 			} else if (key === 'm') {
 				event.preventDefault();
 				event.stopImmediatePropagation();
-				showControlsWithDelay();
 				player.muted = !player.muted;
 			} else if (key === 'f') {
 				event.preventDefault();
@@ -371,7 +355,6 @@ export function VideoPlayer({
 			} else if (key === 'j' || key === 'l') {
 				event.preventDefault();
 				event.stopImmediatePropagation();
-				showControlsWithDelay();
 				const delta = key === 'j' ? -PLAYER_SEEK_STEP_SECONDS : PLAYER_SEEK_STEP_SECONDS;
 				player.currentTime = computeClampedSeekTime(
 					player.currentTime,
@@ -381,15 +364,14 @@ export function VideoPlayer({
 				recordSeekFeedback(delta < 0 ? 'backward' : 'forward');
 			}
 		},
-		[recordSeekFeedback, showControlsWithDelay, toggleFullscreen, togglePlayPause],
+		[recordSeekFeedback, toggleFullscreen, togglePlayPause],
 	);
 
 	const handleSeekControlClick = useCallback(
 		(direction: 'backward' | 'forward') => {
-			showControlsWithDelay();
 			recordSeekFeedback(direction);
 		},
-		[recordSeekFeedback, showControlsWithDelay],
+		[recordSeekFeedback],
 	);
 
 	useEffect(() => {
@@ -399,8 +381,6 @@ export function VideoPlayer({
 
 	return (
 		<div
-			onPointerMove={handleUserActivity}
-			onKeyDown={handleUserActivity}
 			className={`overflow-hidden rounded-none bg-black shadow-none ring-0 ${className}`}
 		>
 			<MediaPlayer
@@ -410,7 +390,6 @@ export function VideoPlayer({
 				poster={poster}
 				autoPlay={autoPlay}
 				playsInline
-				controlsDelay={PLAYING_CONTROLS_HIDE_DELAY_MS}
 				hideControlsOnMouseLeave={false}
 				onPlay={handlePlay}
 				onPlaying={handlePlaying}

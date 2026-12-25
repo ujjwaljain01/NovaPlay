@@ -1,10 +1,12 @@
 import { useEffect, useRef } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { motion } from 'motion/react';
 import { ArrowLeftIcon, ChatTeardropTextIcon } from '@/components/icons';
 import { ErrorBoundary } from '@/components/common/ErrorBoundary';
 import { EmptyState } from '@/components/common/EmptyState';
 import { LoadingTransition } from '@/components/common/LoadingTransition';
 import { QueryErrorState } from '@/components/common/QueryErrorState';
+import { useCardExpandTarget } from '@/components/motion';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { CommentSection } from '@/features/comments/components/CommentSection';
@@ -14,6 +16,7 @@ import {
 	useTweet,
 	useTweets,
 } from '@/features/tweets';
+import { cn } from '@/lib/utils';
 import { ROUTES } from '@/routes/route-paths';
 
 export default function TweetWatchPage() {
@@ -21,8 +24,13 @@ export default function TweetWatchPage() {
 	const navigate = useNavigate();
 	const location = useLocation();
 	const commentsSectionRef = useRef<HTMLDivElement>(null);
+	const detailCardStageRef = useRef<HTMLDivElement>(null);
+	const skeletonCardStageRef = useRef<HTMLDivElement>(null);
 
 	const { data: tweet, isLoading, isError, isFetching, refetch } = useTweet(tweetId);
+	const isMaskingLoadedCard = useCardExpandTarget('tweet', tweetId, detailCardStageRef, Boolean(tweet));
+	const isMaskingSkeletonCard = useCardExpandTarget('tweet', tweetId, skeletonCardStageRef, isLoading);
+	const isMaskingCard = tweet ? isMaskingLoadedCard : isMaskingSkeletonCard;
 	const { data: tweetFeed } = useTweets({ limit: 8 });
 	const recommendations =
 		tweetFeed?.docs.filter((item) => item._id !== tweetId).slice(0, 6) ?? [];
@@ -68,7 +76,7 @@ export default function TweetWatchPage() {
 					size="lg"
 					placement="page"
 					ariaLabel="Loading tweet"
-					loader={<TweetWatchSkeleton />}
+					loader={<TweetWatchSkeleton cardRef={skeletonCardStageRef} />}
 				>
 					{isError ? (
 						<QueryErrorState
@@ -100,41 +108,58 @@ export default function TweetWatchPage() {
 						/>
 					) : (
 						<>
-							<TweetDetailCard
-								key={tweet._id}
-								tweet={tweet}
-								onCommentClick={handleFocusComments}
-							/>
-
-							<Separator className="my-6 bg-[var(--border)]/60" />
-
-							<div id="comments" ref={commentsSectionRef}>
-								<CommentSection
-									targetId={tweet._id}
-									enableReplies
-									totalCommentsCount={tweet.commentsCount}
+							<div
+								ref={detailCardStageRef}
+								className={cn(
+									'transition-opacity duration-200 ease-[cubic-bezier(0.16,1,0.3,1)]',
+									isMaskingLoadedCard ? 'opacity-0' : 'opacity-100',
+								)}
+							>
+								<TweetDetailCard
+									key={tweet._id}
+									tweet={tweet}
+									onCommentClick={handleFocusComments}
 								/>
 							</div>
 
-							{recommendations.length > 0 ? (
-								<div className="space-y-4">
-									{recommendations.map((recommendedTweet) => (
-										<TweetDetailCard
-											key={recommendedTweet._id}
-											tweet={recommendedTweet}
-											hideCommentsAction
-											onCardClick={() =>
-												navigate(
-													ROUTES.TWEET_WATCH.replace(
-														':tweetId',
-														recommendedTweet._id,
-													),
-												)
-											}
-										/>
-									))}
+							<motion.div
+								animate={{
+									opacity: isMaskingCard ? 0 : 1,
+									y: isMaskingCard ? 10 : 0,
+								}}
+								transition={{ duration: 0.42, ease: [0.16, 1, 0.3, 1] }}
+								className="space-y-6"
+							>
+								<Separator className="my-6 bg-[var(--border)]/60" />
+
+								<div id="comments" ref={commentsSectionRef}>
+									<CommentSection
+										targetId={tweet._id}
+										enableReplies
+										totalCommentsCount={tweet.commentsCount}
+									/>
 								</div>
-							) : null}
+
+								{recommendations.length > 0 ? (
+									<div className="space-y-4">
+										{recommendations.map((recommendedTweet) => (
+											<TweetDetailCard
+												key={recommendedTweet._id}
+												tweet={recommendedTweet}
+												hideCommentsAction
+												onCardClick={() =>
+													navigate(
+														ROUTES.TWEET_WATCH.replace(
+															':tweetId',
+															recommendedTweet._id,
+														),
+													)
+												}
+											/>
+										))}
+									</div>
+								) : null}
+							</motion.div>
 						</>
 					)}
 				</LoadingTransition>

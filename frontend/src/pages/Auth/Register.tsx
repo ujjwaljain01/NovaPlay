@@ -13,7 +13,7 @@ export default function RegisterPage() {
 		</div>
 
 		{/* Centered Login Form Wrapper */}
-		<div>
+		<div data-modal-stage-surface="">
 			<RegisterForm />
 		</div>
 	</div>

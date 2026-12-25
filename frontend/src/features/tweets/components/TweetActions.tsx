@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type MouseEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
 	ChatCircleIcon,
@@ -6,6 +6,7 @@ import {
 	CheckIcon,
 } from '@/components/icons';
 import { Button } from '@/components/ui/button';
+import { copyToClipboard } from '@/lib/share';
 import type { Tweet } from '../types/tweet.types';
 import type { TweetReactionState } from '../hooks/useTweetReaction';
 import { TweetReactionControl } from './TweetReactionControl';
@@ -26,16 +27,22 @@ export function TweetActions({
 }: Props) {
 	const navigate = useNavigate();
 	const [copied, setCopied] = useState(false);
+	const commentsCount = tweet.commentsCount ?? 0;
 
-	const handleShare = (e: React.MouseEvent) => {
+	const handleShare = async (e: MouseEvent) => {
 		e.stopPropagation();
-		navigator.clipboard.writeText(`${window.location.origin}/tweets/${tweet._id}`);
-		setCopied(true);
-		toast.success('Link copied to clipboard');
-		setTimeout(() => setCopied(false), 2000);
+		const targetUrl = `${window.location.origin}/tweets/${tweet._id}`;
+		const result = await copyToClipboard(targetUrl);
+		if (result.status === 'copied') {
+			setCopied(true);
+			toast.success('Link copied to clipboard');
+			setTimeout(() => setCopied(false), 2000);
+			return;
+		}
+		toast.error('Unable to copy link. Please copy the URL from your browser address bar.');
 	};
 
-	const handleComment = (e: React.MouseEvent) => {
+	const handleComment = (e: MouseEvent) => {
 		e.stopPropagation();
 		if (onCommentClick) {
 			onCommentClick();
@@ -45,7 +52,7 @@ export function TweetActions({
 	};
 
 	return (
-		<div className="ml-12 mt-4 flex items-center justify-between border-t border-border/40 pt-3">
+		<div className="ml-12 mt-4 flex items-center justify-between border-t border-border/55 pt-2.5">
 			<TweetReactionControl {...reaction} />
 
 			{!hideCommentsAction ? (
@@ -54,10 +61,11 @@ export function TweetActions({
 					variant="ghost"
 					size="sm"
 					onClick={handleComment}
-					className="gap-1.5 rounded-[3px] px-2.5 text-xs text-muted-foreground transition-colors hover:bg-muted/40 hover:text-foreground"
+					aria-label={`View comments, ${commentsCount} ${commentsCount === 1 ? 'comment' : 'comments'}`}
+					className="h-8 gap-1.5 rounded-[3px] px-2.5 text-xs text-muted-foreground transition-colors hover:bg-[var(--accent)] hover:text-foreground [@media(pointer:coarse)]:min-h-10"
 				>
-					<ChatCircleIcon size={18} />
-					<span className="tabular-numerics">{tweet.commentsCount ?? 0}</span>
+					<ChatCircleIcon size={18} aria-hidden="true" />
+					<span className="tabular-numerics">{commentsCount}</span>
 				</Button>
 			) : null}
 
@@ -65,17 +73,21 @@ export function TweetActions({
 				type="button"
 				variant="ghost"
 				size="sm"
-				onClick={handleShare}
-				className="rounded-[3px] px-2.5 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+				onClick={(e) => {
+					void handleShare(e);
+				}}
+				aria-label={copied ? 'Tweet link copied' : 'Copy link to tweet'}
+				className="h-8 rounded-[3px] px-2.5 text-xs text-muted-foreground transition-colors hover:bg-[var(--accent)] hover:text-foreground [@media(pointer:coarse)]:min-h-10"
 			>
 				{copied ? (
 					<CheckIcon
 						data-copy-feedback
 						size={14}
 						className="text-[var(--success)]"
+						aria-hidden="true"
 					/>
 				) : (
-					<ShareNetworkIcon size={18} />
+					<ShareNetworkIcon size={18} aria-hidden="true" />
 				)}
 			</Button>
 		</div>

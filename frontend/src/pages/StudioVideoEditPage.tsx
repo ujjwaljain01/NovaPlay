@@ -6,6 +6,7 @@ import { useAuthStore } from '@/features/auth/auth.store';
 import { StudioVideoEditForm } from '@/features/studio/components/StudioVideoEditForm';
 import { useUpdateStudioVideo } from '@/features/studio/hooks/useUpdateStudioVideo';
 import { useVideo } from '@/features/videos/hooks/useVideo';
+import { useSavedConfirmation } from '@/hooks/useSavedConfirmation';
 import { ROUTES } from '@/routes/route-paths';
 import { useNavigate, useParams } from 'react-router-dom';
 
@@ -28,6 +29,7 @@ export default function StudioVideoEditPage() {
 	const userId = useAuthStore((state) => state.user?._id ?? '');
 	const { data: video, error, isError, isPending } = useVideo(videoId ?? '');
 	const updateVideoMutation = useUpdateStudioVideo();
+	const saveFeedback = useSavedConfirmation();
 
 	const returnToStudio = () => navigate(ROUTES.STUDIO, { replace: true });
 
@@ -97,13 +99,14 @@ export default function StudioVideoEditPage() {
 				key={video._id}
 				video={video}
 				isPending={updateVideoMutation.isPending}
+				isSaved={saveFeedback.isSaved}
 				onCancel={returnToStudio}
 				onSubmit={async (values) => {
 					await updateVideoMutation.mutateAsync({
 						videoId: video._id,
 						...values,
 					});
-					returnToStudio();
+					saveFeedback.triggerSaved(returnToStudio);
 				}}
 			/>
 		</div>

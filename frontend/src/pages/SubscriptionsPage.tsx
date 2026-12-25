@@ -5,6 +5,7 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { LoadingTransition } from '@/components/common/LoadingTransition';
 import { LogoLoader } from '@/components/common/LogoLoader';
 import { QueryErrorState } from '@/components/common/QueryErrorState';
+import { RubberBandGridContainer } from '@/components/motion';
 import { SidebarSignInPrompt } from '@/components/navigation/sidebar/SidebarSignInPrompt';
 import { Button } from '@/components/ui/button';
 import { CONTENT_GRID_CLASSES } from '@/constants/content-grid';
@@ -64,7 +65,7 @@ export default function SubscriptionsPage() {
 
 	return (
 		<ErrorBoundary>
-			<div className="mx-auto max-w-[1440px] space-y-6 px-6 py-6 xl:px-8">
+			<RubberBandGridContainer className="mx-auto max-w-[1440px] space-y-6 px-6 py-6 xl:px-8">
 				<header className="space-y-1">
 					<h1 className="text-[21px] font-semibold tracking-[-0.02em] leading-snug text-foreground">
 						Subscriptions
@@ -160,7 +161,7 @@ export default function SubscriptionsPage() {
 						</>
 					)}
 				</LoadingTransition>
-			</div>
+			</RubberBandGridContainer>
 		</ErrorBoundary>
 	);
 }

@@ -2,9 +2,9 @@ import { Skeleton } from '@/components/ui/skeleton';
 
 export function TweetCardSkeleton() {
 	return (
-		<div className="flex flex-col justify-between rounded-[4px] border border-border/60 bg-card/50 p-5 shadow-none">
+		<div className="flex flex-col justify-between rounded-[4px] border border-border/70 bg-card/50 p-5 shadow-none">
 			<div>
-				<div className="mb-3.5 flex items-start justify-between gap-3">
+				<div className="mb-3 flex items-start justify-between gap-3">
 					<div className="flex items-start gap-3">
 						<Skeleton className="h-9 w-9 shrink-0 rounded-full" />
 						<div className="space-y-1.5">
@@ -24,7 +24,7 @@ export function TweetCardSkeleton() {
 				</div>
 			</div>
 
-			<div className="ml-12 mt-4 flex items-center justify-between border-t border-border/40 pt-3">
+			<div className="ml-12 mt-4 flex items-center justify-between border-t border-border/55 pt-2.5">
 				<Skeleton className="h-7 w-14 rounded-[3px]" />
 				<Skeleton className="h-7 w-14 rounded-[3px]" />
 				<Skeleton className="h-7 w-8 rounded-[3px]" />

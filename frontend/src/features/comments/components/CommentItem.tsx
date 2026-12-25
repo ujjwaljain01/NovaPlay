@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { DraftStatusBanner } from '@/components/common/DraftStatusBanner';
+import { LoadingTransition } from '@/components/common/LoadingTransition';
 import { PrefetchLink } from '@/components/common/PrefetchLink';
 import { usePersistedDraft } from '@/hooks/usePersistedDraft';
 import {
@@ -77,7 +78,8 @@ export function CommentItem({
 	const [draftContent, setDraftContent] = useState(comment.content);
 	const [isReplying, setIsReplying] = useState(false);
 	const [showReplies, setShowReplies] = useState(false);
-	const [optimisticReply, setOptimisticReply] = useState<EnrichedComment | null>(null);
+	const [optimisticReply, setOptimisticReply] =
+		useState<EnrichedComment | null>(null);
 
 	const rootCommentId = parentCommentId ?? comment._id;
 	const canReply = enableReplies;
@@ -87,7 +89,7 @@ export function CommentItem({
 	const edited = isCommentEdited(comment);
 	const isOptimisticPending = Boolean(
 		('isPending' in comment && comment.isPending) ||
-			isOptimisticCommentId(comment._id),
+		isOptimisticCommentId(comment._id),
 	);
 	const { mentionUsername, mentionToken, rest } = parseLeadingMention(
 		comment.content,
@@ -108,7 +110,11 @@ export function CommentItem({
 		flow: 'comment-edit',
 		entityId: comment._id,
 		userId: user?._id,
-		enabled: Boolean(user?._id && user._id === comment.owner?._id && !isOptimisticPending),
+		enabled: Boolean(
+			user?._id &&
+			user._id === comment.owner?._id &&
+			!isOptimisticPending,
+		),
 		initialData: editInitialData,
 		isEmpty: (d) => !d.content.trim(),
 		isEqual: (a, b) => a.content.trim() === b.content.trim(),
@@ -221,14 +227,20 @@ export function CommentItem({
 			)}
 			aria-busy={isOptimisticPending || undefined}
 		>
-			<PrefetchLink to={`/channel/${owner?.username}`} className="shrink-0">
+			<PrefetchLink
+				to={`/channel/${owner?.username}`}
+				className="shrink-0"
+			>
 				<Avatar
 					className={cn(
 						'ring-1 ring-[var(--border)]',
 						isReply ? 'h-7 w-7' : 'h-9 w-9',
 					)}
 				>
-					<AvatarImage src={avatar} alt={owner?.fullName || owner?.username} />
+					<AvatarImage
+						src={avatar}
+						alt={owner?.fullName || owner?.username}
+					/>
 					<AvatarFallback className="bg-muted/40 text-[10px] font-semibold text-foreground">
 						{initials}
 					</AvatarFallback>
@@ -283,7 +295,9 @@ export function CommentItem({
 								disabled={updateCommentMutation.isPending}
 								onClick={handleSaveEdit}
 							>
-								{updateCommentMutation.isPending ? 'Saving...' : 'Save'}
+								{updateCommentMutation.isPending
+									? 'Saving...'
+									: 'Save'}
 							</Button>
 							<Button
 								type="button"
@@ -326,7 +340,9 @@ export function CommentItem({
 						<HeartIcon
 							size={14}
 							weight={isLiked ? 'fill' : 'regular'}
-							className={isLiked ? 'text-[var(--destructive)]' : ''}
+							className={
+								isLiked ? 'text-[var(--destructive)]' : ''
+							}
 						/>
 						{likesCount > 0 ? <span>{likesCount}</span> : null}
 					</Button>
@@ -369,7 +385,11 @@ export function CommentItem({
 							className="h-7 rounded-[3px] px-2 text-xs text-[var(--muted-foreground)] opacity-0 transition-opacity hover:text-[var(--destructive)] group-hover:opacity-100 focus-visible:opacity-100"
 							onClick={() => {
 								if (isOptimisticPending) return;
-								onDelete(comment._id, parentCommentId, !isReply ? replyCount : 0);
+								onDelete(
+									comment._id,
+									parentCommentId,
+									!isReply ? replyCount : 0,
+								);
 							}}
 						>
 							<TrashIcon size={14} />
@@ -381,17 +401,22 @@ export function CommentItem({
 					<div className="mt-3">
 						<CommentInput
 							key={`${comment._id}:${owner?.username ?? ''}`}
-							draftKey={{ flow: 'comment-reply', entityId: comment._id }}
+							draftKey={{
+								flow: 'comment-reply',
+								entityId: comment._id,
+							}}
 							compact
 							autoFocus
 							defaultExpanded
 							initialContent={
-								isReply && owner?.username ? `@${owner.username} ` : ''
+								isReply && owner?.username
+									? `@${owner.username} `
+									: ''
 							}
 							placeholder={`Reply to @${owner?.username ?? 'user'}...`}
 							submitLabel="Reply"
 							isPending={addReplyMutation.isPending}
-				onSubmitContent={handleSubmitReply}
+							onSubmitContent={handleSubmitReply}
 							onCancel={() => setIsReplying(false)}
 						/>
 					</div>
@@ -422,49 +447,107 @@ export function CommentItem({
 
 						{showReplies ? (
 							<div className="mt-2 space-y-1 border-l border-[var(--border)] pl-4">
-								{repliesLoading && !optimisticReply ? (
-									<div className="space-y-3 py-2">
-										{Array.from({ length: 2 }).map((_, i) => (
-											<div key={i} className="flex gap-2.5">
-												<Skeleton className="h-7 w-7 shrink-0 rounded-full" />
-												<div className="flex-1 space-y-1.5">
-													<Skeleton className="h-3 w-24 rounded" />
-													<Skeleton className="h-3.5 w-3/4 rounded" />
-												</div>
-											</div>
-										))}
-									</div>
-								) : repliesError ? (
-									<p className="py-2 text-xs text-[var(--destructive)]">
-										Failed to load replies.
-									</p>
-								) : (
-									<>
-									{replies.map((reply) => (
-										<CommentItem
-											key={reply._id}
-											comment={reply}
-											targetId={targetId}
-											parentCommentId={comment._id}
-											isReply
-											enableReplies={enableReplies}
-											onDelete={onDelete}
-										/>
-									))}
-									{optimisticReply ? (
-										<div className="flex gap-2.5 py-2 opacity-70" aria-live="polite">
-											<Avatar className="h-7 w-7 shrink-0">
-												<AvatarImage src={getAvatarSrc(optimisticReply.owner.avatar)} alt={optimisticReply.owner.fullName} />
-												<AvatarFallback className="text-[10px]">{optimisticReply.owner.fullName.slice(0, 2).toUpperCase()}</AvatarFallback>
-											</Avatar>
-											<div className="min-w-0 flex-1">
-												<p className="text-xs font-semibold text-foreground">@{optimisticReply.owner.username} <span className="font-normal text-muted-foreground">· Posting…</span></p>
-												<p className="mt-1 whitespace-pre-line break-words text-sm text-foreground/90">{optimisticReply.content}</p>
-											</div>
+								<LoadingTransition
+									isLoading={
+										repliesLoading && !optimisticReply
+									}
+									ariaLabel="Loading replies"
+									loader={
+										<div
+											className="space-y-3 py-2"
+											role="status"
+											aria-busy="true"
+											aria-label="Loading replies"
+										>
+											<span className="sr-only">
+												Loading replies
+											</span>
+											{Array.from({ length: 2 }).map(
+												(_, i) => (
+													<div
+														key={i}
+														aria-hidden="true"
+														className="flex gap-2.5"
+													>
+														<Skeleton className="h-7 w-7 shrink-0 rounded-full" />
+														<div className="flex-1 space-y-1.5">
+															<Skeleton className="h-3 w-24 rounded" />
+															<Skeleton className="h-3.5 w-3/4 rounded" />
+														</div>
+													</div>
+												),
+											)}
 										</div>
-									) : null}
-									</>
-								)}
+									}
+								>
+									{repliesError ? (
+										<p className="py-2 text-xs text-[var(--destructive)]">
+											Failed to load replies.
+										</p>
+									) : (
+										<>
+											{replies.map((reply) => (
+												<CommentItem
+													key={reply._id}
+													comment={reply}
+													targetId={targetId}
+													parentCommentId={
+														comment._id
+													}
+													isReply
+													enableReplies={
+														enableReplies
+													}
+													onDelete={onDelete}
+												/>
+											))}
+											{optimisticReply ? (
+												<div
+													className="flex gap-2.5 py-2 opacity-70"
+													aria-live="polite"
+												>
+													<Avatar className="h-7 w-7 shrink-0">
+														<AvatarImage
+															src={getAvatarSrc(
+																optimisticReply
+																	.owner
+																	.avatar,
+															)}
+															alt={
+																optimisticReply
+																	.owner
+																	.fullName
+															}
+														/>
+														<AvatarFallback className="text-[10px]">
+															{optimisticReply.owner.fullName
+																.slice(0, 2)
+																.toUpperCase()}
+														</AvatarFallback>
+													</Avatar>
+													<div className="min-w-0 flex-1">
+														<p className="text-xs font-semibold text-foreground">
+															@
+															{
+																optimisticReply
+																	.owner
+																	.username
+															}{' '}
+															<span className="font-normal text-muted-foreground">
+																· Posting…
+															</span>
+														</p>
+														<p className="mt-1 whitespace-pre-line break-words text-sm text-foreground/90">
+															{
+																optimisticReply.content
+															}
+														</p>
+													</div>
+												</div>
+											) : null}
+										</>
+									)}
+								</LoadingTransition>
 							</div>
 						) : null}
 					</div>

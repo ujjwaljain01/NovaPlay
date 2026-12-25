@@ -184,6 +184,34 @@
 		border-color: color-mix(in srgb, var(--border), var(--foreground) 18%);
 	}
 
+	.playlist-row-lift {
+		box-shadow: 0 0 0 0 transparent;
+		transition:
+			background-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+			border-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+			box-shadow 220ms cubic-bezier(0.16, 1, 0.3, 1);
+	}
+
+	.playlist-row-lift[data-pressed='true'] {
+		background: var(--popover);
+		border-color: transparent;
+		box-shadow: var(--playlist-press-shadow);
+		transition:
+			background-color 120ms cubic-bezier(0.16, 1, 0.3, 1),
+			border-color 120ms cubic-bezier(0.16, 1, 0.3, 1),
+			box-shadow 140ms cubic-bezier(0.16, 1, 0.3, 1);
+	}
+
+	.playlist-row-lift[data-dragging='true'] {
+		background: var(--popover);
+		border-color: transparent;
+		box-shadow: var(--playlist-drag-shadow);
+		transition:
+			background-color 140ms cubic-bezier(0.16, 1, 0.3, 1),
+			border-color 140ms cubic-bezier(0.16, 1, 0.3, 1),
+			box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1);
+	}
+
 	/* ==========================================================
      SEARCH
   ========================================================== */
@@ -228,11 +256,59 @@
 	}
 
 	/* ==========================================================
-     SKELETON
+     SKELETON SHIMMER & HANDOFF
   ========================================================== */
 
 	.skeleton-bg {
 		background: var(--skeleton);
+	}
+
+	@keyframes skeleton-shimmer-sweep {
+		0% {
+			transform: translate3d(-115%, 0, 0);
+		}
+		100% {
+			transform: translate3d(115%, 0, 0);
+		}
+	}
+
+	.skeleton-shimmer {
+		position: relative;
+		overflow: hidden;
+		isolation: isolate;
+		background: var(--skeleton);
+	}
+
+	.skeleton-shimmer::after {
+		position: absolute;
+		inset: 0;
+		content: '';
+		pointer-events: none;
+		transform: translate3d(-115%, 0, 0);
+		background: linear-gradient(
+			100deg,
+			transparent 0%,
+			var(--skeleton-shimmer-edge) 28%,
+			var(--skeleton-shimmer) 50%,
+			var(--skeleton-shimmer-edge) 72%,
+			transparent 100%
+		);
+		animation: skeleton-shimmer-sweep 1.55s cubic-bezier(0.4, 0, 0.2, 1)
+			infinite;
+	}
+
+	[data-skeleton-handoff='loader']:has(+ [data-skeleton-handoff='content']) {
+		position: absolute;
+		inset: 0;
+		z-index: 10;
+		overflow: hidden;
+		pointer-events: none;
+	}
+
+	[data-skeleton-handoff='loader']:has(+ [data-skeleton-handoff='content'])
+		.skeleton-shimmer::after {
+		opacity: 0;
+		transition: opacity 160ms ease-out;
 	}
 
 	/* ==========================================================
@@ -436,7 +512,8 @@
 			rgb(255 255 255 / 0.08) 55%,
 			transparent 75%
 		);
-		animation: player-seek-ripple-expand 440ms cubic-bezier(0.22, 1, 0.36, 1) both;
+		animation: player-seek-ripple-expand 440ms
+			cubic-bezier(0.22, 1, 0.36, 1) both;
 	}
 
 	.player-seek-chevron-back-1 {
@@ -464,7 +541,13 @@
 	}
 
 	@media (prefers-reduced-motion: reduce) {
+		.skeleton-shimmer::after {
+			display: none;
+			animation: none;
+		}
+
 		.surface-hover,
+		.playlist-row-lift,
 		.video-card-home-outline,
 		.primary-action {
 			transition-duration: 0.01ms !important;

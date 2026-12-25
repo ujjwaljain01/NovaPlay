@@ -1,3 +1,4 @@
+import type { MouseEvent } from 'react';
 import { PrefetchLink } from '@/components/common/PrefetchLink';
 import { CheckCircleIcon } from '@/components/icons';
 import { formatViews } from '@/lib/format-views';
@@ -14,6 +15,7 @@ interface VideoMetadataProps {
 	views: number;
 	createdAt: string;
 	className?: string;
+	onNavigate?: (event: MouseEvent<HTMLAnchorElement>) => void;
 }
 
 export function VideoMetadata({
@@ -23,6 +25,7 @@ export function VideoMetadata({
 	views,
 	createdAt,
 	className,
+	onNavigate,
 }: VideoMetadataProps) {
 	const ownerObj = typeof owner === 'object' && owner !== null ? owner : null;
 	const fullName = ownerObj?.fullName || 'Nova Creator';
@@ -42,9 +45,9 @@ export function VideoMetadata({
 				className="shrink-0 pt-0.5"
 				onClick={(e) => e.stopPropagation()}
 			>
-				<Avatar className="h-9 w-9 ring-1 ring-border/50">
+				<Avatar className="h-9 w-9 ring-1 ring-border/60 transition-opacity duration-150 hover:opacity-90">
 					<AvatarImage src={avatarUrl} alt={fullName} />
-					<AvatarFallback className="bg-muted/40 text-[11px] font-semibold text-foreground">
+					<AvatarFallback className="bg-muted text-[11px] font-semibold text-foreground">
 						{initials}
 					</AvatarFallback>
 				</Avatar>
@@ -53,28 +56,35 @@ export function VideoMetadata({
 			<div className="min-w-0 flex-1">
 				<PrefetchLink
 					to={`/watch/${id}`}
-					className="card-title text-foreground transition-colors hover:text-foreground/85"
+					onClick={onNavigate}
+					className="card-title text-foreground transition-colors duration-150 hover:text-foreground/85"
 					title={title}
 				>
 					{title}
 				</PrefetchLink>
 
-				<div className="metadata-text mt-1.5 flex items-center gap-1.5 text-[12px]">
+				<div className="metadata-text mt-1 flex items-center gap-1 text-[12px]">
 					<PrefetchLink
 						to={`/channel/${username}`}
-						className="truncate transition-colors hover:text-foreground"
+						className="truncate transition-colors duration-150 hover:text-foreground"
 						onClick={(e) => e.stopPropagation()}
 					>
 						{fullName}
 					</PrefetchLink>
 
 					{ownerObj?.isVerified && (
-						<CheckCircleIcon weight="fill" size={14} className="shrink-0 text-foreground" />
+						<CheckCircleIcon
+							weight="fill"
+							size={14}
+							className="shrink-0 text-[var(--verified-blue)]"
+							aria-label="Verified channel"
+						/>
 					)}
 				</div>
 
 				<p className="tabular-numerics mt-0.5 truncate text-[12px] text-muted-foreground">
-					{formatViews(views)} •{' '}
+					{formatViews(views)}{' '}
+					<span aria-hidden="true">•</span>{' '}
 					<span className="timestamp-text text-[12px]">
 						{formatUploadTime(createdAt)}
 					</span>

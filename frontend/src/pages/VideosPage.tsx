@@ -1,6 +1,7 @@
 import { VideoCameraIcon } from '@/components/icons';
 import { ErrorBoundary } from '@/components/common/ErrorBoundary';
 import { QueryErrorState } from '@/components/common/QueryErrorState';
+import { RubberBandGridContainer } from '@/components/motion';
 import { VideoGrid } from '@/features/videos/components/VideoGrid';
 import { useVideos } from '@/features/videos/hooks/useVideos';
 import { transformVideosToCardData } from '@/features/videos/transformers/video-card.transformer';
@@ -11,7 +12,7 @@ export default function VideosPage() {
 
 	return (
 		<ErrorBoundary>
-			<div className="mx-auto max-w-[1440px] space-y-6 px-6 py-6 xl:px-8">
+			<RubberBandGridContainer className="mx-auto max-w-[1440px] space-y-6 px-6 py-6 xl:px-8">
 				<header className="space-y-1">
 					<h1 className="text-[21px] font-semibold tracking-[-0.02em] leading-snug text-foreground">Videos</h1>
 					<p className="text-sm text-muted-foreground">
@@ -35,7 +36,7 @@ export default function VideosPage() {
 						emptyMessage="No videos found."
 					/>
 				)}
-			</div>
+			</RubberBandGridContainer>
 		</ErrorBoundary>
 	);
 }

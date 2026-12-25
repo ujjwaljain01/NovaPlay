@@ -32,7 +32,7 @@ export function VideoCardSkeleton({ layout = 'vertical' }: VideoCardSkeletonProp
 				<Skeleton className="h-full w-full rounded-[4px]" />
 				<Skeleton className="absolute right-2 bottom-2 h-5 w-10 rounded-[2px]" />
 			</div>
-			<div className="mt-3 flex items-start justify-between gap-1.5 pt-1.5">
+			<div className="mt-3 flex items-start justify-between gap-1.5">
 				<div className="flex min-w-0 flex-1 items-start gap-2.5">
 					<div className="shrink-0 pt-0.5">
 						<Skeleton className="h-9 w-9 rounded-full" />

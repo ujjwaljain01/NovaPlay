@@ -133,23 +133,42 @@ test('Navbar and MobileBottomNav enforce safe-area insets and 44px touch targets
 	assert.match(bottomNav, /lg:hidden/);
 });
 
-test('BottomSheet and responsive mobile menus support drag handle, safe area, and reduced motion', () => {
-	const bottomSheet = readFrontendFile('src/components/ui/bottom-sheet.tsx');
-	assert.match(bottomSheet, /data-slot="bottom-sheet-drag-handle"/);
-	assert.match(bottomSheet, /useReducedMotion/);
-	assert.match(bottomSheet, /env\(safe-area-inset-bottom\)/);
-	assert.match(bottomSheet, /min-h-12/);
+test('universal origin-aware MenuModal replaces duplicated desktop/mobile menu trees with touch targets, safe clamping, and reduced motion', () => {
+	const menuModal = readFrontendFile('src/components/ui/menu-modal.tsx');
+	assert.match(menuModal, /@base-ui\/react\/menu/);
+	assert.match(menuModal, /data-slot="menu-modal-content"/);
+	assert.match(menuModal, /data-slot="menu-modal-backdrop"/);
+	assert.match(menuModal, /collisionPadding\s*=\s*12/);
+	assert.match(menuModal, /min-h-11/);
+	assert.match(menuModal, /useIsMobile/);
+	assert.match(menuModal, /stopPropagation/);
+
+	const globalsCss = readFrontendFile('src/styles/globals.css');
+	assert.match(globalsCss, /--menu-modal-open-duration/);
+	assert.match(globalsCss, /--menu-modal-close-duration/);
+	assert.match(globalsCss, /transform-origin:\s*var\(--transform-origin/);
+	assert.match(globalsCss, /\[data-slot='menu-modal-content'\]\[data-starting-style\]/);
+	assert.match(globalsCss, /\[data-slot='menu-modal-content'\]\[data-ending-style\]/);
+	assert.match(globalsCss, /prefers-reduced-motion:\s*reduce/);
 
 	for (const file of [
 		'src/components/theme/ThemeToggle.tsx',
+		'src/components/theme/ThemeMenu.tsx',
 		'src/components/navigation/navbar/UserMenu.tsx',
 		'src/features/search/components/SearchFilters.tsx',
 		'src/features/videos/components/VideoMenu.tsx',
 	]) {
 		const content = readFrontendFile(file);
-		assert.match(content, /useIsMobile/, `${file} should check useIsMobile`);
-		assert.match(content, /BottomSheet/, `${file} should render BottomSheet on mobile`);
+		assert.match(content, /from '@\/components\/ui\/menu-modal'/, `${file} should use universal MenuModal`);
+		assert.equal(content.includes('DropdownMenu'), false, `${file} should not use legacy DropdownMenu directly`);
+		assert.equal(content.includes('BottomSheet'), false, `${file} should not duplicate BottomSheet tree`);
 	}
+
+	const bottomSheet = readFrontendFile('src/components/ui/bottom-sheet.tsx');
+	assert.match(bottomSheet, /data-slot="bottom-sheet-drag-handle"/);
+	assert.match(bottomSheet, /useReducedMotion/);
+	assert.match(bottomSheet, /env\(safe-area-inset-bottom\)/);
+	assert.match(bottomSheet, /min-h-12/);
 });
 
 test('sheet close control, mobile drawer focus rings, reduced motion, and layout skip link meet accessibility polish invariants', () => {

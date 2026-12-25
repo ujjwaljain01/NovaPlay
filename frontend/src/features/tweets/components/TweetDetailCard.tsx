@@ -1,7 +1,15 @@
-import type { KeyboardEvent, MouseEvent } from 'react';
+import { useRef, type KeyboardEvent, type MouseEvent } from 'react';
 import { format } from 'date-fns';
 import { HashtagText } from '@/components/common/HashtagText';
 import { Skeleton } from '@/components/ui/skeleton';
+import { getAvatarSrc } from '@/lib/media-fallback';
+import { cn } from '@/lib/utils';
+import {
+	isPlainPrimaryNavigationEvent,
+	measureElementRect,
+	prefersReducedMotion,
+	useCardExpandStore,
+} from '@/store/card-expand.store';
 import type { Tweet } from '../types/tweet.types';
 import { useTweetReaction } from '../hooks/useTweetReaction';
 import { TweetActions } from './TweetActions';
@@ -37,39 +45,88 @@ export function TweetDetailCard({
 	onCardClick,
 	hideCommentsAction = false,
 }: TweetDetailCardProps) {
+	const cardRef = useRef<HTMLElement>(null);
 	const reaction = useTweetReaction(tweet);
+	const startExpand = useCardExpandStore((s) => s.startExpand);
+	const isExpandingSource = useCardExpandStore(
+		(s) =>
+			Boolean(onCardClick) &&
+			s.active?.kind === 'tweet' &&
+			s.active.id === tweet._id &&
+			s.active.phase !== 'settling',
+	);
 	const fullTimestamp = formatFullTimestamp(tweet.createdAt);
 	const likesCount = reaction.likesCount;
 	const commentsCount = tweet.commentsCount ?? 0;
 	const authorName = tweet.owner?.fullName || tweet.owner?.username || 'user';
+	const username = tweet.owner?.username || 'user';
+	const initials = authorName
+		.split(' ')
+		.map((part) => part[0])
+		.join('')
+		.slice(0, 2)
+		.toUpperCase();
+
+	const triggerCardNavigation = () => {
+		if (!onCardClick) return;
+		const el = cardRef.current;
+		if (el && !prefersReducedMotion()) {
+			startExpand({
+				kind: 'tweet',
+				id: tweet._id,
+				targetPath: `/tweets/${tweet._id}`,
+				sourceRect: measureElementRect(el, 4),
+				tweet: {
+					fullName: authorName,
+					username,
+					avatarUrl: getAvatarSrc(tweet.owner?.avatar),
+					initials,
+					content: tweet.content,
+					createdAt: tweet.createdAt,
+					likesCount,
+					commentsCount,
+					isLiked: reaction.reaction === 'like',
+				},
+			});
+		}
+		onCardClick();
+	};
 
 	const handleCardClick = (event: MouseEvent<HTMLElement>) => {
 		if (!onCardClick || isInteractiveChild(event.target)) return;
-		onCardClick();
+		if (!isPlainPrimaryNavigationEvent(event)) return;
+		triggerCardNavigation();
 	};
 
 	const handleCardKeyDown = (event: KeyboardEvent<HTMLElement>) => {
 		if (!onCardClick || isInteractiveChild(event.target)) return;
 		if (event.key === 'Enter' || event.key === ' ') {
 			event.preventDefault();
-			onCardClick();
+			triggerCardNavigation();
 		}
 	};
 
 	return (
 		<article
+			ref={cardRef}
 			role={onCardClick ? 'link' : undefined}
 			tabIndex={onCardClick ? 0 : undefined}
 			aria-label={onCardClick ? `View tweet by ${authorName}` : undefined}
 			onClick={onCardClick ? handleCardClick : undefined}
 			onKeyDown={onCardClick ? handleCardKeyDown : undefined}
-			className={`surface-hover rounded-[4px] border border-[var(--border)] bg-[var(--card)] p-6 shadow-none ${
-				onCardClick
-					? 'cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
-					: ''
-			}`}
+			className={cn(
+				'rounded-[4px] border border-[var(--border)] bg-[var(--card)] p-6 shadow-none transition-[background-color,border-color,opacity] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)]',
+				onCardClick &&
+					'cursor-pointer hover:border-[color-mix(in_srgb,var(--border),var(--foreground)_22%)] hover:bg-[var(--video-card-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+				isExpandingSource && 'pointer-events-none opacity-0',
+			)}
 		>
-			<TweetHeader owner={tweet.owner} createdAt={tweet.createdAt} />
+			<TweetHeader
+				owner={tweet.owner}
+				createdAt={tweet.createdAt}
+				tweetId={tweet._id}
+				shareText={tweet.content}
+			/>
 
 			<p className="ml-12 mt-2 whitespace-pre-line break-words text-[15px] leading-relaxed text-[var(--foreground)]">
 				<HashtagText text={tweet.content} />

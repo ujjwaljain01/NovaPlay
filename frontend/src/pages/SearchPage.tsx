@@ -6,6 +6,7 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { ErrorBoundary } from '@/components/common/ErrorBoundary';
 import { LoadingTransition } from '@/components/common/LoadingTransition';
 import { QueryErrorState } from '@/components/common/QueryErrorState';
+import { RubberBandGridContainer } from '@/components/motion';
 import { Button } from '@/components/ui/button';
 import { SearchFilters } from '@/features/search/components/SearchFilters';
 import { SearchResultCard } from '@/features/search/components/SearchResultCard';
@@ -65,7 +66,7 @@ export default function SearchPage() {
 
 	return (
 		<ErrorBoundary>
-			<div className="mx-auto max-w-[1440px] space-y-6 px-6 py-6 xl:px-8">
+			<RubberBandGridContainer className="mx-auto max-w-[1440px] space-y-6 px-6 py-6 xl:px-8">
 				<header className="space-y-1">
 					<h1 className="text-[21px] font-semibold tracking-[-0.02em] leading-snug text-[var(--foreground)]">
 						{displayTerm ? `Results for "${displayTerm}"` : 'Search'}
@@ -201,7 +202,7 @@ export default function SearchPage() {
 						)}
 					</LoadingTransition>
 				)}
-			</div>
+			</RubberBandGridContainer>
 		</ErrorBoundary>
 	);
 }

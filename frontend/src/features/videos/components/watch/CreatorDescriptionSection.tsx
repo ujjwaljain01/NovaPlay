@@ -1,8 +1,5 @@
-import { useState } from 'react';
 import { PrefetchLink } from '@/components/common/PrefetchLink';
 import {
-	CaretDownIcon,
-	CaretUpIcon,
 	CheckIcon,
 	UserPlusIcon,
 	EyeIcon,
@@ -11,7 +8,7 @@ import {
 
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { HashtagText } from '@/components/common/HashtagText';
+import { ExpandableDescription } from '@/components/common/ExpandableDescription';
 import { formatViews } from '@/lib/format-views';
 import { formatUploadTime } from '@/lib/format-upload-time';
 import { getAvatarSrc } from '@/lib/media-fallback';
@@ -38,8 +35,6 @@ export function CreatorDescriptionSection({
 	isSubscribing = false,
 	onSubscribe,
 }: CreatorDescriptionSectionProps) {
-	const [expanded, setExpanded] = useState(false);
-
 	const subscribersCount = owner?.subscribersCount ?? 0;
 	const fullName = owner?.fullName || 'Nova Creator';
 	const username = owner?.username || 'creator';
@@ -116,38 +111,12 @@ export function CreatorDescriptionSection({
 					</span>
 				</div>
 
-				<div className={`relative ${expanded ? '' : 'max-h-[4.5em] overflow-hidden'}`}>
-					<p className="whitespace-pre-line break-words text-sm leading-relaxed text-foreground/85">
-						{description ? (
-							<HashtagText text={description} />
-						) : (
-							'No description provided for this video.'
-						)}
-					</p>
-					{!expanded && description.length > 150 && (
-						<div className="absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-muted/40 to-transparent" />
-					)}
-				</div>
-
-				{description.length > 150 && (
-					<button
-						type="button"
-						onClick={() => setExpanded((prev) => !prev)}
-						className="mt-2 flex items-center gap-1 text-xs font-bold text-foreground transition-colors hover:text-foreground"
-					>
-						{expanded ? (
-							<>
-								<span>Show less</span>
-								<CaretUpIcon size={14} />
-							</>
-						) : (
-							<>
-								<span>...more</span>
-								<CaretDownIcon size={14} />
-							</>
-						)}
-					</button>
-				)}
+				<ExpandableDescription
+					text={description}
+					emptyText="No description provided for this video."
+					renderHashtags
+					textClassName="text-sm text-foreground/85"
+				/>
 			</div>
 		</div>
 	);

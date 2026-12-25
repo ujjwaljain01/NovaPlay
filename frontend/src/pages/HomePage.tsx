@@ -1,5 +1,6 @@
 import { FeedFilters } from '@/components/home/filters';
 import { HomeFeed } from '@/components/home/feed/HomeFeed';
+import { RubberBandGridContainer } from '@/components/motion';
 import { feedFilters, getServerFeedFilter } from '@/data/feed-filters';
 import { useSearchParams } from 'react-router-dom';
 
@@ -19,7 +20,9 @@ export default function HomePage() {
 	return (
 		<div className="mx-auto max-w-[1440px] space-y-7 px-6 pt-0 pb-6 xl:px-8">
 			<FeedFilters selected={selected} onSelect={onSelect} />
-			<HomeFeed filter={serverFilter} onReset={resetToAll} />
+			<RubberBandGridContainer>
+				<HomeFeed filter={serverFilter} onReset={resetToAll} />
+			</RubberBandGridContainer>
 		</div>
 	);
 }

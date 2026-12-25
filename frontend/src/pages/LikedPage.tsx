@@ -3,6 +3,7 @@ import { ErrorBoundary } from '@/components/common/ErrorBoundary';
 import { EmptyState } from '@/components/common/EmptyState';
 import { LoadingTransition } from '@/components/common/LoadingTransition';
 import { QueryErrorState } from '@/components/common/QueryErrorState';
+import { RubberBandGridContainer } from '@/components/motion';
 import { CONTENT_GRID_CLASSES } from '@/constants/content-grid';
 import { useLikedVideos } from '@/features/liked/hooks/useLikedVideos';
 import { VideoCard } from '@/features/videos/components/VideoCard';
@@ -13,7 +14,7 @@ export default function LikedPage() {
 
 	return (
 		<ErrorBoundary>
-			<div className="mx-auto max-w-[1440px] space-y-6 px-6 py-6 xl:px-8">
+			<RubberBandGridContainer className="mx-auto max-w-[1440px] space-y-6 px-6 py-6 xl:px-8">
 				<header className="space-y-1">
 					<h1 className="text-[21px] font-semibold tracking-[-0.02em] leading-snug text-[var(--foreground)]">
 						Liked Videos
@@ -68,7 +69,7 @@ export default function LikedPage() {
 						</div>
 					)}
 				</LoadingTransition>
-			</div>
+			</RubberBandGridContainer>
 		</ErrorBoundary>
 	);
 }

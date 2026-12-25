@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useParams, Link, useNavigate } from 'react-router-dom';
+import { useParams, Link, useLocation, useNavigate, useNavigationType } from 'react-router-dom';
+import { motion } from 'motion/react';
 import { toast } from 'sonner';
 
 import {
@@ -15,10 +16,13 @@ import {
 } from '@/features/videos';
 import {
 	resolveRuntimeHlsFallback,
+	resolveWatchAutoPlayOnLoad,
 	resolveWatchPlaybackState,
 	type WatchPlaybackState,
+	type WatchRouteState,
 } from '@/features/videos/utils/watch-playback';
 import { SaveToPlaylistModal } from '@/features/playlist/components/SaveToPlaylistModal';
+import { usePlaylists } from '@/features/playlist/hooks/usePlaylists';
 import { useToggleSubscription } from '@/features/subscriptions/hooks/useToggleSubscription';
 import { CommentSection } from '@/features/comments/components/CommentSection';
 import { useAuthStore } from '@/features/auth/auth.store';
@@ -31,15 +35,37 @@ import { ArrowClockwiseIcon, WarningCircleIcon } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { WatchPageSkeleton } from '@/features/videos/components/watch/WatchPageSkeleton';
+import { useCardExpandTarget } from '@/components/motion';
+import { cn } from '@/lib/utils';
 
 export default function WatchPage() {
 	const { videoId } = useParams<{ videoId: string }>();
+	const location = useLocation();
+	const navigationType = useNavigationType();
 	const navigate = useNavigate();
 	const { user, isAuthenticated } = useAuthStore();
-	const autoplay = usePlaybackSettingsStore((s) => s.autoplay);
+	const upNextAutoplay = usePlaybackSettingsStore((s) => s.autoplay);
+	const autoPlayOnLoad = resolveWatchAutoPlayOnLoad({
+		navigationType,
+		locationState: location.state,
+	});
 	const [saveModalOpen, setSaveModalOpen] = useState(false);
+	const playerStageRef = useRef<HTMLDivElement>(null);
+	const skeletonStageRef = useRef<HTMLDivElement>(null);
 
 	const { data: video, isLoading, isError, isFetching, refetch } = useVideo(videoId ?? '');
+	const isMaskingLoadedStage = useCardExpandTarget('video', videoId, playerStageRef, Boolean(video));
+	const isMaskingSkeletonStage = useCardExpandTarget('video', videoId, skeletonStageRef, isLoading);
+	const isMaskingPlayer = video ? isMaskingLoadedStage : isMaskingSkeletonStage;
+	const { data: userPlaylists = [] } = usePlaylists(
+		isAuthenticated && user?._id ? user._id : '',
+	);
+	const isVideoSaved = Boolean(
+		video?._id &&
+			userPlaylists.some((playlist) =>
+				(playlist.videos ?? []).includes(video._id),
+			),
+	);
 	const retryTranscodeMutation = useRetryVideoTranscode(video?._id ?? videoId ?? '');
 	const { nextVideo } = useRecommendedVideos(videoId ?? '');
 	const likeMutation = useVideoLike(video?._id ?? '');
@@ -49,14 +75,14 @@ export default function WatchPage() {
 		isAuthenticated,
 	});
 
-	const autoplayRef = useRef(autoplay);
+	const upNextAutoplayRef = useRef(upNextAutoplay);
 	const nextVideoRef = useRef(nextVideo);
 	const onEndedTrackerRef = useRef(playbackHandlers.onEnded);
 	const shownProcessingToastForRef = useRef<Set<string>>(new Set());
 
 	useEffect(() => {
-		autoplayRef.current = autoplay;
-	}, [autoplay]);
+		upNextAutoplayRef.current = upNextAutoplay;
+	}, [upNextAutoplay]);
 
 	useEffect(() => {
 		nextVideoRef.current = nextVideo;
@@ -112,11 +138,13 @@ export default function WatchPage() {
 	const handleVideoEnded = useCallback(() => {
 		onEndedTrackerRef.current();
 		const targetNext = nextVideoRef.current;
-		if (autoplayRef.current && targetNext?._id) {
+		if (upNextAutoplayRef.current && targetNext?._id) {
 			if (document.fullscreenElement) {
 				void document.exitFullscreen().catch(() => {});
 			}
-			navigate(`/watch/${targetNext._id}`);
+			navigate(`/watch/${targetNext._id}`, {
+				state: { autoplayOnLoad: true } satisfies WatchRouteState,
+			});
 		}
 	}, [navigate]);
 
@@ -156,7 +184,7 @@ export default function WatchPage() {
 			size="lg"
 			placement="page"
 			ariaLabel="Loading video"
-			loader={<WatchPageSkeleton />}
+			loader={<WatchPageSkeleton stageRef={skeletonStageRef} />}
 		>
 			{isError ? (
 				<div className="mx-auto max-w-xl py-20">
@@ -201,6 +229,13 @@ export default function WatchPage() {
 				<div className="mx-auto max-w-[1440px] px-6 py-6 xl:px-8">
 					<div className="flex flex-col gap-6 xl:flex-row">
 						<div className="min-w-0 flex-1 space-y-6">
+							<div
+								ref={playerStageRef}
+								className={cn(
+									'w-full transition-opacity duration-200 ease-[cubic-bezier(0.16,1,0.3,1)]',
+									isMaskingLoadedStage ? 'opacity-0' : 'opacity-100',
+								)}
+							>
 							{playbackState.mode === 'failed' ? (
 								<div
 									role="alert"
@@ -289,7 +324,7 @@ export default function WatchPage() {
 									src={playbackState.src}
 									title={video.title}
 									poster={playbackState.poster}
-									autoPlay={autoplay}
+									autoPlay={autoPlayOnLoad}
 									isHls={playbackState.mode === 'hls'}
 									availableResolutions={playbackState.availableResolutions}
 									onFatalPlaybackError={handleFatalPlaybackError}
@@ -302,7 +337,16 @@ export default function WatchPage() {
 									onEnded={handleVideoEnded}
 								/>
 							)}
+							</div>
 
+							<motion.div
+								animate={{
+									opacity: isMaskingPlayer ? 0 : 1,
+									y: isMaskingPlayer ? 10 : 0,
+								}}
+								transition={{ duration: 0.42, ease: [0.16, 1, 0.3, 1] }}
+								className="space-y-6"
+							>
 							<VideoInfoBar
 								videoId={video._id}
 								title={video.title}
@@ -310,6 +354,7 @@ export default function WatchPage() {
 								createdAt={video.createdAt}
 								likeCount={video.likeCount}
 								isLiked={video.isLiked}
+								isSaved={isVideoSaved}
 								isAuthenticated={isAuthenticated}
 								isLikePending={likeMutation.isPending}
 								onToggleLike={handleToggleLike}
@@ -330,6 +375,7 @@ export default function WatchPage() {
 							<Separator className="bg-border/50" />
 
 							<CommentSection targetId={video._id} />
+							</motion.div>
 						</div>
 
 						<aside className="w-full shrink-0 xl:w-[440px]">

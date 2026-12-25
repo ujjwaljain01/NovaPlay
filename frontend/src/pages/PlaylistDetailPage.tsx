@@ -3,7 +3,6 @@ import { Link, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import {
 	ArrowLeftIcon,
-	CheckIcon,
 	PencilSimpleIcon,
 	PlaylistIcon,
 } from '@/components/icons';
@@ -11,6 +10,7 @@ import { ErrorBoundary } from '@/components/common/ErrorBoundary';
 import { EmptyState } from '@/components/common/EmptyState';
 import { LoadingTransition } from '@/components/common/LoadingTransition';
 import { QueryErrorState } from '@/components/common/QueryErrorState';
+import { SaveButton } from '@/components/common/SaveButton';
 import { FormMessage } from '@/components/form/FormMessage';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -31,6 +31,7 @@ import type {
 } from '@/features/playlist/types/playlist.schemas';
 import { getPlaylistSaveChanges } from '@/features/playlist/utils/playlist-reorder.utils';
 import { playlistFormSchema } from '@/features/playlist/validation/playlist.schema';
+import { useSavedConfirmation } from '@/hooks/useSavedConfirmation';
 import { ROUTES } from '@/routes/route-paths';
 
 export default function PlaylistDetailPage() {
@@ -46,6 +47,7 @@ export default function PlaylistDetailPage() {
 	const removeVideoMutation = useRemoveVideoFromPlaylist();
 	const reorderVideosMutation = useReorderPlaylistVideos();
 	const updatePlaylistMutation = useUpdatePlaylist();
+	const saveFeedback = useSavedConfirmation();
 
 	const [isEditing, setIsEditing] = useState(false);
 	const [draftName, setDraftName] = useState('');
@@ -65,9 +67,11 @@ export default function PlaylistDetailPage() {
 	);
 	const isSaving =
 		updatePlaylistMutation.isPending || reorderVideosMutation.isPending;
+	const isSaveLocked = isSaving || saveFeedback.isSaved;
 
 	const handleStartEdit = () => {
 		if (!playlist) return;
+		saveFeedback.resetSaved();
 		setDraftName(playlist.name);
 		setDraftDescription(playlist.description);
 		setDraftVisibility(playlist.visibility ?? 'private');
@@ -77,12 +81,13 @@ export default function PlaylistDetailPage() {
 	};
 
 	const handleCancelEdit = () => {
+		saveFeedback.resetSaved();
 		setIsEditing(false);
 		setMetadataErrors({});
 	};
 
 	const handleSaveEdit = async () => {
-		if (!playlist || isSaving) return;
+		if (!playlist || isSaveLocked) return;
 
 		const {
 			metadataChanged,
@@ -150,7 +155,7 @@ export default function PlaylistDetailPage() {
 			if (orderChanged && !metadataChanged) {
 				toast.success('Playlist order updated');
 			}
-			setIsEditing(false);
+			saveFeedback.triggerSaved(() => setIsEditing(false));
 		} catch {
 			// Errors are handled by mutation onError callbacks; keep edit mode open.
 		}
@@ -231,7 +236,7 @@ export default function PlaylistDetailPage() {
 													id="playlist-detail-name"
 													value={draftName}
 													onChange={(event) => setDraftName(event.target.value)}
-													disabled={isSaving}
+													disabled={isSaveLocked}
 													maxLength={100}
 												/>
 												<FormMessage message={metadataErrors.name} />
@@ -247,7 +252,7 @@ export default function PlaylistDetailPage() {
 													onChange={(event) =>
 														setDraftDescription(event.target.value)
 													}
-													disabled={isSaving}
+													disabled={isSaveLocked}
 													maxLength={500}
 												/>
 												<FormMessage message={metadataErrors.description} />
@@ -255,7 +260,7 @@ export default function PlaylistDetailPage() {
 											<PlaylistVisibilitySelector
 												idPrefix="playlist-detail-visibility"
 												value={draftVisibility}
-												disabled={isSaving}
+												disabled={isSaveLocked}
 												onChange={setDraftVisibility}
 											/>
 										</div>
@@ -292,21 +297,20 @@ export default function PlaylistDetailPage() {
 													variant="ghost"
 													size="sm"
 													onClick={handleCancelEdit}
-													disabled={isSaving}
+													disabled={isSaveLocked}
 													className="rounded-[3px]"
 												>
 													Cancel
 												</Button>
-												<Button
+												<SaveButton
 													type="button"
 													size="sm"
 													onClick={handleSaveEdit}
-													disabled={isSaving}
-													className="gap-1.5 rounded-[3px]"
-												>
-													<CheckIcon size={14} />
-													<span>{isSaving ? 'Saving...' : 'Save'}</span>
-												</Button>
+													isPending={isSaving}
+													isSaved={saveFeedback.isSaved}
+													disabled={saveFeedback.isSaved}
+													className="rounded-[3px]"
+												/>
 											</>
 										) : (
 											<Button
@@ -336,8 +340,13 @@ export default function PlaylistDetailPage() {
 									isOwner={isOwner}
 									isEditing={isEditing}
 									isRemoving={removeVideoMutation.isPending}
+									onStartEdit={
+										isOwner && !isEditing ? handleStartEdit : undefined
+									}
 									onDraftReorder={setDraftVideos}
-									onRemove={isOwner ? handleRemoveVideo : undefined}
+									onRemove={
+										isOwner && isEditing ? handleRemoveVideo : undefined
+									}
 								/>
 							)}
 						</div>

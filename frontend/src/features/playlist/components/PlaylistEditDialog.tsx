@@ -9,6 +9,7 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from '@/components/ui/dialog';
+import { SaveButton } from '@/components/common/SaveButton';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -25,6 +26,7 @@ interface PlaylistEditDialogProps {
 	initialName: string;
 	initialDescription: string;
 	isPending?: boolean;
+	isSaved?: boolean;
 	onSubmit: (values: PlaylistFormValues) => void;
 }
 
@@ -34,6 +36,7 @@ export function PlaylistEditDialog({
 	initialName,
 	initialDescription,
 	isPending = false,
+	isSaved = false,
 	onSubmit,
 }: PlaylistEditDialogProps) {
 	const {
@@ -87,13 +90,17 @@ export function PlaylistEditDialog({
 							type="button"
 							variant="outline"
 							onClick={() => onOpenChange(false)}
-							disabled={isPending}
+							disabled={isPending || isSaved}
 						>
 							Cancel
 						</Button>
-						<Button type="submit" disabled={isPending}>
-							{isPending ? 'Saving...' : 'Save changes'}
-						</Button>
+						<SaveButton
+							type="submit"
+							isPending={isPending}
+							isSaved={isSaved}
+							disabled={isSaved}
+							idleLabel="Save changes"
+						/>
 					</DialogFooter>
 				</form>
 			</DialogContent>

@@ -187,7 +187,7 @@ test('getPlaylistSaveChanges detects metadata-only, reorder-only, both, none, an
 	);
 });
 
-test('PlaylistVideoRow preserves exact left-to-right element order, mobile handle ergonomics, and shiver animation', () => {
+test('PlaylistVideoRow preserves exact left-to-right element order, omits inline delete button, and keeps mobile handle ergonomics and shiver animation', () => {
 	const rowSource = readFileSync(
 		new URL(
 			'../src/features/playlist/components/PlaylistVideoRow.tsx',
@@ -199,10 +199,10 @@ test('PlaylistVideoRow preserves exact left-to-right element order, mobile handl
 	const handleIdx = rowSource.indexOf('<DotsSixVerticalIcon');
 	const thumbIdx = rowSource.indexOf('className="video-thumbnail');
 	const metaIdx = rowSource.indexOf('className="min-w-0 flex-1"');
-	const removeIdx = rowSource.indexOf('<TrashIcon');
 
 	assert.ok(handleIdx > -1 && thumbIdx > handleIdx);
-	assert.ok(metaIdx > thumbIdx && removeIdx > metaIdx);
+	assert.ok(metaIdx > thumbIdx);
+	assert.equal(rowSource.includes('<TrashIcon'), false);
 	assert.match(rowSource, /min-h-11/);
 	assert.match(rowSource, /min-w-11/);
 	assert.match(rowSource, /touch-none/);
@@ -235,6 +235,62 @@ test('PlaylistVideoList gates handles on isEditing, activates shiver across rows
 	assert.match(listSource, /onDraftReorder/);
 	assert.match(listSource, /ArrowUp/);
 	assert.match(listSource, /ArrowDown/);
+});
+
+test('Playlist drag-to-lift coordinates pressed/dragging elevation, sibling yield, settling z-index, and theme tokens', () => {
+	const rowSource = readFileSync(
+		new URL(
+			'../src/features/playlist/components/PlaylistVideoRow.tsx',
+			import.meta.url,
+		),
+		'utf8',
+	);
+	const listSource = readFileSync(
+		new URL(
+			'../src/features/playlist/components/PlaylistVideoList.tsx',
+			import.meta.url,
+		),
+		'utf8',
+	);
+	const themesSource = readFileSync(
+		new URL('../src/styles/themes.css', import.meta.url),
+		'utf8',
+	);
+	const componentsSource = readFileSync(
+		new URL('../src/styles/components.css', import.meta.url),
+		'utf8',
+	);
+
+	assert.match(rowSource, /isPressed/);
+	assert.match(rowSource, /isDragging/);
+	assert.match(rowSource, /isAnyDragging/);
+	assert.match(rowSource, /scale:\s*1\.024/);
+	assert.match(rowSource, /scale:\s*1\.012/);
+	assert.match(rowSource, /data-pressed=/);
+	assert.match(rowSource, /data-dragging=/);
+	assert.match(rowSource, /playlist-row-lift/);
+	assert.match(rowSource, /willChange:/);
+	assert.match(rowSource, /isShivering && !isLifted && !shouldReduceMotion/);
+
+	assert.match(listSource, /pressedId/);
+	assert.match(listSource, /settlingId/);
+	assert.match(listSource, /isAnyDragging/);
+	assert.match(listSource, /z-20/);
+	assert.match(listSource, /z-10/);
+	assert.match(listSource, /LAYOUT_SPRING/);
+
+	assert.equal(
+		themesSource.match(/--playlist-press-shadow:/g)?.length ?? 0,
+		3,
+	);
+	assert.equal(
+		themesSource.match(/--playlist-drag-shadow:/g)?.length ?? 0,
+		3,
+	);
+	assert.match(componentsSource, /\.playlist-row-lift\[data-pressed='true'\]/);
+	assert.match(componentsSource, /\.playlist-row-lift\[data-dragging='true'\]/);
+	assert.match(componentsSource, /var\(--popover\)/);
+	assert.match(componentsSource, /border-color:\s*transparent/);
 });
 
 test('PlaylistCard omits edit action and PlaylistDetailPage coordinates Edit-to-Save metadata and reorder commits', () => {

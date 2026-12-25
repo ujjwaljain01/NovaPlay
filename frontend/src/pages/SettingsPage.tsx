@@ -11,13 +11,14 @@ import {
 	UserCircleIcon,
 } from '@/components/icons';
 import { ErrorBoundary } from '@/components/common/ErrorBoundary';
+import { runThemeLiquidWipe } from '@/components/motion/theme-wipe';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
+import { Switch } from '@/components/ui/switch';
 import { useAuthStore } from '@/features/auth/auth.store';
 import { useUpdatePlaybackPreferences } from '@/features/settings/hooks/useUpdatePlaybackPreferences';
 import { useTheme } from '@/hooks/use-theme';
 import { getAvatarSrc } from '@/lib/media-fallback';
-import { cn } from '@/lib/utils';
 import { ROUTES } from '@/routes/route-paths';
 import type { Theme } from '@/types/theme.types';
 
@@ -69,8 +70,14 @@ export default function SettingsPage() {
 									title={option.label}
 									variant={isSelected ? 'default' : 'outline'}
 									size="sm"
-									onClick={() => setTheme(option.value)}
-									className="gap-1.5 rounded-[3px] px-3"
+									onClick={(event) =>
+										runThemeLiquidWipe({
+											nextTheme: option.value,
+											sourceElement: event.currentTarget,
+											applyTheme: setTheme,
+										})
+									}
+									className="theme-wipe-source relative gap-1.5 rounded-[3px] px-3"
 								>
 									<Icon
 										size={16}
@@ -94,27 +101,13 @@ export default function SettingsPage() {
 						<h2 className="text-sm font-semibold text-foreground">Autoplay</h2>
 					</div>
 
-					<button
+					<Switch
 						id="settings-autoplay-toggle"
-						type="button"
-						role="switch"
-						aria-checked={autoplay}
-						aria-label="Toggle video autoplay"
+						checked={autoplay}
 						disabled={isAutoplayPending}
-						onClick={toggleAutoplayPreference}
-						className={cn(
-							'relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-[3px] border border-transparent transition-colors',
-							'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
-							autoplay ? 'bg-foreground' : 'bg-muted',
-						)}
-					>
-						<span
-							className={cn(
-								'pointer-events-none inline-block h-5 w-5 rounded-[3px] bg-background shadow-none transition-transform',
-								autoplay ? 'translate-x-5' : 'translate-x-0.5',
-							)}
-						/>
-					</button>
+						aria-label="Toggle video autoplay"
+						onCheckedChange={() => toggleAutoplayPreference()}
+					/>
 				</section>
 
 				{/* Account / Channel */}

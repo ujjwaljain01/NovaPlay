@@ -55,7 +55,7 @@ export function PlaylistCard({
 							e.currentTarget.src = DEFAULT_THUMBNAIL_URL;
 						}
 					}}
-					className="h-full w-full object-cover"
+					className="h-full w-full object-cover transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
 					loading="lazy"
 				/>
 				<div className="duration-badge absolute right-2 bottom-2 flex items-center gap-1 rounded-[2px] bg-[var(--background)]/85 px-2 py-0.5 text-xs font-semibold text-[var(--foreground)]">

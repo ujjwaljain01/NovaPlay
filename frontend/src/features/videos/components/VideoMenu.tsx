@@ -10,22 +10,16 @@ import {
 	ShareNetworkIcon,
 } from '@/components/icons';
 import { toast } from 'sonner';
-import {
-	BottomSheet,
-	BottomSheetItem,
-	BottomSheetSeparator,
-} from '@/components/ui/bottom-sheet';
 import { Button } from '@/components/ui/button';
 import {
-	DropdownMenu,
-	DropdownMenuContent,
-	DropdownMenuItem,
-	DropdownMenuSeparator,
-	DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+	MenuModal,
+	MenuModalContent,
+	MenuModalItem,
+	MenuModalSeparator,
+	MenuModalTrigger,
+} from '@/components/ui/menu-modal';
 import { useAuthStore } from '@/features/auth/auth.store';
 import { useSaveToWatchLater } from '@/features/playlist/hooks/useSaveToWatchLater';
-import { useIsMobile } from '@/hooks/useIsMobile';
 import { copyToClipboard, shareLink } from '@/lib/share';
 import { cn } from '@/lib/utils';
 import { ROUTES } from '@/routes/route-paths';
@@ -65,8 +59,6 @@ export function VideoMenu({
 	triggerClassName,
 	triggerIcon = 'vertical',
 }: VideoMenuProps) {
-	const isMobile = useIsMobile();
-	const [sheetOpen, setSheetOpen] = useState(false);
 	const [copied, setCopied] = useState(false);
 	const copiedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 	const navigate = useNavigate();
@@ -102,7 +94,6 @@ export function VideoMenu({
 
 	const handleCopy = async (e: React.MouseEvent) => {
 		e.stopPropagation();
-		setSheetOpen(false);
 		const targetUrl = resolveTargetUrl();
 		if (!targetUrl) return;
 
@@ -119,7 +110,6 @@ export function VideoMenu({
 
 	const handleSaveToPlaylist = (e: React.MouseEvent) => {
 		e.stopPropagation();
-		setSheetOpen(false);
 		if (!onOpenSaveModal) return;
 
 		if (!isAuthenticated) {
@@ -131,7 +121,6 @@ export function VideoMenu({
 
 	const handleSaveToWatchLater = (e: React.MouseEvent) => {
 		e.stopPropagation();
-		setSheetOpen(false);
 		if (!videoId) return;
 
 		if (!isAuthenticated) {
@@ -154,7 +143,6 @@ export function VideoMenu({
 
 	const handleShare = async (e: React.MouseEvent) => {
 		e.stopPropagation();
-		setSheetOpen(false);
 		const targetUrl = resolveTargetUrl();
 		if (!targetUrl) return;
 
@@ -179,90 +167,10 @@ export function VideoMenu({
 			<DotsThreeVerticalIcon size={18} weight="regular" aria-hidden="true" />
 		);
 
-	if (isMobile) {
-		return (
-			<>
-				<Button
-					type="button"
-					size="icon"
-					variant={triggerVariant}
-					aria-label={triggerAriaLabel}
-					aria-expanded={sheetOpen}
-					aria-haspopup="dialog"
-					onClick={(e) => {
-						e.stopPropagation();
-						setSheetOpen(true);
-					}}
-					className={cn(
-						"relative h-8 w-8 shrink-0 rounded-[3px] text-muted-foreground transition-colors before:absolute before:-inset-2.5 before:content-[''] hover:bg-muted/80 hover:text-foreground [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:min-w-11",
-						triggerClassName,
-					)}
-				>
-					{triggerIconNode}
-				</Button>
-
-				<BottomSheet
-					open={sheetOpen}
-					onOpenChange={setSheetOpen}
-					title={title?.trim() || 'Video options'}
-				>
-					<div role="menu" aria-label={triggerAriaLabel} className="space-y-1">
-						{onOpenSaveModal && (
-							<BottomSheetItem
-								role="menuitem"
-								onClick={handleSaveToPlaylist}
-							>
-								<BookmarkSimpleIcon size={18} aria-hidden="true" />
-								<span>Save to playlist</span>
-							</BottomSheetItem>
-						)}
-						{videoId && (
-							<BottomSheetItem
-								role="menuitem"
-								disabled={saveToWatchLaterMutation.isPending}
-								onClick={handleSaveToWatchLater}
-							>
-								<ClockIcon size={18} aria-hidden="true" />
-								<span>Save to Watch Later</span>
-							</BottomSheetItem>
-						)}
-						{(onOpenSaveModal || videoId) && <BottomSheetSeparator />}
-						<BottomSheetItem
-							role="menuitem"
-							onClick={(e) => {
-								void handleCopy(e);
-							}}
-						>
-							{copied ? (
-								<CheckIcon
-									data-copy-feedback
-									size={18}
-									className="text-[var(--success)]"
-									aria-hidden="true"
-								/>
-							) : (
-								<CopyIcon size={18} aria-hidden="true" />
-							)}
-							<span>{copied ? 'Link Copied!' : 'Copy Link'}</span>
-						</BottomSheetItem>
-						<BottomSheetItem
-							role="menuitem"
-							onClick={(e) => {
-								void handleShare(e);
-							}}
-						>
-							<ShareNetworkIcon size={18} aria-hidden="true" />
-							<span>Share</span>
-						</BottomSheetItem>
-					</div>
-				</BottomSheet>
-			</>
-		);
-	}
-
 	return (
-		<DropdownMenu>
-			<DropdownMenuTrigger
+		<MenuModal>
+			<MenuModalTrigger
+				stopPropagation
 				render={
 					<Button
 						size="icon"
@@ -272,41 +180,37 @@ export function VideoMenu({
 							'h-8 w-8 shrink-0 rounded-[3px] text-muted-foreground transition-colors hover:bg-muted/80 hover:text-foreground [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:min-w-11',
 							triggerClassName,
 						)}
-						onClick={(e) => e.stopPropagation()}
 					/>
 				}
 			>
 				{triggerIconNode}
-			</DropdownMenuTrigger>
-			<DropdownMenuContent
+			</MenuModalTrigger>
+			<MenuModalContent
 				align="end"
-				className="w-56 max-w-[calc(100vw-1.5rem)] rounded-[3px] border border-[var(--border)] bg-[var(--popover)] p-1 text-[var(--popover-foreground)] shadow-none"
+				sideOffset={6}
+				aria-label={triggerAriaLabel}
+				className="w-56"
 			>
 				{onOpenSaveModal && (
-					<DropdownMenuItem
-						onClick={handleSaveToPlaylist}
-						className="min-h-11 cursor-pointer gap-2.5 rounded-[3px] py-2 sm:min-h-9"
-					>
+					<MenuModalItem onClick={handleSaveToPlaylist}>
 						<BookmarkSimpleIcon size={16} aria-hidden="true" />
 						<span>Save to playlist</span>
-					</DropdownMenuItem>
+					</MenuModalItem>
 				)}
 				{videoId && (
-					<DropdownMenuItem
+					<MenuModalItem
 						onClick={handleSaveToWatchLater}
 						disabled={saveToWatchLaterMutation.isPending}
-						className="min-h-11 cursor-pointer gap-2.5 rounded-[3px] py-2 sm:min-h-9"
 					>
 						<ClockIcon size={16} aria-hidden="true" />
 						<span>Save to Watch Later</span>
-					</DropdownMenuItem>
+					</MenuModalItem>
 				)}
-				{(onOpenSaveModal || videoId) && <DropdownMenuSeparator />}
-				<DropdownMenuItem
+				{(onOpenSaveModal || videoId) && <MenuModalSeparator />}
+				<MenuModalItem
 					onClick={(e) => {
 						void handleCopy(e);
 					}}
-					className="min-h-11 cursor-pointer gap-2.5 rounded-[3px] py-2 sm:min-h-9"
 				>
 					{copied ? (
 						<CheckIcon
@@ -319,17 +223,16 @@ export function VideoMenu({
 						<CopyIcon size={16} aria-hidden="true" />
 					)}
 					<span>{copied ? 'Link Copied!' : 'Copy Link'}</span>
-				</DropdownMenuItem>
-				<DropdownMenuItem
+				</MenuModalItem>
+				<MenuModalItem
 					onClick={(e) => {
 						void handleShare(e);
 					}}
-					className="min-h-11 cursor-pointer gap-2.5 rounded-[3px] py-2 sm:min-h-9"
 				>
 					<ShareNetworkIcon size={16} aria-hidden="true" />
 					<span>Share</span>
-				</DropdownMenuItem>
-			</DropdownMenuContent>
-		</DropdownMenu>
+				</MenuModalItem>
+			</MenuModalContent>
+		</MenuModal>
 	);
 }

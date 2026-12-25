@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import {
 	ArrowLeftIcon,
-	CheckIcon,
 	ClockIcon,
 	PencilSimpleIcon,
 } from '@/components/icons';
@@ -11,6 +10,7 @@ import { ErrorBoundary } from '@/components/common/ErrorBoundary';
 import { EmptyState } from '@/components/common/EmptyState';
 import { LoadingTransition } from '@/components/common/LoadingTransition';
 import { QueryErrorState } from '@/components/common/QueryErrorState';
+import { SaveButton } from '@/components/common/SaveButton';
 import { Button } from '@/components/ui/button';
 import { useAuthStore } from '@/features/auth/auth.store';
 import { PlaylistDetailSkeleton } from '@/features/playlist/components/PlaylistDetailSkeleton';
@@ -20,6 +20,7 @@ import { useRemoveVideoFromPlaylist } from '@/features/playlist/hooks/useRemoveV
 import { useReorderPlaylistVideos } from '@/features/playlist/hooks/useReorderPlaylistVideos';
 import type { PlaylistVideoStub } from '@/features/playlist/types/playlist.schemas';
 import { getPlaylistSaveChanges } from '@/features/playlist/utils/playlist-reorder.utils';
+import { useSavedConfirmation } from '@/hooks/useSavedConfirmation';
 import { ROUTES } from '@/routes/route-paths';
 
 export default function WatchLaterPage() {
@@ -33,6 +34,7 @@ export default function WatchLaterPage() {
 	} = useWatchLater();
 	const removeVideoMutation = useRemoveVideoFromPlaylist();
 	const reorderVideosMutation = useReorderPlaylistVideos();
+	const saveFeedback = useSavedConfirmation();
 
 	const [isEditing, setIsEditing] = useState(false);
 	const [draftVideos, setDraftVideos] = useState<PlaylistVideoStub[]>([]);
@@ -43,19 +45,22 @@ export default function WatchLaterPage() {
 			currentUser._id === playlist.owner._id,
 	);
 	const isSaving = reorderVideosMutation.isPending;
+	const isSaveLocked = isSaving || saveFeedback.isSaved;
 
 	const handleStartEdit = () => {
 		if (!playlist) return;
+		saveFeedback.resetSaved();
 		setDraftVideos(playlist.videos);
 		setIsEditing(true);
 	};
 
 	const handleCancelEdit = () => {
+		saveFeedback.resetSaved();
 		setIsEditing(false);
 	};
 
 	const handleSaveEdit = async () => {
-		if (!playlist || isSaving) return;
+		if (!playlist || isSaveLocked) return;
 
 		const { orderChanged } = getPlaylistSaveChanges({
 			initialName: playlist.name,
@@ -78,7 +83,7 @@ export default function WatchLaterPage() {
 				videos: draftVideos,
 			});
 			toast.success('Watch Later order updated');
-			setIsEditing(false);
+			saveFeedback.triggerSaved(() => setIsEditing(false));
 		} catch {
 			// Errors are handled by mutation onError callbacks; keep edit mode open.
 		}
@@ -168,21 +173,20 @@ export default function WatchLaterPage() {
 													variant="ghost"
 													size="sm"
 													onClick={handleCancelEdit}
-													disabled={isSaving}
+													disabled={isSaveLocked}
 													className="rounded-[3px]"
 												>
 													Cancel
 												</Button>
-												<Button
+												<SaveButton
 													type="button"
 													size="sm"
 													onClick={handleSaveEdit}
-													disabled={isSaving}
-													className="gap-1.5 rounded-[3px]"
-												>
-													<CheckIcon size={14} />
-													<span>{isSaving ? 'Saving...' : 'Save'}</span>
-												</Button>
+													isPending={isSaving}
+													isSaved={saveFeedback.isSaved}
+													disabled={saveFeedback.isSaved}
+													className="rounded-[3px]"
+												/>
 											</>
 										) : (
 											<Button
@@ -212,8 +216,13 @@ export default function WatchLaterPage() {
 									isOwner={isOwner}
 									isEditing={isEditing}
 									isRemoving={removeVideoMutation.isPending}
+									onStartEdit={
+										isOwner && !isEditing ? handleStartEdit : undefined
+									}
 									onDraftReorder={setDraftVideos}
-									onRemove={isOwner ? handleRemoveVideo : undefined}
+									onRemove={
+										isOwner && isEditing ? handleRemoveVideo : undefined
+									}
 								/>
 							)}
 						</div>

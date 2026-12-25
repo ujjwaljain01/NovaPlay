@@ -115,5 +115,5 @@ test('LoadingTransition swaps skeleton loaders without vertical y-offset or mode
 	assert.equal(/y:\s*6/.test(loadingTransitionSource), false);
 	assert.match(loadingTransitionSource, /if\s*\(loader\)/);
 	assert.match(loadingTransitionSource, /<LogoLoader/);
-	assert.match(watchPageSource, /loader=\{<WatchPageSkeleton \/>\}/);
+	assert.match(watchPageSource, /loader=\{<WatchPageSkeleton(?:\s+[^>]*)?\/>\}/);
 });

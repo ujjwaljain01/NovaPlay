@@ -6,7 +6,7 @@ interface Props {
 
 export function TweetContent({ content }: Props) {
 	return (
-		<p className="ml-12 line-clamp-6 text-[15px] leading-relaxed text-foreground/90 whitespace-pre-line break-words">
+		<p className="ml-12 mt-0.5 line-clamp-6 whitespace-pre-line break-words text-[14.5px] leading-[1.58] text-foreground">
 			<HashtagText text={content} />
 		</p>
 	);

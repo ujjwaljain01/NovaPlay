@@ -12,6 +12,7 @@ import { ErrorBoundary } from '@/components/common/ErrorBoundary';
 import { EmptyState } from '@/components/common/EmptyState';
 import { LoadingTransition } from '@/components/common/LoadingTransition';
 import { QueryErrorState } from '@/components/common/QueryErrorState';
+import { RubberBandGridContainer } from '@/components/motion';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { CONTENT_GRID_CLASSES } from '@/constants/content-grid';
 import { useAuthStore } from '@/features/auth/auth.store';
@@ -79,7 +80,7 @@ export default function ChannelPage() {
 
 	return (
 		<ErrorBoundary>
-			<div className="mx-auto max-w-[1440px] space-y-6 px-6 py-6 xl:px-8">
+			<RubberBandGridContainer className="mx-auto max-w-[1440px] space-y-6 px-6 py-6 xl:px-8">
 				<LoadingTransition
 					isLoading={profileLoading}
 					size="lg"
@@ -155,7 +156,7 @@ export default function ChannelPage() {
 						</div>
 					)}
 				</LoadingTransition>
-			</div>
+			</RubberBandGridContainer>
 		</ErrorBoundary>
 	);
 }

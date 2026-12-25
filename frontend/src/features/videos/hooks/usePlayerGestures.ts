@@ -37,9 +37,9 @@ export interface UsePlayerGesturesOptions {
 	playerRef: RefObject<MediaPlayerInstance | null>;
 	surfaceRef?: RefObject<HTMLElement | null>;
 	onTogglePlayPause: () => void;
-	onToggleTouchControls: () => void;
+	onToggleTouchControls: (wasControlsShowing: boolean) => void;
 	onToggleFullscreen: () => void;
-	onActivity: () => void;
+	onActivity?: () => void;
 }
 
 interface ActivePointerState {
@@ -49,6 +49,7 @@ interface ActivePointerState {
 	pointerType: string;
 	dragged: boolean;
 	holdActivated: boolean;
+	wasControlsShowing: boolean;
 }
 
 const SEEK_HUD_FADE_MS = 180;
@@ -306,6 +307,7 @@ export function usePlayerGestures({
 				pointerType: event.pointerType,
 				dragged: false,
 				holdActivated: false,
+				wasControlsShowing: Boolean(playerRef.current?.controls?.showing),
 			};
 
 			clearHoldTimer();
@@ -329,7 +331,7 @@ export function usePlayerGestures({
 				clearPendingSingleTap();
 				setSpeedBoost({ active: true, rate: PLAYER_HOLD_SPEED_RATE });
 				setGestureAnnouncement(`Playback speed ${PLAYER_HOLD_SPEED_RATE}x`);
-				onActivity();
+				onActivity?.();
 			}, PLAYER_HOLD_DELAY_MS);
 		},
 		[clearHoldTimer, clearPendingSingleTap, onActivity, playerRef, restoreSpeedBoost],
@@ -392,7 +394,7 @@ export function usePlayerGestures({
 				clearPendingSingleTap();
 				lastTapRef.current = null;
 				triggerZoneSeek(zone, nowMs);
-				onActivity();
+				onActivity?.();
 				return;
 			}
 
@@ -411,7 +413,7 @@ export function usePlayerGestures({
 				} else {
 					triggerZoneSeek(zone, nowMs);
 				}
-				onActivity();
+				onActivity?.();
 				return;
 			}
 
@@ -425,13 +427,14 @@ export function usePlayerGestures({
 			lastTapRef.current = { zone, timestamp: nowMs };
 			clearPendingSingleTap();
 			const pointerType = active.pointerType;
+			const wasControlsShowing = active.wasControlsShowing;
 			pendingSingleTapTimerRef.current = setTimeout(() => {
 				pendingSingleTapTimerRef.current = null;
 				lastTapRef.current = null;
 				if (pointerType === 'mouse') {
 					onTogglePlayPause();
 				} else {
-					onToggleTouchControls();
+					onToggleTouchControls(wasControlsShowing);
 				}
 			}, PLAYER_TAP_DISAMBIGUATION_MS);
 		},

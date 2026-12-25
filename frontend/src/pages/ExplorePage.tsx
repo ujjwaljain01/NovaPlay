@@ -14,6 +14,7 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { LoadingTransition } from '@/components/common/LoadingTransition';
 import { LogoLoader } from '@/components/common/LogoLoader';
 import { QueryErrorState } from '@/components/common/QueryErrorState';
+import { RubberBandGridContainer } from '@/components/motion';
 import { Button } from '@/components/ui/button';
 import { CONTENT_GRID_CLASSES } from '@/constants/content-grid';
 import {
@@ -212,7 +213,7 @@ export default function ExplorePage() {
 
 	return (
 		<ErrorBoundary>
-			<div className="mx-auto max-w-360 space-y-6 px-6 py-6 xl:px-8">
+			<RubberBandGridContainer className="mx-auto max-w-360 space-y-6 px-6 py-6 xl:px-8">
 				<header className="flex flex-col gap-4 border-b border-border pb-5 sm:flex-row sm:items-end sm:justify-between">
 					<div className="flex items-start gap-3.5">
 						<span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[3px] bg-muted/40 text-foreground">
@@ -377,7 +378,7 @@ export default function ExplorePage() {
 						</>
 					)}
 				</LoadingTransition>
-			</div>
+			</RubberBandGridContainer>
 		</ErrorBoundary>
 	);
 }

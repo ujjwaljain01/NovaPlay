@@ -1,6 +1,7 @@
 import { ChatTextIcon } from '@/components/icons';
 import { ErrorBoundary } from '@/components/common/ErrorBoundary';
 import { QueryErrorState } from '@/components/common/QueryErrorState';
+import { RubberBandGridContainer } from '@/components/motion';
 import { TweetFeed } from '@/features/tweets/components/TweetFeed';
 import { useTweets } from '@/features/tweets/hooks/useTweets';
 
@@ -10,7 +11,7 @@ export default function TweetsPage() {
 
 	return (
 		<ErrorBoundary>
-			<div className="mx-auto max-w-[1440px] space-y-6 px-6 py-6 xl:px-8">
+			<RubberBandGridContainer className="mx-auto max-w-[1440px] space-y-6 px-6 py-6 xl:px-8">
 				<header className="space-y-1">
 					<h1 className="text-[21px] font-semibold tracking-[-0.02em] leading-snug text-foreground">Tweets</h1>
 					<p className="text-sm text-muted-foreground">
@@ -34,7 +35,7 @@ export default function TweetsPage() {
 						emptyMessage="No tweets found."
 					/>
 				)}
-			</div>
+			</RubberBandGridContainer>
 		</ErrorBoundary>
 	);
 }

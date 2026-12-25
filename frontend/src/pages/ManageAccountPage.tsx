@@ -3,6 +3,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { LockKeyIcon, UserCircleIcon } from '@/components/icons';
 import { PasswordInput } from '@/components/auth/PasswordInput';
 import { ErrorBoundary } from '@/components/common/ErrorBoundary';
+import { SaveButton } from '@/components/common/SaveButton';
 import { FormMessage } from '@/components/form/FormMessage';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -15,12 +16,17 @@ import {
 	type AccountDetailsValues,
 	type ChangePasswordValues,
 } from '@/features/auth/validation';
+import {
+	SAVE_AUTO_RESET_MS,
+	useSavedConfirmation,
+} from '@/hooks/useSavedConfirmation';
 import { LogoLoader } from '@/components/common/LogoLoader';
 
 export default function ManageAccountPage() {
 	const user = useAuthStore((state) => state.user);
 	const updateAccountMutation = useUpdateAccount();
 	const changePasswordMutation = useChangePassword();
+	const profileSaveFeedback = useSavedConfirmation(SAVE_AUTO_RESET_MS);
 
 	const accountForm = useForm<AccountDetailsValues>({
 		resolver: zodResolver(accountDetailsSchema),
@@ -50,6 +56,7 @@ export default function ManageAccountPage() {
 					fullName: updatedUser.fullName,
 					email: updatedUser.email,
 				});
+				profileSaveFeedback.triggerSaved();
 			},
 		});
 	};
@@ -121,13 +128,13 @@ export default function ManageAccountPage() {
 						</div>
 
 						<div className="flex justify-end">
-							<Button
+							<SaveButton
 								type="submit"
-								disabled={updateAccountMutation.isPending}
+								isPending={updateAccountMutation.isPending}
+								isSaved={profileSaveFeedback.isSaved}
+								idleLabel="Save profile"
 								className="rounded-[3px] px-5"
-							>
-								{updateAccountMutation.isPending ? 'Saving...' : 'Save profile'}
-							</Button>
+							/>
 						</div>
 					</form>
 				</section>

@@ -3,17 +3,18 @@ import { Controller, useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { EyeIcon, EyeSlashIcon } from '@/components/icons';
 import { DraftStatusBanner } from '@/components/common/DraftStatusBanner';
+import { SaveButton } from '@/components/common/SaveButton';
 import { FormMessage } from '@/components/form/FormMessage';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { useAuthStore } from '@/features/auth/auth.store';
 import { VideoThumbnailPicker } from '@/features/videos/components/VideoThumbnailPicker';
 import type { EnrichedVideo } from '@/features/videos/types/video.schemas';
 import { usePersistedDraft } from '@/hooks/usePersistedDraft';
 import { getThumbnailSrc } from '@/lib/media-fallback';
-import { cn } from '@/lib/utils';
 import {
 	studioVideoEditSchema,
 	type StudioVideoEditValues,
@@ -27,6 +28,7 @@ type EditableVideo = Pick<
 interface StudioVideoEditFormProps {
 	video: EditableVideo;
 	isPending?: boolean;
+	isSaved?: boolean;
 	onSubmit: (
 		values: StudioVideoEditValues & { thumbnailFile?: File },
 	) => void | Promise<unknown>;
@@ -36,6 +38,7 @@ interface StudioVideoEditFormProps {
 export function StudioVideoEditForm({
 	video,
 	isPending = false,
+	isSaved = false,
 	onSubmit,
 	onCancel,
 }: StudioVideoEditFormProps) {
@@ -158,7 +161,7 @@ export function StudioVideoEditForm({
 				name="isPublished"
 				render={({ field }) => (
 					<div className="space-y-1.5">
-						<Label>Visibility</Label>
+						<Label htmlFor="studio-video-visibility">Visibility</Label>
 						<div className="flex items-center justify-between gap-4 rounded-[4px] border border-border bg-muted/20 px-3 py-2.5">
 							<div className="flex min-w-0 items-center gap-2.5">
 								{field.value ? (
@@ -175,27 +178,14 @@ export function StudioVideoEditForm({
 									</p>
 								</div>
 							</div>
-							<button
-								type="button"
-								role="switch"
-								aria-label={`Video visibility: ${field.value ? 'Public' : 'Private'}`}
-								aria-checked={field.value}
-								aria-describedby="studio-video-visibility-description"
+							<Switch
+								id="studio-video-visibility"
+								checked={field.value}
 								disabled={isPending}
-								onClick={() => field.onChange(!field.value)}
-								className={cn(
-									'relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border border-input transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50',
-									field.value ? 'bg-primary' : 'bg-muted',
-								)}
-							>
-								<span
-									aria-hidden="true"
-									className={cn(
-										'size-4 rounded-full bg-background shadow-sm transition-transform',
-										field.value ? 'translate-x-[1.125rem]' : 'translate-x-1',
-									)}
-								/>
-							</button>
+								aria-label={`Video visibility: ${field.value ? 'Public' : 'Private'}`}
+								aria-describedby="studio-video-visibility-description"
+								onCheckedChange={field.onChange}
+							/>
 						</div>
 					</div>
 				)}
@@ -205,14 +195,18 @@ export function StudioVideoEditForm({
 				<Button
 					type="button"
 					variant="outline"
-					disabled={isPending}
+					disabled={isPending || isSaved}
 					onClick={handleCancel}
 				>
 					Cancel
 				</Button>
-				<Button type="submit" disabled={isPending}>
-					{isPending ? 'Saving…' : 'Save changes'}
-				</Button>
+				<SaveButton
+					type="submit"
+					isPending={isPending}
+					isSaved={isSaved}
+					disabled={isSaved}
+					idleLabel="Save changes"
+				/>
 			</div>
 		</form>
 	);

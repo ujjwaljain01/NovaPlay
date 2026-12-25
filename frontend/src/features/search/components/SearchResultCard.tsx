@@ -1,4 +1,5 @@
-import { Link } from 'react-router-dom';
+import { useRef, type MouseEvent } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { PrefetchLink } from '@/components/common/PrefetchLink';
 import { PlaylistIcon } from '@/components/icons';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -7,6 +8,13 @@ import { formatDuration } from '@/lib/format-duration';
 import { formatUploadTime } from '@/lib/format-upload-time';
 import { formatViews } from '@/lib/format-views';
 import { DEFAULT_THUMBNAIL_URL, getAvatarSrc, getThumbnailSrc } from '@/lib/media-fallback';
+import { cn } from '@/lib/utils';
+import {
+	isPlainPrimaryNavigationEvent,
+	measureElementRect,
+	prefersReducedMotion,
+	useCardExpandStore,
+} from '@/store/card-expand.store';
 import { transformSearchTweetToTweet } from '../transformers/search-tweet.transformer';
 import type { SearchResult } from '../types/search.schemas';
 
@@ -15,12 +23,50 @@ interface SearchResultCardProps {
 }
 
 export function SearchResultCard({ result }: SearchResultCardProps) {
+	const navigate = useNavigate();
+	const thumbnailRef = useRef<HTMLAnchorElement>(null);
+	const startExpand = useCardExpandStore((s) => s.startExpand);
+	const isExpandingVideo = useCardExpandStore(
+		(s) =>
+			result.contentType === 'video' &&
+			s.active?.kind === 'video' &&
+			s.active.id === result._id &&
+			s.active.phase !== 'settling',
+	);
+
 	if (result.contentType === 'video') {
+		const targetPath = `/watch/${result._id}`;
+		const handleVideoNavigate = (event: MouseEvent<HTMLAnchorElement>) => {
+			if (!isPlainPrimaryNavigationEvent(event) || prefersReducedMotion()) return;
+			event.preventDefault();
+			if (thumbnailRef.current) {
+				startExpand({
+					kind: 'video',
+					id: result._id,
+					targetPath,
+					sourceRect: measureElementRect(thumbnailRef.current, 4),
+					video: {
+						thumbnailUrl: getThumbnailSrc(result.thumbnailUrl),
+						title: result.title,
+						duration: result.duration,
+					},
+				});
+			}
+			navigate(targetPath);
+		};
+
 		return (
-			<article className="search-result-card surface-hover group flex flex-col gap-4 bg-card p-3 sm:flex-row">
+			<article
+				className={cn(
+					'search-result-card surface-hover group flex flex-col gap-4 bg-card p-3 transition-[background-color,border-color,opacity] duration-200 sm:flex-row',
+					isExpandingVideo && 'pointer-events-none opacity-0',
+				)}
+			>
 				<PrefetchLink
-					to={`/watch/${result._id}`}
-					className="video-thumbnail relative aspect-video w-full shrink-0 overflow-hidden rounded-sm bg-muted sm:w-72 md:w-80"
+					ref={thumbnailRef}
+					to={targetPath}
+					onClick={handleVideoNavigate}
+					className="video-thumbnail relative aspect-video w-full shrink-0 overflow-hidden rounded-[4px] bg-muted sm:w-72 md:w-80"
 				>
 					<img
 						src={getThumbnailSrc(result.thumbnailUrl)}
@@ -30,17 +76,18 @@ export function SearchResultCard({ result }: SearchResultCardProps) {
 								e.currentTarget.src = DEFAULT_THUMBNAIL_URL;
 							}
 						}}
-						className="h-full w-full object-cover"
+						className="h-full w-full object-cover transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
 						loading="lazy"
 					/>
-					<span className="video-duration absolute right-2 bottom-2 z-2 rounded-xs bg-black/85 px-1.5 py-0.5 text-[11px] font-semibold text-white">
+					<span className="video-duration absolute right-2 bottom-2 z-2 rounded-[2px] bg-black/82 px-1.5 py-0.5 text-[11px] font-semibold text-white backdrop-blur-[2px]">
 						{formatDuration(result.duration)}
 					</span>
 				</PrefetchLink>
 
 				<div className="flex min-w-0 flex-1 flex-col justify-start space-y-2 py-0.5">
 					<PrefetchLink
-						to={`/watch/${result._id}`}
+						to={targetPath}
+						onClick={handleVideoNavigate}
 						className="card-title text-foreground"
 					>
 						{result.title}

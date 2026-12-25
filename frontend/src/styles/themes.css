@@ -60,9 +60,13 @@
     --video-card-hover: #F1F2F4;
     --surface-hover: #F1F2F4;
     --thumbnail-scrim: linear-gradient(to top, rgba(0, 0, 0, 0.82), transparent);
+    --playlist-press-shadow: 0 8px 18px -6px rgb(15 23 42 / 0.14), 0 2px 6px -2px rgb(15 23 42 / 0.08);
+    --playlist-drag-shadow: 0 20px 40px -10px rgb(15 23 42 / 0.24), 0 8px 16px -6px rgb(15 23 42 / 0.12);
 
     /* Skeleton */
     --skeleton: #E9EAED;
+    --skeleton-shimmer: rgba(255, 255, 255, 0.78);
+    --skeleton-shimmer-edge: rgba(255, 255, 255, 0.22);
 
     /* Scrollbar */
     --scrollbar: #F4F5F7;
@@ -70,8 +74,10 @@
 
     /* Semantic Colors (AA >= 4.5:1 on Light surfaces) */
     --success: oklch(48% 0.16 145);
+    --success-foreground: #FFFFFF;
     --warning: oklch(55% 0.15 70);
     --destructive: oklch(50% 0.21 28);
+    --destructive-foreground: #FFFFFF;
     --info: oklch(50% 0.17 240);
 
     /* YouTube Tokens */
@@ -143,9 +149,13 @@
     --video-card-hover: #1B1F27;
     --surface-hover: #1B1F27;
     --thumbnail-scrim: linear-gradient(to top, rgba(0, 0, 0, 0.82), transparent);
+    --playlist-press-shadow: 0 10px 22px -6px rgb(0 0 0 / 0.56), 0 3px 8px -2px rgb(0 0 0 / 0.4);
+    --playlist-drag-shadow: 0 24px 48px -10px rgb(0 0 0 / 0.78), 0 10px 20px -6px rgb(0 0 0 / 0.56);
 
     /* Skeleton */
     --skeleton: #1B1F27;
+    --skeleton-shimmer: rgba(255, 255, 255, 0.085);
+    --skeleton-shimmer-edge: rgba(255, 255, 255, 0.025);
 
     /* Scrollbar */
     --scrollbar: #13161C;
@@ -153,8 +163,10 @@
 
     /* Semantic Colors (AA >= 4.5:1 on Dark surfaces & tinted badges) */
     --success: #4ade80;
+    --success-foreground: #0B0D10;
     --warning: #fbbf24;
     --destructive: #f87171;
+    --destructive-foreground: #0B0D10;
     --info: #60a5fa;
 
     /* YouTube Tokens */
@@ -226,9 +238,13 @@
     --video-card-hover: #1E293B;
     --surface-hover: #1E293B;
     --thumbnail-scrim: linear-gradient(to top, rgba(0, 0, 0, 0.82), transparent);
+    --playlist-press-shadow: 0 10px 22px -6px rgb(2 6 23 / 0.62), 0 3px 8px -2px rgb(2 6 23 / 0.44);
+    --playlist-drag-shadow: 0 24px 48px -10px rgb(2 6 23 / 0.82), 0 10px 20px -6px rgb(2 6 23 / 0.6);
 
     /* Skeleton */
     --skeleton: #1E293B;
+    --skeleton-shimmer: rgba(148, 163, 184, 0.16);
+    --skeleton-shimmer-edge: rgba(148, 163, 184, 0.045);
 
     /* Scrollbar */
     --scrollbar: #162033;
@@ -236,8 +252,10 @@
 
     /* Semantic Colors (AA >= 4.5:1 on Night slate surfaces) */
     --success: #2dd4bf;
+    --success-foreground: #0F172A;
     --warning: #f4bf50;
     --destructive: #fb8596;
+    --destructive-foreground: #0F172A;
     --info: #38bdf8;
 
     /* YouTube Tokens */

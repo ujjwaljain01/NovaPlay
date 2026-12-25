@@ -199,6 +199,38 @@ export function resolveWatchPlaybackState(
 	};
 }
 
+export interface WatchRouteState {
+	autoplayOnLoad?: boolean;
+}
+
+/**
+ * Determines whether the Watch page player should autoplay when a video loads.
+ * Keeps autoplay enabled for in-app PUSH navigations and explicit Up Next route state,
+ * while disabling it on direct loads, page refreshes, and POP history navigations.
+ */
+export function resolveWatchAutoPlayOnLoad({
+	navigationType,
+	locationState,
+}: {
+	navigationType: 'POP' | 'PUSH' | 'REPLACE';
+	locationState: unknown;
+}): boolean {
+	if (navigationType === 'POP') {
+		return false;
+	}
+
+	const state =
+		locationState && typeof locationState === 'object'
+			? (locationState as WatchRouteState)
+			: null;
+
+	if (typeof state?.autoplayOnLoad === 'boolean') {
+		return state.autoplayOnLoad;
+	}
+
+	return navigationType === 'PUSH';
+}
+
 /**
  * Single-attempt runtime fallback transition on fatal HLS or media errors.
  * Switches from HLS to fallbackVideoUrl once; any subsequent error transitions to failed without looping.

@@ -1,10 +1,15 @@
+import type { RefObject } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { CommentListSkeleton } from '@/features/comments/components/CommentListSkeleton';
+
+interface TweetWatchSkeletonProps {
+	cardRef?: RefObject<HTMLDivElement | null>;
+}
 
 /**
  * Single tweet detail + comment thread skeleton matching TweetWatchPage.
  */
-export function TweetWatchSkeleton() {
+export function TweetWatchSkeleton({ cardRef }: TweetWatchSkeletonProps = {}) {
 	return (
 		<div
 			role="status"
@@ -15,8 +20,9 @@ export function TweetWatchSkeleton() {
 			<span className="sr-only">Loading tweet</span>
 
 			<div
+				ref={cardRef}
 				aria-hidden="true"
-				className="rounded-[4px] border border-[var(--border)] bg-[var(--card)] p-5 space-y-4"
+				className="rounded-[4px] border border-[var(--border)] bg-[var(--card)] p-6 space-y-4"
 			>
 				<div className="flex items-center gap-3">
 					<Skeleton className="h-10 w-10 shrink-0 rounded-full bg-[var(--skeleton)]" />

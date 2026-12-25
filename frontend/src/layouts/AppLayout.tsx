@@ -3,6 +3,7 @@ import { Outlet, useLocation } from 'react-router-dom';
 import { Toaster } from 'sonner';
 import { LogoLoader } from '@/components/common/LogoLoader';
 import { OfflineBanner } from '@/components/common/OfflineBanner';
+import { CardExpandOverlay } from '@/components/motion/CardExpandOverlay';
 import { MobileBottomNav } from '@/components/navigation/mobile';
 import { Navbar } from '@/components/navigation/navbar';
 import { ProfileCompletionBanner } from '@/components/navigation/ProfileCompletionBanner';
@@ -62,6 +63,7 @@ export default function AppLayout() {
 					<main
 						id="main-content"
 						tabIndex={-1}
+						data-modal-stage-surface=""
 						data-sidebar-state={
 							isWatchPage
 								? watchOverlayOpen
@@ -92,6 +94,7 @@ export default function AppLayout() {
 					</main>
 				</div>
 				<MobileBottomNav />
+				<CardExpandOverlay />
 				<FeedbackModal />
 				<Toaster
 					position="bottom-right"

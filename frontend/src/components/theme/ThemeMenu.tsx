@@ -1,46 +1,71 @@
 // src/components/theme/ThemeMenu.tsx
-import { CheckIcon } from '@/components/icons';
+import type { RefObject } from 'react';
+import { runThemeLiquidWipe } from '@/components/motion/theme-wipe';
 import {
-	DropdownMenuContent,
-	DropdownMenuItem,
-} from '@/components/ui/dropdown-menu';
+	MenuModalContent,
+	MenuModalGroup,
+	MenuModalLabel,
+	MenuModalRadioGroup,
+	MenuModalRadioItem,
+	MenuModalSeparator,
+} from '@/components/ui/menu-modal';
 import { useTheme } from '@/hooks/use-theme';
+import type { Theme } from '@/types/theme.types';
 import { THEME_OPTIONS } from './theme-options';
 
-export function ThemeMenu() {
+export interface ThemeMenuProps {
+	sourceRef?: RefObject<HTMLButtonElement | null>;
+}
+
+export function ThemeMenu({ sourceRef }: ThemeMenuProps) {
 	const { theme, setTheme } = useTheme();
 
-	return (
-		<DropdownMenuContent
-			align="end"
-			className="w-44 rounded-[3px] border border-[var(--border)] bg-[var(--popover)] p-1 text-[var(--popover-foreground)] shadow-none"
-		>
-			{THEME_OPTIONS.map((item) => {
-				const Icon = item.icon;
-				const isActive = theme === item.value;
+	const handleThemeChange = (value: string) => {
+		const nextTheme = value as Theme;
+		const sourceElement =
+			sourceRef?.current ??
+			(typeof document !== 'undefined'
+				? document.querySelector<HTMLElement>(
+						'[data-theme-toggle-trigger]',
+					)
+				: null);
 
-				return (
-					<DropdownMenuItem
-						key={item.value}
-						onClick={() => setTheme(item.value)}
-						className={`flex cursor-pointer items-center gap-3 rounded-[3px] px-2 py-1.5 text-sm transition-colors ${
-							isActive
-								? 'bg-accent font-medium text-accent-foreground'
-								: 'text-muted-foreground hover:bg-muted hover:text-foreground'
-						}`}
-					>
-						<Icon weight={isActive ? 'fill' : 'regular'} size={18} />
-						<span className="flex-1">{item.label}</span>
-						{isActive && (
-							<CheckIcon
-								size={16}
-								weight="fill"
-								className="text-foreground"
+		runThemeLiquidWipe({
+			nextTheme,
+			sourceElement,
+			applyTheme: setTheme,
+		});
+	};
+
+	return (
+		<MenuModalContent
+			align="end"
+			sideOffset={8}
+			aria-label="Theme options"
+			className="w-48"
+		>
+			<MenuModalGroup>
+				<MenuModalLabel>Appearance</MenuModalLabel>
+			</MenuModalGroup>
+			<MenuModalSeparator />
+			<MenuModalRadioGroup value={theme} onValueChange={handleThemeChange}>
+				{THEME_OPTIONS.map((item) => {
+					const Icon = item.icon;
+					const isActive = theme === item.value;
+
+					return (
+						<MenuModalRadioItem key={item.value} value={item.value}>
+							<Icon
+								weight={isActive ? 'fill' : 'regular'}
+								size={18}
+								className="size-[18px]"
+								aria-hidden="true"
 							/>
-						)}
-					</DropdownMenuItem>
-				);
-			})}
-		</DropdownMenuContent>
+							<span>{item.label}</span>
+						</MenuModalRadioItem>
+					);
+				})}
+			</MenuModalRadioGroup>
+		</MenuModalContent>
 	);
 }

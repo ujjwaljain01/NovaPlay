@@ -1,11 +1,18 @@
+import type { RefObject } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
 
-export function WatchPageSkeleton() {
+interface WatchPageSkeletonProps {
+	stageRef?: RefObject<HTMLDivElement | null>;
+}
+
+export function WatchPageSkeleton({ stageRef }: WatchPageSkeletonProps = {}) {
 	return (
 		<div className="mx-auto max-w-360 px-6 py-6 xl:px-8">
 			<div className="flex flex-col gap-6 xl:flex-row">
 				<div className="min-w-0 flex-1 space-y-6">
-					<Skeleton className="aspect-video w-full rounded-sm" />
+					<div ref={stageRef} className="aspect-video w-full overflow-hidden rounded-[4px]">
+						<Skeleton className="h-full w-full rounded-[4px]" />
+					</div>
 
 					<div className="space-y-2">
 						<Skeleton className="h-7 w-3/4 rounded-[3px]" />

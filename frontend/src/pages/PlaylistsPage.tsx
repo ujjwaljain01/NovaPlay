@@ -5,16 +5,17 @@ import {
 	PlaylistIcon,
 	PlusIcon,
 } from '@/components/icons';
+import { ConfirmDeleteModal } from '@/components/common/ConfirmDeleteModal';
 import { ErrorBoundary } from '@/components/common/ErrorBoundary';
 import { EmptyState } from '@/components/common/EmptyState';
 import { LoadingTransition } from '@/components/common/LoadingTransition';
 import { QueryErrorState } from '@/components/common/QueryErrorState';
+import { RubberBandGridContainer } from '@/components/motion';
 import { Button } from '@/components/ui/button';
 import { CONTENT_GRID_CLASSES } from '@/constants/content-grid';
 import { useAuthStore } from '@/features/auth/auth.store';
 import { PlaylistCard } from '@/features/playlist/components/PlaylistCard';
 import { PlaylistCreateDialog } from '@/features/playlist/components/PlaylistCreateDialog';
-import { PlaylistDeleteConfirm } from '@/features/playlist/components/PlaylistDeleteConfirm';
 import { PlaylistGridSkeleton } from '@/features/playlist/components/PlaylistGridSkeleton';
 import { useCreatePlaylist } from '@/features/playlist/hooks/useCreatePlaylist';
 import { useDeletePlaylist } from '@/features/playlist/hooks/useDeletePlaylist';
@@ -63,7 +64,7 @@ export default function PlaylistsPage() {
 
 	return (
 		<ErrorBoundary>
-			<div className="mx-auto max-w-[1440px] space-y-6 px-6 py-6 xl:px-8">
+			<RubberBandGridContainer className="mx-auto max-w-[1440px] space-y-6 px-6 py-6 xl:px-8">
 				<header className="flex flex-wrap items-center justify-between gap-4">
 					<div className="space-y-1">
 						<h1 className="text-[21px] font-semibold tracking-[-0.02em] leading-snug text-[var(--foreground)]">
@@ -218,12 +219,14 @@ export default function PlaylistsPage() {
 					}}
 				/>
 
-				<PlaylistDeleteConfirm
+				<ConfirmDeleteModal
 					open={!!deletingPlaylist}
 					onOpenChange={(open) => {
 						if (!open) setDeletingPlaylist(null);
 					}}
-					playlistName={deletingPlaylist?.name ?? ''}
+					title="Delete playlist"
+					description="This playlist will be removed from your library. You can undo for 5 seconds after deleting."
+					itemPreview={deletingPlaylist?.name}
 					isPending={deleteMutation.isPending}
 					onConfirm={() => {
 						if (!deletingPlaylist) return;
@@ -232,7 +235,7 @@ export default function PlaylistsPage() {
 						});
 					}}
 				/>
-			</div>
+			</RubberBandGridContainer>
 		</ErrorBoundary>
 	);
 }

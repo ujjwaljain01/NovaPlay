@@ -27,10 +27,14 @@ export function ThemeIcon() {
         <AnimatePresence mode="wait" initial={false}>
             <motion.div
                 key={key}
-                initial={reduceMotion ? false : { opacity: 0, rotate: -90, scale: 0.5 }}
+                initial={reduceMotion ? { opacity: 0 } : { opacity: 0, rotate: -72, scale: 0.48 }}
                 animate={{ opacity: 1, rotate: 0, scale: 1 }}
-                exit={reduceMotion ? { opacity: 0 } : { opacity: 0, rotate: 90, scale: 0.5 }}
-                transition={reduceMotion ? { duration: 0 } : { duration: 0.2, ease: 'easeInOut' }}
+                exit={reduceMotion ? { opacity: 0 } : { opacity: 0, rotate: 54, scale: 0.56 }}
+                transition={
+                    reduceMotion
+                        ? { duration: 0.14, ease: 'easeOut' }
+                        : { duration: 0.28, ease: [0.16, 1, 0.3, 1] }
+                }
                 className="absolute inset-0 flex items-center justify-center text-foreground"
             >
                 {component}
